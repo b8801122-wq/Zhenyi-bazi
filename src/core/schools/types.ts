@@ -2,12 +2,39 @@ export type WuXingElement = '木' | '火' | '土' | '金' | '水';
 export type PillarKey = 'year' | 'month' | 'day' | 'hour';
 export type SeasonalState = '旺' | '相' | '休' | '囚' | '死';
 
+export type CitationSourceType = 'verbatim_classic' | 'verbatim_modern_book' | 'school_axiom';
+
+export interface MatchedBranchQuote {
+  quote: string;
+  matchedCondition: string;
+}
+
 export interface ClassicalCitation {
+  citationId: string;
+  sourceType: CitationSourceType;
   source: string;
+  edition?: string;
   chapter: string;
   quote: string;
+  matchedBranchQuotes?: MatchedBranchQuote[];
+  applicableConditions: string;
+  exceptions: string[];
   explanation: string;
   relevance: string;
+}
+
+export interface GroundingContract {
+  version: string;
+  mode: 'closed_world_strict';
+  allowedCitationIds: string[];
+  sourceTierSummary: {
+    verbatim_classic: number;
+    verbatim_modern_book: number;
+    school_axiom: number;
+  };
+  mandatoryRules: string[];
+  prohibitedBehaviors: string[];
+  citationRenderingFormat: string;
 }
 
 export interface SchoolPillarInfo {
@@ -360,6 +387,7 @@ export interface SchoolVerdictItem {
 
 export interface MultiSchoolSynthesis {
   citationGuidance: string;
+  groundingContract: GroundingContract;
   blindCitations: ClassicalCitation[];
   schoolVerdicts: SchoolVerdictItem[];
   elementConsensus: {

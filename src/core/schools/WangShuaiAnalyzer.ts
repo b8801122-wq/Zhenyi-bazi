@@ -563,7 +563,14 @@ export class WangShuaiAnalyzer {
         strategy,
         flowStatus,
         conflicts.length > 0,
-        { clarity, hasHiddenArch: hiddenArches.length > 0 }
+        {
+          clarity,
+          hasHiddenArch: hiddenArches.length > 0,
+          hasHeavyOfficer:
+            (strengthLevel === '中和' || strengthLevel === '偏弱' || strengthLevel === '身弱') &&
+            totalScore > 0 &&
+            officerElementScore / totalScore >= 0.22,
+        }
       ),
       detailedSummary: `${strengthSummary}取用策略「${strategy}」：用神【${yongShen.join('、') || '随运'}】、喜神【${xiShen.join('、') || '无'}】、忌神【${jiShen.join('、') || '无'}】、仇神【${chouShen.join('、') || '无'}】。五行流转状态：${flowStatus}（清浊：${clarity}）${conflicts.length ? `（${conflicts.map((c) => c.pair).join('、')}）` : ''}${hiddenArches.length ? `；暗拱：${hiddenArches.map((a) => `${a.pair}${a.kind}${a.archedBranch}`).join('、')}` : ''}。`,
     };

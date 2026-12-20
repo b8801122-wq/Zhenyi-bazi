@@ -1054,6 +1054,15 @@ export class GeJuAnalyzer {
           hasPositionOrderFinding: positionAndOrderAudit.length > 0,
           hasLuckChange: luckPatternChange.length > 0,
           subPattern,
+          isJinShuiShangGuan:
+            dayElement === '金' &&
+            (ordinaryBaseName === '伤官格' ||
+              finalPattern.name.includes('伤官') ||
+              (new Set(['亥', '子']).has(monthBranch) && hasVisible('伤官'))),
+          isCaiPeiYin:
+            (ordinaryBaseName === '正财格' || ordinaryBaseName === '偏财格') &&
+            (subPattern.includes('佩印') || subPattern.includes('煞印') || subPattern.includes('杀印')),
+          hasShiShenQiLu: specialPatterns.some((s) => s.name.includes('食神骑禄')),
         }
       ),
       detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,

@@ -1,29 +1,72 @@
+import verifiedClassicsJson from '../../data/verified-classics.json';
+import { BRANCH_SANHE_GROUPS, PILLAR_KEYS } from './shared';
 import type {
+  CitationSourceType,
   ClassicalCitation,
   GeJuResult,
+  MatchedBranchQuote,
+  PillarKey,
+  SchoolPillarInfo,
   TiaoHouEntry,
   TiaoHouResult,
   WangShuaiResult,
+  WuXingElement,
   XinPaiWuXingResult,
 } from './types';
 
-const LUNAR_MONTH_LABEL: Record<string, string> = {
-  寅: '正月（寅月）',
-  卯: '二月（卯月）',
-  辰: '三月（辰月）',
-  巳: '四月（巳月）',
-  午: '五月（午月）',
-  未: '六月（未月）',
-  申: '七月（申月）',
-  酉: '八月（酉月）',
-  戌: '九月（戌月）',
-  亥: '十月（亥月）',
-  子: '十一月（子月）',
-  丑: '十二月（丑月）',
-};
+interface QiongTongBranchPredicate {
+  visibleStems?: string[];
+  hiddenStems?: string[];
+  anyStems?: string[];
+  absentStems?: string[];
+  sanHeElement?: WuXingElement;
+}
+
+interface QiongTongBranchSpec {
+  quote: string;
+  predicate: QiongTongBranchPredicate;
+}
+
+interface VerifiedQiongTongEntry {
+  id: string;
+  source: string;
+  edition?: string;
+  chapter: string;
+  sourceType: CitationSourceType;
+  generalRule: string;
+  branches: QiongTongBranchSpec[];
+  exceptions: string[];
+  applicableConditions: string;
+}
+
+interface VerifiedCuratedEntry {
+  id: string;
+  source: string;
+  edition?: string;
+  chapter: string;
+  sourceType: CitationSourceType;
+  quote: string;
+  explanation: string;
+  applicableConditions: string;
+  exceptions: string[];
+}
+
+interface VerifiedClassicsCorpus {
+  schemaVersion: string;
+  corpusPolicy: Record<CitationSourceType, string>;
+  qiongtong: Record<string, VerifiedQiongTongEntry>;
+  entries: Record<string, VerifiedCuratedEntry>;
+}
+
+const CORPUS = verifiedClassicsJson as unknown as VerifiedClassicsCorpus;
+
+export function getVerifiedClassicsCorpus(): VerifiedClassicsCorpus {
+  return CORPUS;
+}
 
 /**
- * 將動態嵌入典籍說明的簡體命理用字統一轉為正體中文，避免引文出現簡繁混雜。
+ * 將動態嵌入典籍說明（relevance / explanation）的簡體命理用字統一轉為正體中文，避免引文說明出現簡繁混雜。
+ * 注意：原典 quote 本身一律直接取自 verified-classics.json，不做任何改字或動態拼接。
  */
 const SIMPLIFIED_TO_TRADITIONAL: Record<string, string> = {
   运: '運', 气: '氣', 势: '勢', 强: '強', 伤: '傷', 杀: '殺', 财: '財', 阳: '陽', 阴: '陰',
@@ -68,44 +111,44 @@ const SIMPLIFIED_TO_TRADITIONAL: Record<string, string> = {
   尘: '塵', 尝: '嘗', 届: '屆', 屡: '屢', 岂: '豈', 岭: '嶺', 师: '師', 庄: '莊', 庆: '慶',
   废: '廢', 异: '異', 弃: '棄', 张: '張', 弥: '彌', 录: '錄', 彻: '徹', 径: '徑', 忧: '憂',
   怀: '懷', 态: '態', 恋: '戀', 恶: '惡', 恼: '惱', 悬: '懸', 惊: '驚', 惧: '懼', 惨: '慘',
-  惯: '慣', 愿: '願', 战: '戰', 护2: '護', 抛: '拋', 拥: '擁', 拦: '攔', 拨: '撥', 挂: '掛',
-  挡: '擋', 挥: '揮', 舍: '捨', 据: '據', 携: '攜', 摆: '擺', 摇: '搖', 摊: '攤', 撑: '撐',
-  敛: '斂', 斩: '斬', 旧: '舊', 旷: '曠', 昼: '晝', 晓: '曉', 书: '書', 术: '術', 栋: '棟',
-  树: '樹', 样: '樣', 桥: '橋', 档: '檔', 梦: '夢', 楼: '樓', 横: '橫', 毁: '毀', 汤: '湯',
-  沟: '溝', 没: '沒', 沧: '滄', 泪: '淚', 洒: '灑', 浇: '澆', 涂: '塗', 涌: '湧', 涛: '濤',
-  涨: '漲', 游: '遊', 湾: '灣', 溃: '潰', 滩: '灘', 灯: '燈', 灿: '燦', 炉: '爐', 烛: '燭',
-  烟: '煙', 牵: '牽', 状: '狀', 犹: '猶', 狭: '狹', 狱: '獄', 猪: '豬', 琐: '瑣', 琼: '瓊',
-  硕: '碩', 确: '確', 礼: '禮', 种: '種', 筑: '築', 筹: '籌', 签: '簽', 粮: '糧', 红: '紅',
-  纤: '纖', 约: '約', 纪: '紀', 纵: '縱', 纷: '紛', 纸: '紙', 练: '練', 绊: '絆', 绕: '繞',
-  绘: '繪', 络: '絡', 绝: '絕', 继: '繼', 绩: '績', 绪: '緒', 绵: '綿', 绿: '綠', 缓: '緩',
-  编: '編', 缘: '緣', 缚: '縛', 缠: '纏', 缩: '縮', 网: '網', 罗: '羅', 罚: '罰', 罢: '罷',
-  联: '聯', 聪: '聰', 声: '聲', 职: '職', 肃: '肅', 肤: '膚', 肾: '腎', 胆: '膽', 胜: '勝',
-  脉: '脈', 脏: '臟', 脑: '腦', 脚: '腳', 脱: '脫', 脸: '臉', 腊: '臘', 腾: '騰', 临: '臨',
-  艰: '艱', 艺: '藝', 苍: '蒼', 苏: '蘇', 荐: '薦', 莲: '蓮', 萧: '蕭', 蚀: '蝕', 装: '裝',
-  誉: '譽', 丰: '豐', 贝: '貝', 贞: '貞', 负: '負', 买: '買', 费: '費', 贸: '貿', 贺: '賀',
-  贼: '賊', 赏: '賞', 赐: '賜', 赔: '賠', 赚: '賺', 赛: '賽', 赞: '贊', 赠: '贈', 赶: '趕',
-  躯: '軀', 车: '車', 轨: '軌', 轮: '輪', 辞: '辭', 辟: '闢', 辩: '辯', 酿: '釀', 里: '裡',
-  钥: '鑰', 铭: '銘', 锐: '銳', 银: '銀', 铸: '鑄', 链: '鏈', 销: '銷', 镜: '鏡', 阵: '陣',
-  韵: '韻', 页: '頁', 饱: '飽', 鱼: '魚', 鸟: '鳥', 鸣: '鳴', 鸿: '鴻', 齿: '齒', 东: '東',
-  业: '業', 丝: '絲', 两: '兩', 丧: '喪', 丽: '麗', 举: '舉', 么: '麼', 乌: '烏', 乐: '樂',
-  习: '習', 乡: '鄉', 乱: '亂', 争: '爭', 亏: '虧', 云: '雲', 亚: '亞', 亲: '親', 们: '們',
-  价: '價', 伟: '偉', 伪: '偽', 偿: '償', 兑: '兌', 兽: '獸', 写: '寫', 军: '軍', 凉: '涼',
-  划: '劃', 刘: '劉', 删: '刪', 卖: '賣', 厅: '廳', 厌: '厭', 县: '縣', 叙: '敘', 叹: '嘆',
-  吗: '嗎', 吴: '吳', 唤: '喚', 墙: '牆', 够: '夠', 夹: '夾', 妈: '媽', 孙: '孫', 实2: '實',
-  寻: '尋', 岛: '島', 帅: '帥', 帐: '帳', 庙: '廟', 弯: '彎', 弹: '彈', 忆: '憶', 戏: '戲',
-  扑: '撲', 扫: '掃', 抚: '撫', 拟: '擬', 拢: '攏', 拣: '揀', 挣: '掙', 挤: '擠', 捣: '搗',
-  掷: '擲', 摄: '攝', 敌: '敵', 斋: '齋', 斗: '鬥', 晒: '曬', 晕: '暈', 暂: '暫', 柜: '櫃',
-  栈: '棧', 欢: '歡', 欧: '歐', 壳: '殼', 污: '污', 洼: '窪', 滚: '滾', 滤: '濾', 滨: '濱',
-  灿2: '燦', 烦: '煩', 爱: '愛', 爷: '爺', 牺: '犧', 献: '獻', 码: '碼', 祷: '禱', 禅: '禪',
-  窃: '竊', 窗: '窗', 窝: '窩', 窥: '窺', 篮: '籃', 纠: '糾', 纹: '紋', 纺: '紡', 纽: '紐',
-  绅: '紳', 缝: '縫', 缴: '繳', 卧: '臥', 舰: '艦', 舱: '艙', 艳: '豔', 蓝: '藍', 袭: '襲',
-  裤: '褲', 贩: '販', 贿: '賄', 赌: '賭', 轰: '轟', 辆: '輛', 辑: '輯', 钱: '錢', 钻: '鑽',
-  铜: '銅', 铺: '鋪', 键: '鍵', 闪: '閃', 闯: '闖', 闹: '鬧', 队: '隊', 颁: '頒', 颂: '頌',
-  颗: '顆', 额: '額', 饥: '飢', 饭: '飯', 饮: '飲', 饰: '飾', 驰: '馳', 驻: '駐', 骗: '騙',
-  骤: '驟', 鲁: '魯', 鹏: '鵬', 鹰: '鷹', 钺: '鉞', 穑: '穡', 煅: '煆',
+  惯: '慣', 愿: '願', 战: '戰', 抛: '拋', 拥: '擁', 拦: '攔', 拨: '撥', 挂: '掛', 挡: '擋',
+  挥: '揮', 舍: '捨', 据: '據', 携: '攜', 摆: '擺', 摇: '搖', 摊: '攤', 撑: '撐', 敛: '斂',
+  斩: '斬', 旧: '舊', 旷: '曠', 昼: '晝', 晓: '曉', 书: '書', 术: '術', 栋: '棟', 树: '樹',
+  样: '樣', 桥: '橋', 档: '檔', 梦: '夢', 楼: '樓', 横: '橫', 毁: '毀', 汤: '湯', 沟: '溝',
+  没: '沒', 沧: '滄', 泪: '淚', 洒: '灑', 浇: '澆', 涂: '塗', 涌: '湧', 涛: '濤', 涨: '漲',
+  游: '遊', 湾: '灣', 溃: '潰', 滩: '灘', 灯: '燈', 灿: '燦', 炉: '爐', 烛: '燭', 烟: '煙',
+  牵: '牽', 状: '狀', 犹: '猶', 狭: '狹', 狱: '獄', 猪: '豬', 琐: '瑣', 琼: '瓊', 硕: '碩',
+  确: '確', 礼: '禮', 种: '種', 筑: '築', 筹: '籌', 签: '簽', 粮: '糧', 红: '紅', 纤: '纖',
+  约: '約', 纪: '紀', 纵: '縱', 纷: '紛', 纸: '紙', 练: '練', 绊: '絆', 绕: '繞', 绘: '繪',
+  络: '絡', 绝: '絕', 继: '繼', 绩: '績', 绪: '緒', 绵: '綿', 绿: '綠', 缓: '緩', 编: '編',
+  缘: '緣', 缚: '縛', 缠: '纏', 缩: '縮', 网: '網', 罗: '羅', 罚: '罰', 罢: '罷', 联: '聯',
+  聪: '聰', 声: '聲', 职: '職', 肃: '肅', 肤: '膚', 肾: '腎', 胆: '膽', 胜: '勝', 脉: '脈',
+  脏: '臟', 脑: '腦', 脚: '腳', 脱: '脫', 脸: '臉', 腊: '臘', 腾: '騰', 临: '臨', 艰: '艱',
+  艺: '藝', 苍: '蒼', 苏: '蘇', 荐: '薦', 莲: '蓮', 萧: '蕭', 蚀: '蝕', 装: '裝', 誉: '譽',
+  丰: '豐', 贝: '貝', 贞: '貞', 负: '負', 买: '買', 费: '費', 贸: '貿', 贺: '賀', 贼: '賊',
+  赏: '賞', 赐: '賜', 赔: '賠', 赚: '賺', 赛: '賽', 赞: '贊', 赠: '贈', 赶: '趕', 躯: '軀',
+  车: '車', 轨: '軌', 轮: '輪', 辞: '辭', 辟: '闢', 辩: '辯', 酿: '釀', 里: '裡', 钥: '鑰',
+  铭: '銘', 锐: '銳', 银: '銀', 铸: '鑄', 链: '鏈', 销: '銷', 镜: '鏡', 阵: '陣', 韵: '韻',
+  页: '頁', 饱: '飽', 鱼: '魚', 鸟: '鳥', 鸣: '鳴', 鸿: '鴻', 齿: '齒', 东: '東', 业: '業',
+  丝: '絲', 两: '兩', 丧: '喪', 丽: '麗', 举: '舉', 么: '麼', 乌: '烏', 乐: '樂', 习: '習',
+  乡: '鄉', 乱: '亂', 争: '爭', 亏: '虧', 云: '雲', 亚: '亞', 亲: '親', 们: '們', 价: '價',
+  伟: '偉', 伪: '偽', 偿: '償', 兑: '兌', 兽: '獸', 写: '寫', 军: '軍', 凉: '涼', 划: '劃',
+  刘: '劉', 删: '刪', 卖: '賣', 厅: '廳', 厌: '厭', 县: '縣', 叙: '敘', 叹: '嘆', 吗: '嗎',
+  吴: '吳', 唤: '喚', 墙: '牆', 够: '夠', 夹: '夾', 妈: '媽', 孙: '孫', 寻: '尋', 岛: '島',
+  帅: '帥', 帐: '帳', 庙: '廟', 弯: '彎', 弹: '彈', 忆: '憶', 戏: '戲', 扑: '撲', 扫: '掃',
+  抚: '撫', 拟: '擬', 拢: '攏', 拣: '揀', 挣: '掙', 挤: '擠', 捣: '搗', 掷: '擲', 摄: '攝',
+  敌: '敵', 斋: '齋', 斗: '鬥', 晒: '曬', 晕: '暈', 暂: '暫', 柜: '櫃', 栈: '棧', 欢: '歡',
+  欧: '歐', 壳: '殼', 洼: '窪', 滚: '滾', 滤: '濾', 滨: '濱', 烦: '煩', 爱: '愛', 爷: '爺',
+  牺: '犧', 献: '獻', 码: '碼', 祷: '禱', 禅: '禪', 窃: '竊', 窝: '窩', 窥: '窺', 篮: '籃',
+  纠: '糾', 纹: '紋', 纺: '紡', 纽: '紐', 绅: '紳', 缝: '縫', 缴: '繳', 卧: '臥', 舰: '艦',
+  舱: '艙', 艳: '豔', 蓝: '藍', 袭: '襲', 裤: '褲', 贩: '販', 贿: '賄', 赌: '賭', 轰: '轟',
+  辆: '輛', 辑: '輯', 钱: '錢', 钻: '鑽', 铜: '銅', 铺: '鋪', 键: '鍵', 闪: '閃', 闯: '闖',
+  闹: '鬧', 队: '隊', 颁: '頒', 颂: '頌', 颗: '顆', 额: '額', 饥: '飢', 饭: '飯', 饮: '飲',
+  饰: '飾', 驰: '馳', 驻: '駐', 骗: '騙', 骤: '驟', 鲁: '魯', 鹏: '鵬', 鹰: '鷹', 钺: '鉞',
+  穑: '穡', 煅: '煆',
 };
 
-function toTraditional(text: string): string {
+export function toTraditional(text: string): string {
   let out = '';
   for (const ch of text) {
     out += SIMPLIFIED_TO_TRADITIONAL[ch] ?? ch;
@@ -114,213 +157,212 @@ function toTraditional(text: string): string {
 }
 
 /**
- * 《滴天髓·天干》十天干完整原文與白話釋義（正體中文・公共領域經典）
+ * 嚴格從 verified-classics.json 載入已核校引文，禁止於程式中動態合成偽古籍原文。
  */
-const DITIANSUI_TEN_STEMS: Record<string, { quote: string; explanation: string }> = {
-  甲: {
-    quote: '甲木參天，脫胎要火。春不容金，秋不容土。火熾乘龍，水宕騎虎。地潤天和，植立千古。',
-    explanation: '甲為棟樑陽木：初春嫩木最喜火暖（脫胎要火），春木怕金傷、秋木怕土培反助金；火過旺喜辰土（龍）濕潤洩火，水過泛喜寅木（虎）納水固根；水火土調和則參天立世。',
-  },
-  乙: {
-    quote: '乙木雖柔，刲羊解牛。懷丁抱丙，跨鳳乘猴。虛濕之地，騎馬亦憂。藤蘿繫甲，可春可秋。',
-    explanation: '乙為花草陰木：雖柔弱卻能疏未（羊）、丑（牛）之土；得丙丁火暖照，縱逢申（猴）酉（鳳）旺金亦不畏懼；最怕寒濕無火；若遇甲木相倚（藤蘿繫甲），則四季皆可舒展。',
-  },
-  丙: {
-    quote: '丙火猛烈，欺霜侮雪。能煆庚金，逢辛反怯。土眾成慈，水猖顯節。虎馬犬鄉，甲來成滅。',
-    explanation: '丙為太陽之火：陽剛熾烈不畏寒冬霜雪，能鍛鍊庚金成器，卻因丙辛合而遇辛反柔；土多洩火顯得寬厚，見壬水既濟反顯光明大節；若寅午戌火局過炎再見甲木助燃，反有過亢焚滅之憂。',
-  },
-  丁: {
-    quote: '丁火柔中，內性昭融。抱乙而孝，合壬而忠。旺而不烈，衰而不窮。如有嫡母，可秋可冬。',
-    explanation: '丁為燈燭爐火：外柔內明、洞察深微；得乙木相生、合壬水化木有情；旺不燥烈、弱不熄滅，只要有甲木（嫡母）引燃相續，縱在秋冬寒涼亦能長明不息。',
-  },
-  戊: {
-    quote: '戊土固重，既中且正。靜翕動闢，萬物司命。水潤物生，火燥物病。若在艮坤，怕沖宜靜。',
-    explanation: '戊為城牆高山之土：厚重穩健、居中守正；得水潤澤則萬物生長，火炎土燥則焦裂成病；立於寅（艮）申（坤）長生驛馬之地，喜靜不喜頻繁刑沖動搖。',
-  },
-  己: {
-    quote: '己土卑濕，中正蓄藏。不愁木盛，不畏水狂。火少火晦，金多金光。若要物旺，宜助宜幫。',
-    explanation: '己為田園陰土：柔潤蓄藏、包容萬物；木盛可疏土、水多能蓄納，但火弱易被濕土晦暗，金多則土生金顯光華；欲令田園豐茂，宜得火暖與適當扶助。',
-  },
-  庚: {
-    quote: '庚金帶煞，剛健為最。得水而清，得火而銳。土潤則生，土乾則脆。能贏甲兄，輸於乙妹。',
-    explanation: '庚為頑鐵斧鉞陽金：剛健果決最具肅殺之氣；見壬癸水淘洗洩秀則清貴，見丁丙火鍛鍊則成鋒銳大器；喜濕土（辰丑）滋生，忌燥土（未戌）脆金埋金；能劈甲木，卻因乙庚合而遇乙木化剛為柔。',
-  },
-  辛: {
-    quote: '辛金軟弱，溫潤而清。畏土之疊，樂水之盈。能扶社稷，能救生靈。熱則喜母，寒則喜丁。',
-    explanation: '辛為珠玉陰金：清潤秀氣、精緻細膩；最怕厚土重重埋沒珠玉，最喜壬水淘洗顯露光華；燥熱時喜濕土相護，嚴寒時喜火暖水以免金寒水冷。',
-  },
-  壬: {
-    quote: '壬水通河，能洩金氣。剛中之德，周流不滯。通根透癸，沖天奔地。化則有情，從則相濟。',
-    explanation: '壬為江河大海之水：奔騰豪邁、善洩頑金之氣，貴在流通不滯；若旺極通根透癸則勢如洪流，須有戊土築堤或木洩水勢，若合化有情或順勢而從亦成大局。',
-  },
-  癸: {
-    quote: '癸水至弱，達於天津。得龍而運，功化斯神。不愁火土，不論庚辛。合戊見火，化象斯真。',
-    explanation: '癸為雨露陰水：至柔至潤而潤物無聲；遇辰（龍）水庫則蓄勢成雲雨，清靈善變；若原局有金發水源則源源不絕，若戊癸合化逢火得時亦可成化氣奇格。',
-  },
-};
+function resolveCuratedCitation(
+  entryId: string,
+  relevance: string,
+  explanationOverride?: string
+): ClassicalCitation {
+  const entry = CORPUS.entries[entryId];
+  if (!entry) {
+    throw new Error(`Verified classic entry not found: ${entryId}`);
+  }
+  return {
+    citationId: entry.id,
+    sourceType: entry.sourceType,
+    source: entry.source,
+    ...(entry.edition ? { edition: entry.edition } : {}),
+    chapter: entry.chapter,
+    quote: entry.quote,
+    applicableConditions: entry.applicableConditions,
+    exceptions: [...entry.exceptions],
+    explanation: explanationOverride ? toTraditional(explanationOverride) : entry.explanation,
+    relevance: toTraditional(relevance),
+  };
+}
 
 /**
- * 《窮通寶鑑》（欄江網）完整 120 格月令原文庫（正體中文）
+ * 選項 A（精準分段法）：
+ * 依實際四柱干支核對《窮通寶鑑》120 格內各條條件分支，只挑出「本盤真正命中條件」的逐字原文。
  */
-const QIONGTONG_QUOTES: Record<string, string> = {
-  甲寅: '正月甲木，初春尚有餘寒，得丙癸逢，富貴雙全。',
-  甲卯: '二月甲木，陽壯木渴，藉水資扶，然羊刃當令，先用庚金，次取丙丁。',
-  甲辰: '三月甲木，木氣相竭，先取庚金，次用壬水，庚壬兩透，一榜堪圖。',
-  甲巳: '四月甲木退氣，丙火司權，先癸後丁，庚金次之。',
-  甲午: '五月甲木，木性虛焦，一理共推；無癸潤澤，終屬焦枯，癸庚兩透為上格。',
-  甲未: '六月甲木，木性虛焦，上半月火炎急用癸水，下半月酌配庚丁。',
-  甲申: '七月甲木，木性漸枯，庚金司令，先用丁火制庚，次用壬水化殺。',
-  甲酉: '八月甲木，木囚金旺，先用丁火制金，次用丙火暖木，庚金酌配。',
-  甲戌: '九月甲木進氣，土旺宜甲疏土、庚劈木、丁引火、壬癸潤燥。',
-  甲亥: '十月甲木，庚丁為要，丙火次之；水泛木浮，兼取戊土止水。',
-  甲子: '十一月甲木，木性生寒，丁先庚後，丙火佐之，無火則寒木不發。',
-  甲丑: '十二月甲木，天寒地凍，先用丁火通明，次取庚金劈甲，丙火解凍。',
-  乙寅: '正月乙木，必須用丙，因天氣尤寒，非丙不暖，次取癸水滋潤。',
-  乙卯: '二月乙木，陽氣漸升，木不甚寒，專用丙火洩秀，輔以癸水。',
-  乙辰: '三月乙木，陽氣愈熾，先癸後丙，戊土培根次之。',
-  乙巳: '四月乙木，火旺洩氣，專用癸水潤澤，丙火酌用。',
-  乙午: '五月乙木，丁火司權，禾稼俱旱，專恃癸水滋潤，忌見戊己混濁。',
-  乙未: '六月乙木，木退氣枯，急用癸水潤燥，丙火微佐，切忌燥土重重。',
-  乙申: '七月乙木，金旺剋木，先用丙火制金暖木，次取癸水化金。',
-  乙酉: '八月乙木，芝蘭氣衰，先用癸水化殺，次用丙丁制金。',
-  乙戌: '九月乙木，根枯葉落，須癸水滋潤、辛金發源、丙火暄照。',
-  乙亥: '十月乙木，木不受氣，而壬水司令，逢丙為貴，戊土止水次之。',
-  乙子: '十一月乙木，花木寒凍，一陽來復，專用丙火解凍，無丙難發。',
-  乙丑: '十二月乙木，寒谷回春，專用丙火照暖，戊土固根次之。',
-  丙寅: '正月丙火，太陽初升，木旺生火，專用壬水既濟，庚金發水源。',
-  丙卯: '二月丙火，陽氣舒升，專用壬水，次取己土洩旺、庚金生水。',
-  丙辰: '三月丙火，氣漸炎升，專用壬水映照，甲木疏土輔之。',
-  丙巳: '四月丙火建祿，火勢炎上，專用壬水既濟，庚金發源，癸水次之。',
-  丙午: '五月丙火，羊刃炎燥至極，非壬水不能解炎，必配庚金生水。',
-  丙未: '六月丙火退氣，三伏猶炎，仍用壬水調候，庚金發水源。',
-  丙申: '七月丙火，太陽轉西，陽氣衰微，仍喜壬水映照，水旺須戊甲扶助。',
-  丙酉: '八月丙火，日近黃昏，見壬水輔映太陽光輝，身弱喜甲木生扶。',
-  丙戌: '九月丙火入墓，火氣漸晦，先用甲木疏土引光，次用壬水既濟。',
-  丙亥: '十月丙火，太陽失令，見甲木化殺生火、戊土制水為上格。',
-  丙子: '十一月丙火，氣進一陽，嚴寒水旺，喜甲木生扶、戊己制水，水清配壬。',
-  丙丑: '十二月丙火，寒濕晦光，喜壬水輔映，必賴甲木疏濕土引燃。',
-  丁寅: '正月丁火，甲木當權，乃為母旺，專用甲木引丁、庚金劈甲。',
-  丁卯: '二月丁火，木盛恐塞火，先用庚金劈木通氣，次用甲木續薪。',
-  丁辰: '三月丁火，戊土司令晦燈，先用甲木疏土引丁，庚金劈甲為輔。',
-  丁巳: '四月丁火乘旺，仍取甲庚為骨，炎燥須配壬癸調濟。',
-  丁午: '五月丁火建祿炎燥，急用壬癸水潤炎，庚金發源，忌燥土剋水。',
-  丁未: '六月丁火，陰柔退氣而未土燥熱，先甲疏土、壬潤燥、庚劈引。',
-  丁申: '七月丁火退氣，財旺身輕，專用甲木引燃，佐庚金劈甲、丙火助暖。',
-  丁酉: '八月丁火長生而金銳，急取甲木生身、庚金劈甲、丙火助勢。',
-  丁戌: '九月丁火入墓，土晦無光，專用甲木疏土引丁，庚戊酌配。',
-  丁亥: '十月丁火微寒，專用甲庚，甲乃庚之良友，無庚無甲難引丁光。',
-  丁子: '十一月丁火，嚴寒七殺攻身，急用甲木化殺護丁，庚劈甲、丙暖局。',
-  丁丑: '十二月丁火，寒濕凍土晦燈，專用甲木疏濕引火，庚金劈甲為要。',
-  戊寅: '正月戊土，無丙照暖，戊土不生；無甲疏劈，戊土不靈；無癸滋潤，萬物不長。',
-  戊卯: '二月戊土，陽氣漸升，先丙後甲，癸水酌配，化官暖土為上。',
-  戊辰: '三月戊土司令，厚土待疏，先用甲木疏劈，次用丙火暖土、癸水潤澤。',
-  戊巳: '四月戊土炎燥，先用甲木疏土，急用癸水潤燥，丙火酌用。',
-  戊午: '五月戊土，仲夏火炎土焦，非壬癸水不能潤澤，次取甲木疏土。',
-  戊未: '六月戊土，燥熱至極，先用癸水潤土，次用甲木疏厚土，丙火微佐。',
-  戊申: '七月戊土，陽氣漸入，寒氣漸生，先丙火暖土，次癸水潤金、甲木疏土。',
-  戊酉: '八月戊土，金洩土虛，專用丙火暄暖生身，輔以癸水滋潤。',
-  戊戌: '九月戊土當權燥實，先用甲木疏劈厚土，次用癸水潤燥、丙火暖局。',
-  戊亥: '十月戊土，時值小陽，寒水沖堤，急用丙火暖局，輔甲木疏水培土。',
-  戊子: '十一月戊土，嚴寒冰凍，非丙不暖，專用丙火解凍，甲木引火次之。',
-  戊丑: '十二月戊土，寒濕凍土，嚴寒尤甚，急用丙火太陽照暖，甲木疏濕。',
-  己寅: '正月己土，田園尚凍，先用丙火解凍暖田，次用甲木正官、庚金酌配。',
-  己卯: '二月己土，七殺當令，先用丙火化殺暖土，輔甲木癸水調和。',
-  己辰: '三月己土，正栽培禾稼之時，先丙火暄暖，後癸水潤澤、甲木疏土。',
-  己巳: '四月己土，火炎土燥，急用癸水潤澤田園，丙火酌配。',
-  己午: '五月己土，丁火司權，田園龜裂，專恃癸水甘露救旱，忌戊土劫水。',
-  己未: '六月己土，三伏燥烈，先用癸水潤燥，丙火次之，無水則枯。',
-  己申: '七月己土，金洩氣寒，先用丙火暖土生身，次用癸水潤澤。',
-  己酉: '八月己土，萬物收藏，專用丙火暄暖扶身，癸水滋潤次之。',
-  己戌: '九月己土，霜降燥硬，先用甲木疏土，次用癸水潤燥、丙火暖局。',
-  己亥: '十月己土，寒水淹田，急用丙火暖局除寒，輔戊土止水、甲木引火。',
-  己子: '十一月己土，嚴寒冰田，非丙不暖，專用丙火融冰解凍，輔戊甲。',
-  己丑: '十二月己土，濕地冰封，急用丙火太陽照暖，甲木疏土、戊土輔佐。',
-  庚寅: '正月庚金，木旺金絕且餘寒未盡，先戊土生金、丙火解寒，次取丁甲煉金。',
-  庚卯: '二月庚金，暗強財旺，先用丁火鍛鍊，甲木引丁、丙火暖局。',
-  庚辰: '三月庚金，戊土司令恐埋金，先用甲木疏土，次用丁火鍛鍊、壬水淘洗。',
-  庚巳: '四月庚金長生而火炎，急用壬水淬火降炎，輔丙丁戊土成器。',
-  庚午: '五月庚金，丁火司權烈火熔金，急用壬水淬鍊解炎，癸水次之。',
-  庚未: '六月庚金，三伏生寒而燥土埋金，先用丁火鍛鍊，次用甲木疏土引丁，燥重輔壬水潤澤。',
-  庚申: '七月庚金建祿剛銳，專用丁火鍛鍊成器，必配甲木引丁，忌土重埋金。',
-  庚酉: '八月庚金羊刃至剛，專用丁火制刃煉金，甲木引丁、丙火調暖。',
-  庚戌: '九月庚金，土燥易埋金，先用甲木疏土，次用壬水淘洗潤燥、丁火輔煉。',
-  庚亥: '十月庚金，水冷金寒，急用丁火鍛鍊兼暖，丙火解凍融寒，忌水泛沉金。',
-  庚子: '十一月庚金，天氣嚴寒水凍金沉，急用丁火鍛鍊、丙火解凍，甲木引丁為要。',
-  庚丑: '十二月庚金，寒土冰雪埋金，先用丙火解凍暖局，次用丁火煉金、甲木疏土。',
-  辛寅: '正月辛金，陽氣舒而寒猶在，先用己土生金，次用壬水淘洗，庚金助身。',
-  辛卯: '二月辛金，陽和之際，專用壬水淘洗珠玉，輔甲木制土護水，忌丁火灼玉。',
-  辛辰: '三月辛金，戊土司令恐埋珠，專用壬水淘洗，甲木疏厚土為要。',
-  辛巳: '四月辛金，時逢首夏火旺熔金，急用壬水淘洗降炎，癸甲次之。',
-  辛午: '五月辛金，丁火司權珠玉受灼，急用壬水救金降火，己土濕培、癸水為輔。',
-  辛未: '六月辛金，未為燥土脆金，先用壬水淘洗潤燥，庚金發源、甲木疏土。',
-  辛申: '七月辛金，壬水司令金白水清，專用壬水發秀，輔甲木疏土、水泛酌戊。',
-  辛酉: '八月辛金當令，白玉生輝，專用壬水淘洗洩秀，最忌丁火傷玉、厚土埋金。',
-  辛戌: '九月辛金，火土燥重埋珠，先用壬水淘洗潤燥，次用甲木疏土露玉。',
-  辛亥: '十月辛金，先壬後丙，冬水寒凍珠冷，得丙火暖水照玉方主大貴。',
-  辛子: '十一月辛金，癸水司令嚴寒冰凍，急用丙火解凍暖局，輔壬水淘洗、戊土止水。',
-  辛丑: '十二月辛金，寒凍濕土埋珠，急用丙火解凍融冰，壬水淘洗次之。',
-  壬寅: '正月壬水，汪洋之象被木洩寒，先用庚金發水源，次用丙火暖局、戊土築堤。',
-  壬卯: '二月壬水，寒氣初除而傷官旺洩，先用戊土築堤，次用庚辛金發源。',
-  壬辰: '三月壬水入墓，戊土司令壅水，先用甲木疏土通流，次用庚金發水源。',
-  壬巳: '四月壬水絕地，丙火司權熬水，急用壬癸比劫助水、庚辛金發水源。',
-  壬午: '五月壬水，丁火司權水源乾涸，急用癸水助潤、庚辛金發水源為要。',
-  壬未: '六月壬水，己土當權燥土剋水，先用辛金發水源，次用甲木疏燥土護水。',
-  壬申: '七月壬水長生，庚金司令水勢奔湧，專用戊土築堤，輔丁火暖局有情。',
-  壬酉: '八月壬水，辛金司令金白水清，喜甲木洩秀，金弱輔庚，寒重佐丙戊。',
-  壬戌: '九月壬水，戊土司權剋水，先用甲木疏厚土，次用丙火暖局。',
-  壬亥: '十月壬水建祿，洪流寒凍，先用戊土築堤制泛，急用丙火照暖解凍。',
-  壬子: '十一月壬水羊刃冰封，嚴寒水旺，專用戊土止水、丙火解凍融冰，缺一不可。',
-  壬丑: '十二月壬水成冰，寒凝淤塞，急用丙火解凍照暖，輔丁火甲木疏寒濕。',
-  癸寅: '正月癸水，值三陽開泰而餘寒未盡，先用辛金發水源，次用丙火暖局解寒。',
-  癸卯: '二月癸水，不剛不柔，食神旺洩，專用庚辛金發水源生癸，忌土重剋水。',
-  癸辰: '三月癸水，從革化象之外，土旺受晦，先用丙火暄照，次用辛金生水、甲木疏土。',
-  癸巳: '四月癸水，喜辛金為主，無辛用庚，夏火熬乾雨露，必賴金水發源相救。',
-  癸午: '五月癸水，至弱無根，烈日蒸乾，急用庚辛金發水源、壬癸比劫助水。',
-  癸未: '六月癸水，有上下月之分，三伏燥土剋水最烈，急取庚辛金發源、壬癸助水。',
-  癸申: '七月癸水，正母旺子相之時，金水漸寒，喜丁火暖局、甲木引丁。',
-  癸酉: '八月癸水，辛金司令金白水清，先用辛金清源，配丙火照暖去寒。',
-  癸戌: '九月癸水，失令無根，燥土剋水，先用辛金發源，甲木疏土，水弱輔壬癸。',
-  癸亥: '十月癸水，旺中有弱，寒水泛濫，急用丙丁暖局，水旺配戊土止水。',
-  癸子: '十一月癸水，值建祿嚴寒冰封，急用丙火太陽解凍暖水，辛金次之。',
-  癸丑: '十二月癸水，寒凍濕土凝霜，急用丙火照暖解凍，夜生輔丁火，無火難發。',
-};
+function matchQiongTongBranches(
+  qt: VerifiedQiongTongEntry,
+  pillars?: Record<PillarKey, SchoolPillarInfo>
+): MatchedBranchQuote[] {
+  if (!pillars || !qt.branches.length) return [];
+
+  const visiblePosMap = new Map<string, string[]>();
+  const hiddenPosMap = new Map<string, string[]>();
+  const allBranches = new Set<string>();
+
+  for (const k of PILLAR_KEYS) {
+    const p = pillars[k];
+    allBranches.add(p.branch);
+    if (k !== 'day') {
+      const list = visiblePosMap.get(p.stem) ?? [];
+      list.push(`${toTraditional(p.label)}干${p.stem}`);
+      visiblePosMap.set(p.stem, list);
+    }
+    for (const h of p.hiddenStems) {
+      const list = hiddenPosMap.get(h.stem) ?? [];
+      list.push(`${toTraditional(p.label)}支${p.branch}藏${h.stem}`);
+      hiddenPosMap.set(h.stem, list);
+    }
+  }
+
+  const matchedSanHeElements = new Set<WuXingElement>();
+  const sanHeDesc = new Map<WuXingElement, string>();
+  for (const grp of BRANCH_SANHE_GROUPS) {
+    if (grp.branches.every((b) => allBranches.has(b))) {
+      matchedSanHeElements.add(grp.result);
+      sanHeDesc.set(grp.result, `${grp.branches.join('')}三合${grp.result}局`);
+    }
+  }
+
+  const matched: MatchedBranchQuote[] = [];
+  for (const br of qt.branches) {
+    const pred = br.predicate;
+    const reasons: string[] = [];
+    let ok = true;
+
+    if (pred.visibleStems?.length) {
+      for (const s of pred.visibleStems) {
+        const pos = visiblePosMap.get(s);
+        if (!pos || pos.length === 0) {
+          ok = false;
+          break;
+        }
+        reasons.push(`透干見${pos.join('、')}`);
+      }
+    }
+    if (!ok) continue;
+
+    if (pred.hiddenStems?.length) {
+      for (const s of pred.hiddenStems) {
+        const hpos = hiddenPosMap.get(s);
+        const vpos = visiblePosMap.get(s);
+        // 要求該干至少藏於地支；若同時標明「X藏Y透」，偏重藏而未透，若支中有藏亦標明
+        if (!hpos || hpos.length === 0 || (vpos && vpos.length > 0 && pred.visibleStems && !pred.visibleStems.includes(s))) {
+          ok = false;
+          break;
+        }
+        reasons.push(`地支藏${hpos.join('、')}`);
+      }
+    }
+    if (!ok) continue;
+
+    if (pred.anyStems?.length) {
+      for (const s of pred.anyStems) {
+        const vpos = visiblePosMap.get(s) ?? [];
+        const hpos = hiddenPosMap.get(s) ?? [];
+        if (vpos.length === 0 && hpos.length === 0) {
+          ok = false;
+          break;
+        }
+        reasons.push(vpos.length ? `干見${vpos.join('、')}` : `支藏${hpos.join('、')}`);
+      }
+    }
+    if (!ok) continue;
+
+    if (pred.absentStems?.length) {
+      for (const s of pred.absentStems) {
+        const vpos = visiblePosMap.get(s) ?? [];
+        const hpos = hiddenPosMap.get(s) ?? [];
+        if (vpos.length > 0 || hpos.length > 0) {
+          ok = false;
+          break;
+        }
+        reasons.push(`原局干支俱無${s}`);
+      }
+    }
+    if (!ok) continue;
+
+    if (pred.sanHeElement) {
+      if (!matchedSanHeElements.has(pred.sanHeElement)) {
+        ok = false;
+      } else {
+        reasons.push(`地支成${sanHeDesc.get(pred.sanHeElement)}`);
+      }
+    }
+    if (!ok) continue;
+
+    if (reasons.length > 0) {
+      matched.push({
+        quote: br.quote,
+        matchedCondition: `原局實盤命中：${reasons.join('；')}`,
+      });
+    }
+    if (matched.length >= 3) break;
+  }
+
+  return matched;
+}
 
 export function buildTiaoHouCitations(
   entry: TiaoHouEntry,
   grade: TiaoHouResult['grade'],
-  climateSummary: string
+  climateSummary: string,
+  pillars?: Record<PillarKey, SchoolPillarInfo>
 ): ClassicalCitation[] {
   const key = `${entry.stem}${entry.monthBranch}`;
-  const monthLabel = LUNAR_MONTH_LABEL[entry.monthBranch] ?? `${entry.monthBranch}月`;
-  const quote = QIONGTONG_QUOTES[key] ?? toTraditional(`${monthLabel}${entry.stem}日，${entry.principle}。`);
+  const qt = CORPUS.qiongtong[key];
+  if (!qt) {
+    throw new Error(`Missing verified QiongTong entry for ${key}`);
+  }
 
+  const matchedBranchQuotes = matchQiongTongBranches(qt, pillars);
   const citations: ClassicalCitation[] = [
     {
-      source: '《窮通寶鑑》（欄江網）',
-      chapter: `論${entry.stem}（${monthLabel}）`,
-      quote,
+      citationId: qt.id,
+      sourceType: qt.sourceType,
+      source: qt.source,
+      ...(qt.edition ? { edition: qt.edition } : {}),
+      chapter: qt.chapter,
+      quote: qt.generalRule,
+      ...(matchedBranchQuotes.length ? { matchedBranchQuotes } : {}),
+      applicableConditions: qt.applicableConditions,
+      exceptions: [...qt.exceptions],
       explanation: toTraditional(`${entry.principle}。${entry.classicNote}。`),
-      relevance: toTraditional(`${climateSummary}本盤調候評定為「${grade}」。`),
+      relevance: toTraditional(
+        `${climateSummary}本盤調候評定為「${grade}」${matchedBranchQuotes.length ? `，並逐字命中 ${matchedBranchQuotes.length} 條原典分支條件` : '（原局以月令總論與例外但書為準，未命中特定雙透／三合分支）'}。`
+      ),
     },
   ];
 
-  if (entry.urgency === 'critical' || entry.urgency === 'high') {
-    citations.push({
-      source: '《窮通寶鑑・總論》',
-      chapter: '寒暖燥濕調候要義',
-      quote: '凡看命者，先觀月令氣候，寒則暖之，燥則潤之；氣候得宜，然後論格局旺衰。',
-      explanation: '冬夏及燥濕偏重之月令，氣候調節優先於普通五行平衡；若原局調候藥神未透，則歲運見藥神時人生順遂度與貴人助力最為顯著。',
-      relevance: `本盤調候急迫度為「${entry.urgency}」，需優先關照調候五行「${entry.primaryStems.concat(entry.secondaryStems).join('、')}」之透藏與歲運引動。`,
-    });
-  } else {
-    citations.push({
-      source: '《造化元鑰》（《窮通寶鑑》原本）',
-      chapter: '得時與用藥',
-      quote: '用神透干有根，其力倍增；藏於地支未透，須待歲運引出方顯其功。',
-      explanation: '調候之字透出天干且地支有根時效力最強；若僅藏於地支（藏而待透），往往在中晚運或逢對應大運流年引透時才明顯發越。',
-      relevance: toTraditional(`對應本盤原局調候等級「${grade}」之實際發力節奏。`),
-    });
+  // 冬月木／冬月水補充公共領域《窮通寶鑑》五行冬令總論
+  const winterBranches = new Set(['亥', '子', '丑']);
+  if (winterBranches.has(entry.monthBranch) && (entry.stem === '甲' || entry.stem === '乙')) {
+    citations.push(
+      resolveCuratedCitation(
+        'qt_general_wood_winter',
+        `本命「${entry.stem}」日主生於冬月（${entry.monthBranch}月），先以冬木暖局固根為急。`
+      )
+    );
+  } else if (winterBranches.has(entry.monthBranch) && (entry.stem === '壬' || entry.stem === '癸')) {
+    citations.push(
+      resolveCuratedCitation(
+        'qt_general_water_winter',
+        `本命「${entry.stem}」日主生於冬月（${entry.monthBranch}月），先以冬水除寒止泛為急。`
+      )
+    );
   }
+
+  if (entry.urgency === 'critical' || entry.urgency === 'high') {
+    citations.push(
+      resolveCuratedCitation(
+        'qt_general_climate_priority',
+        `本盤調候急迫度為「${entry.urgency}」，須將調候藥神「${entry.primaryStems.concat(entry.secondaryStems).join('、')}」與月令格局互參。`
+      )
+    );
+  }
+
+  citations.push(
+    resolveCuratedCitation(
+      'liang_qiongtong_duyi',
+      `輔助辨識本組合「${key}」在梁湘潤《評注》中之獨一用神／雙用神取用結構。`
+    )
+  );
 
   return citations;
 }
@@ -334,171 +376,112 @@ export function buildWangShuaiCitations(
   options: {
     clarity?: '一清到底' | '澄浊求清' | '半浊半清' | '满盘浊气';
     hasHiddenArch?: boolean;
+    hasHeavyOfficer?: boolean;
   } = {}
 ): ClassicalCitation[] {
-  const stemText = DITIANSUI_TEN_STEMS[dayStem];
   const citations: ClassicalCitation[] = [];
-
-  if (stemText) {
-    citations.push({
-      source: '《滴天髓闡微》',
-      chapter: `天干篇・論${dayStem}`,
-      quote: stemText.quote,
-      explanation: stemText.explanation,
-      relevance: `闡明本命日主「${dayStem}」之先天五行性情與喜忌本質。`,
-    });
+  const stemId = `dts_stem_${dayStem}`;
+  if (CORPUS.entries[stemId]) {
+    citations.push(
+      resolveCuratedCitation(
+        stemId,
+        `闡明本命日主「${dayStem}」之先天五行性情與喜忌本質。`
+      )
+    );
   }
 
   const tradLevel = toTraditional(strengthLevel);
   const tradStrategy = toTraditional(strategy);
 
-  if (strategy === '扶抑·抑旺') {
-    citations.push({
-      source: '《滴天髓闡微》／《千里命稿》',
-      chapter: '衰旺篇・用神扶抑',
-      quote: '能知衰旺之真機，其於三命之奧，思過半矣。日主強者，宜剋之、洩之、耗之，使其歸於中和。',
-      explanation: '旺衰平衡派以中和為貴：日主得令得地得勢而偏強時，忌再見印比幫扶，宜取官殺剋制、食傷洩秀或財星耗身以成平衡。',
-      relevance: `本命定性為「${tradLevel}」，故取「${tradStrategy}」策略。`,
-    });
-  } else if (strategy === '扶抑·扶弱') {
-    citations.push({
-      source: '《滴天髓闡微》／《千里命稿》',
-      chapter: '衰旺篇・用神扶抑',
-      quote: '能知衰旺之真機，其於三命之奧，思過半矣。日主弱者，宜生之、助之；殺重取印化，財重取比劫分。',
-      explanation: '日主失令或根輕而身弱時，難以承受過重財官食傷，須以印星生身化殺、比劫幫身任財，使日主有力承接福祿。',
-      relevance: `本命定性為「${tradLevel}」，故取「${tradStrategy}」策略。`,
-    });
+  if (strategy === '扶抑·抑旺' || strategy === '扶抑·扶弱') {
+    citations.push(
+      resolveCuratedCitation(
+        'dts_shuaiwang',
+        `本命定性為「${tradLevel}」，採「${tradStrategy}」策略以求中和。`
+      )
+    );
   } else if (strategy === '顺势·从旺') {
-    citations.push({
-      source: '《滴天髓闡微》',
-      chapter: '從象・旺極宜順',
-      quote: '旺之極者不可損，宜順其氣勢，助之洩之，切忌逆犯其旺神。',
-      explanation: '日主旺極成勢時，若以微弱官殺逆剋反激怒旺神而招災，須順其旺勢以印比助之、食傷洩秀。',
-      relevance: `本命定性為「${tradLevel}」，須以順勢為法。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_shunni',
+        `本命定性為「${tradLevel}」，須順其旺勢、忌逆犯旺神。`
+      )
+    );
   } else if (strategy === '顺势·从弱') {
-    citations.push({
-      source: '《滴天髓闡微》',
-      chapter: '從象・衰極宜從',
-      quote: '從得真者只論從，從神又有吉和凶。弱之極者不可扶，扶之反成破局。',
-      explanation: '日主極弱失令無根時，棄命順從全局最旺之財官食傷反成貴格，最忌行運遇印比幫身破從。',
-      relevance: `本命定性為「${tradLevel}」，宜順從全局旺勢。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_cong_zhen',
+        `本命定性為「${tradLevel}」，宜檢核真從／假從並順從全局旺勢。`
+      )
+    );
   } else {
-    citations.push({
-      source: '《滴天髓闡微》',
-      chapter: '中和篇',
-      quote: '既識中和之正理，而於五行之妙，無餘蘊矣。',
-      explanation: '原局強弱接近中和，不偏不倚，重在順應五行流通並隨大運流年靈活微調。',
-      relevance: `本命定性為「${tradLevel}」，策略為「${tradStrategy}」。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_zhonghe',
+        `本命定性為「${tradLevel}」，策略為「${tradStrategy}」，重在去病歸於中和。`
+      )
+    );
+  }
+
+  if (options.hasHeavyOfficer) {
+    citations.push(
+      resolveCuratedCitation(
+        'qlmg_shazhong_huazhi',
+        '本盤官殺權重偏高而日主承壓，依《千里命稿》實例原則優先取印化殺或食傷制殺，忌再以財黨殺。'
+      )
+    );
   }
 
   if (hasConflicts || flowStatus === '两行交战需通关') {
-    citations.push({
-      source: '陳素庵《滴天髓輯要》',
-      chapter: '通隔論（通關篇）',
-      quote: '兩意本相通，中間有關隔；此關若通也，到處歡相得。',
-      explanation: '當命局出現兩行強旺直接交戰（如金木相戰、水火相激）時，取居間化剋為生之五行作為通關用神，能瞬間化解衝突、轉凶為吉。',
-      relevance: '本盤檢出兩行交戰，通關藥神在流年大運中具備關鍵化解力。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_tongge',
+        '本盤檢出兩行交戰，通關藥神於原局與歲運中具備關鍵化解力。'
+      )
+    );
   } else if (flowStatus === '顺生流通') {
-    citations.push({
-      source: '《滴天髓闡微》',
-      chapter: '源流篇',
-      quote: '何處起根源，流到何方住；機括此中求，知來亦知去。',
-      explanation: '原局五行連續相生、氣勢流通無阻，代表人生能量轉化順暢，只要歲運不截斷流向，多能平穩發揮所長。',
-      relevance: '對應本盤「順生流通」之氣勢特徵。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_yuanliu',
+        '對應本盤「順生流通」之五行源流特徵。'
+      )
+    );
   }
 
   if (options.clarity) {
-    const isPureClear = options.clarity === '一清到底';
-    const isClarifying = options.clarity === '澄浊求清';
-    citations.push({
-      source: '陳素庵《滴天髓輯要》',
-      chapter: '清濁論',
-      quote: isPureClear || isClarifying
-        ? '一清到底有精神，管取平生富貴真；澄濁求清清得去，時來寒谷也生春。'
-        : '滿盤濁氣令人苦，一局清枯也苦人；半濁半清無去取，多成多敗度晨昏。',
-      explanation: isPureClear
-        ? '五行順生流通且無地支刑沖交戰，精神貫通、一清到底，行運得助最顯清貴。'
-        : isClarifying
-          ? '原局雖見地支刑沖或五行相戰而帶濁氣，但藉順生流通、通關化生或六合牽制去濁留清，待歲運得時即能「寒谷生春」、歷練成器。'
-          : '清濁並見而缺去病取清之力時，人生容易起伏反覆，須待歲運掃濁扶清方能突破。',
-      relevance: `本盤依《滴天髓・清濁論》評為「${toTraditional(options.clarity)}」。`,
-    });
+    const isClearTier = options.clarity === '一清到底' || options.clarity === '澄浊求清';
+    citations.push(
+      resolveCuratedCitation(
+        isClearTier ? 'dts_qingzhuo_clear' : 'dts_qingzhuo_turbid',
+        `本盤依陳素庵《滴天髓輯要・清濁論》嚴格校準為「${toTraditional(options.clarity)}」。`
+      )
+    );
   }
 
   if (options.hasHiddenArch) {
-    citations.push({
-      source: '《滴天髓》／李銘城《子平命學計量奧秘》',
-      chapter: '暗拱暗會說',
-      quote: '天地包藏神得用，豁達胸襟；暗沖暗會尤為喜。',
-      explanation: '四柱相鄰地支暗拱三合或三會中神時，常現「表面似弱而實藏暗援」之象，評估五行強弱與貴人助力不可忽略暗拱氣機。',
-      relevance: '本盤相鄰地支檢出暗拱／暗夾之支，補充明盤之外的隱性五行能量。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'dts_dizhi_anchong',
+        '本盤相鄰地支檢出暗拱／暗夾之支，補充明盤之外的隱性五行援氣。'
+      )
+    );
   }
 
   return citations;
 }
 
-const GEJU_PATTERN_QUOTES: Record<string, { chapter: string; quote: string; explanation: string }> = {
-  正官格: {
-    chapter: '論正官',
-    quote: '官以剋身，雖與七殺有別，終受彼制，何以切忌刑沖破害，尊之曰貴？蓋人不能無約束，正官純粹，則財印相輔，自然成貴。',
-    explanation: '正官為吉神宜順用：喜財星生官、印星護官構成財官印相生，最忌傷官見官破格與七殺混雜不清。',
-  },
-  '七杀格（偏官格）': {
-    chapter: '論偏官',
-    quote: '煞以攻身，似非美物，而大貴之格，多存七煞。蓋控制得宜，煞為我用，如大英雄大豪傑，似難駕馭，而處之有方，則驚天動地之功，忽焉而就。',
-    explanation: '七殺為凶神宜逆用：喜食神制殺（武貴權威）或印星化殺（殺印相生），有制化反成大貴之格，忌財星黨殺無制。',
-  },
-  正财格: {
-    chapter: '論財',
-    quote: '財為我剋，使用之物也，以能生官，所以為美。財喜根深，不宜太露，然透一位以清用，格所最喜，不為忌也。',
-    explanation: '財格為吉神宜順用：喜食傷生財、官星護財制劫，身強方能任財；最忌比劫無制奪財。',
-  },
-  偏财格: {
-    chapter: '論財',
-    quote: '財有正偏，總以身強財旺、食傷生之、官星衛之為美；偏財乃眾人之財，最忌比劫爭奪，見官殺制劫則財可守。',
-    explanation: '偏財主大局資源、商業與流動之財，順用喜食傷發源與官星護財，忌比劫林立分奪。',
-  },
-  正印格: {
-    chapter: '論印綬',
-    quote: '印綬喜其生身，正偏同為美格，故其為用，亦喜官殺生之；然印綬喜官，而亦畏財，貪財壞印，則格破矣。',
-    explanation: '正印為吉神宜順用：最喜官印相生、殺印相生以顯名望貴氣；最忌財星透干直剋印星（貪財壞印），若逢財破則須比劫制財或官殺通關救應。',
-  },
-  '偏印格（枭神格）': {
-    chapter: '論印綬・偏印',
-    quote: '偏印即梟神，雖亦生身，性帶偏頗孤剋；逢財制梟則去濁留清，若見食神無財護衛，則成梟神奪食之患。',
-    explanation: '偏印帶逆用之性：宜以偏正財制伏轉化成專業謀略與獨特技藝，最忌無財而見食神奪福。',
-  },
-  食神格: {
-    chapter: '論食神',
-    quote: '食神本屬洩氣，以其能生正財，所以喜之。食神生財，美格也；見煞則喜食神制煞，最忌梟印奪食。',
-    explanation: '食神為吉神宜順用：首喜食神生財主福祿豐厚，次喜食神制殺主專業掌權；最忌偏印奪食，有財制梟則可救應。',
-  },
-  伤官格: {
-    chapter: '論傷官',
-    quote: '傷官雖非吉神，實為秀氣，故文人學士，多於傷官格內得之。傷官配印，貴不可言；傷官生財，富而且貴；唯忌傷官見官無化解。',
-    explanation: '傷官為凶神宜逆用：以佩印（才華受規矩雕琢成大名）或生財（技能創意變現）為上格；若見正官須有財通關或印制傷方能免禍。',
-  },
-  建禄格: {
-    chapter: '論建祿月劫',
-    quote: '建祿者，月建逢祿堂也。祿即是劫，非可徑作格局用神，必別取財、官、七煞、食傷透出清純以為用。',
-    explanation: '建祿格代表日主得月令本氣幫身，本身非財官，必須看原局透出之財官殺食傷立用方能定富貴層次。',
-  },
-  阳刃格: {
-    chapter: '論陽刃',
-    quote: '陽刃者，劫我正財之神，乃正財之七煞也。陽刃最喜七煞制伏，謂之陽刃駕殺，主威權赫奕；無官殺制刃則剛暴難成。',
-    explanation: '陽刃乃剛烈之極的凶神，逆用最喜七殺或正官制伏，化剛強為領導魄力與專業權威。',
-  },
-  月劫格: {
-    chapter: '論建祿月劫',
-    quote: '月劫與建祿同為一例，總以透官、透財、透食傷成用為貴，忌滿盤比劫無財官出干。',
-    explanation: '月令劫財須借財官食傷引化幫身之力，方能成就事業格局。',
-  },
+const GEJU_PATTERN_TO_ID: Record<string, string> = {
+  正官格: 'zp_zhengguan',
+  '七杀格（偏官格）': 'zp_qisha',
+  正财格: 'zp_cai',
+  偏财格: 'zp_cai',
+  正印格: 'zp_yinshou',
+  '偏印格（枭神格）': 'zp_yinshou',
+  食神格: 'zp_shishen',
+  伤官格: 'zp_shangguan',
+  建禄格: 'zp_jianlu',
+  阳刃格: 'zp_yangren',
+  月劫格: 'zp_jianlu',
 };
 
 export function buildGeJuCitations(
@@ -513,6 +496,9 @@ export function buildGeJuCitations(
     hasPositionOrderFinding?: boolean;
     hasLuckChange?: boolean;
     subPattern?: string;
+    isJinShuiShangGuan?: boolean;
+    isCaiPeiYin?: boolean;
+    hasShiShenQiLu?: boolean;
   } = {}
 ): ClassicalCitation[] {
   const tradPattern = toTraditional(patternName);
@@ -520,73 +506,105 @@ export function buildGeJuCitations(
   const tradSub = options.subPattern ? toTraditional(options.subPattern) : '';
 
   const citations: ClassicalCitation[] = [
-    {
-      source: '《子平真詮》',
-      chapter: '論用神（格局總綱）',
-      quote: '八字用神，專求月令，以日干配月令地支，而生剋不同，格局分焉。財官印食，此用神之善而順用之者也；煞傷劫刃，用神之不善而逆用之者也。',
-      explanation: '傳統格局派以月令十神立格，核心在於「四吉神順用（生護）、四凶神逆用（制化）」，格局清純與否直接決定社會地位與事業框架。',
-      relevance: `本命立為「${tradPattern}」${tradSub ? `（子格：${tradSub}）` : ''}，據此判別順用／逆用方向與相神喜忌。`,
-    },
+    resolveCuratedCitation(
+      'zp_yongshen',
+      `本命立為「${tradPattern}」${tradSub ? `（子格：${tradSub}）` : ''}，據此判別順用／逆用方向與相神喜忌。`
+    ),
   ];
 
   if (options.isZaQi) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論雜氣如何取用',
-      quote: '四墓者，沖氣也，何以謂之雜氣？以其所藏者多，用神不一，故謂之雜氣也。透干會支，取其清者用之，雜而不雜也；總忌刑沖破害太過。',
-      explanation: '辰戌丑未四季土皆藏三干，氣雜而不專一；若本氣藏而不透又兼見他干混雜或地支刑沖，先天清純度次於四正／四生清透之格，多須借救應或歲運引透方顯貴氣。',
-      relevance: `本命生於四墓庫月令，依嚴格審格口徑立為「${tradPattern}」，須兼審清濁與刑沖救應。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_zaqi',
+        `本命生於辰戌丑未四墓庫月令，立為「${tradPattern}」，須嚴格核對透干會支之有情無情與清濁度。`
+      )
+    );
+    if (options.hasBranchClashOrPunishment) {
+      citations.push(
+        resolveCuratedCitation(
+          'zp_muku',
+          '釐清子平格局派對墓庫刑沖之立場（不以逢沖即發一概而論），避免與盲派開庫混為一談。'
+        )
+      );
+    }
   }
 
   if (options.hasTransformation) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論用神變化',
-      quote: '用神既主月令矣，然月令所藏不一，而用神遂有變化；因會合而忌化為喜，為變之善者，變而不失本格者尤妙。',
-      explanation: '當月令參與原局三合或三會方局並改變原有五行屬性時，格局隨會合而變化，須兼審化出之神是否清透有情。',
-      relevance: '本盤月令參與原局三合／三會成局，觸發用神變化規則。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_bianhua',
+        '本盤月令參與原局三合／三會成局，觸發《子平真詮》用神變化規則。'
+      )
+    );
   }
 
   const lookupKey = options.basePatternName || patternName;
-  const specific = GEJU_PATTERN_QUOTES[patternName] ?? GEJU_PATTERN_QUOTES[lookupKey];
-  if (specific) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: specific.chapter,
-      quote: specific.quote,
-      explanation: specific.explanation,
-      relevance: `直接印證本盤主格「${tradPattern}」之成敗核心與相神配置。`,
-    });
+  const patternEntryId = GEJU_PATTERN_TO_ID[patternName] ?? GEJU_PATTERN_TO_ID[lookupKey];
+  if (patternEntryId) {
+    citations.push(
+      resolveCuratedCitation(
+        patternEntryId,
+        `直接印證本盤主格「${tradPattern}」之成敗核心、相神配置與例外但書。`
+      )
+    );
   } else if (hasSpecial) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論外格用捨',
-      quote: '八字用神既專主月令，何以又有外格乎？外格者，蓋因月令無用，權而用之，故曰外格也；提綱有用提綱重，有官莫尋格局。',
-      explanation: '專旺、從格、化氣等特殊格局重在氣勢純一，不可機械套用常格扶抑，須護其成象、忌逆神破格。',
-      relevance: `本盤立為特殊格局「${tradPattern}」，依外格順勢法則裁定。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_waige',
+        `本盤立為特殊格局「${tradPattern}」，依外格用舍原則裁定。`
+      )
+    );
+  }
+
+  if (options.isCaiPeiYin) {
+    citations.push(
+      resolveCuratedCitation(
+        'zp_cai_peiyin',
+        '本盤財格身弱或兼見七殺而有印星透護，依「財格佩印／財用煞印」專條定格取相。'
+      )
+    );
+  }
+
+  if (options.isJinShuiShangGuan) {
+    citations.push(
+      resolveCuratedCitation(
+        'zp_qihou_shangguan',
+        '本盤屬金水傷官結構，必須引用《論用神配氣候得失》金水見官反為秀氣特例，嚴防斷章取義妄斷為禍百端。'
+      )
+    );
+  }
+
+  if (options.hasShiShenQiLu) {
+    citations.push(
+      resolveCuratedCitation(
+        'liujun_shishenqilu',
+        '本盤檢出食神騎祿外格兼象，並同步附註原書「忌梟印、怕沖祿」之限制但書。'
+      )
+    );
   }
 
   if (options.hasPositionOrderFinding) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論生剋先後分吉凶',
-      quote: '月令用神，配以四柱，固有每字之生剋以分吉凶，然有同此生剋，而先後之間、隔位與否，遂分吉凶者，尤談命之奧也。',
-      explanation: '財印、官傷、財食同見天干時，隔位則兩不相礙、緊貼則直剋損清；忌神在先而救應在時主晚景有成，喜神在先而破格在時須防晚運生變。',
-      relevance: '對應本盤天干阻隔與生剋先後次序審核。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_xianhou',
+        '對應本盤天干阻隔與生剋先後次序審核。'
+      )
+    );
   }
 
   if (options.hasBranchClashOrPunishment) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論刑沖會合解法',
-      quote: '八字支中，刑沖俱非美事，而三合六合，可以解之；刑沖用神，尤為破格。',
-      explanation: '原局地支見三刑或六沖皆減損格局清純度，若另有六合或三合牽制化解，則由純破轉為「破中有救」。',
-      relevance: '本盤地支檢出刑沖交戰，故嚴格排除「清純無瑕」評級並同步稽核會合解沖機制。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_xingchong',
+        '本盤地支檢出刑沖交戰，故嚴格排除「清純無瑕」評級並同步稽核會合解沖機制。'
+      )
+    );
+    citations.push(
+      resolveCuratedCitation(
+        'zz_xingchong_poge',
+        '依黃大陸《子平正宗》嚴格審格口徑，兼驗合解與相神完好度以定成格有救應或破格。'
+      )
+    );
   }
 
   if (
@@ -595,23 +613,28 @@ export function buildGeJuCitations(
     patternStatus === '破格待救' ||
     patternStatus === '成中有瑕'
   ) {
-    citations.push({
-      source: '《子平真詮》／《子平正宗》／《神峰通考》',
-      chapter: '論用神成敗救應・病藥說',
-      quote: '成中有敗，必是帶忌；敗中有成，全憑救應。有病方為貴，無傷不是奇，格中如去病，財祿兩相隨。',
-      explanation: '原局若見地支刑沖交戰、暗財損印或傷食混局，雖不屬清純無瑕之清貴，但只要局中有合絆牽制、通關化生或比劫護格等「去病之藥」，即屬「破中有救、歷練成器」之格局。',
-      relevance: `本盤格局評定為「${tradStatus}」，重在原局救應機制與歲運去病發力。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_chengbai',
+        `本盤格局評定為「${tradStatus}」，重在逐項核對原局帶忌與救應機制。`
+      )
+    );
+  } else {
+    citations.push(
+      resolveCuratedCitation(
+        'zp_xiangshen',
+        `本盤格局「${tradStatus}」，關鍵在護持相神完好無破。`
+      )
+    );
   }
 
   if (options.hasLuckChange) {
-    citations.push({
-      source: '《子平真詮》',
-      chapter: '論行運成格變格・論支中喜忌逢運透清',
-      quote: '命之格局，成於八字，然配之以運，亦有成格變格之要權；支中喜忌，靜而待用，運逢透清，則喜忌之驗，於此乃見。',
-      explanation: '大運或流年引透原局月令暗藏之干，或湊成三合三會、沖提綱、解原局刑沖時，往往是人生事業框架轉折與應驗最顯著的關鍵節點。',
-      relevance: '本盤當前歲運觸發行運透清成格／會局變格／解沖變動訊號。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'zp_xingyun_touqing',
+        '本盤當前歲運觸發行運透清成格／會局變格／解沖變動訊號。'
+      )
+    );
   }
 
   return citations;
@@ -621,60 +644,53 @@ export function buildBlindCitations(chart: any): ClassicalCitation[] {
   const blind = chart?.blind_judgment;
   const mainlineTitle = String(blind?.presentation?.title || blind?.mainline?.primary?.title || '');
   const tradMainline = toTraditional(mainlineTitle);
+
   const citations: ClassicalCitation[] = [
-    {
-      source: '盲派八字核心口訣（郝金陽一脈）',
-      chapter: '體用賓主與做功總綱',
-      quote: '日主不論旺衰，但看體用賓主；局中有功則富貴，無功則平庸；以我之體，制他之用，制盡方為我得。',
-      explanation: '盲派跳脫身強身弱框架，直指日主坐下與時柱（主位）如何透過刑沖合害穿墓去制伏、化用或合取賓位（年月）之財官，以此定出具體事件與成果歸屬。',
-      relevance: `本盤真一盲派第一主線定為「${tradMainline || '原局做功主線'}」。`,
-    },
+    resolveCuratedCitation(
+      'axiom_blind_tiyong',
+      `本盤真一盲派第一主線定為「${tradMainline || '原局做功主線'}」（現代盲派實作法則，非古籍刊本）。`
+    ),
   ];
 
   if (mainlineTitle.includes('制财')) {
-    citations.push({
-      source: '盲派做功口訣',
-      chapter: '制財做功法',
-      quote: '財在賓位或坐下，以比劫、印祿成勢制之，效率高者掌大財；須看主位有無參與收功，方知財歸己有抑或與人共享。',
-      explanation: '比劫或土金成勢制財，屬於以體力、團隊、專業平台或資源整合取財之象，成敗重在制得乾淨與主位收功程度。',
-      relevance: `直接對應本盤「${tradMainline}」之做功結構與成果歸屬判讀。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_blind_zhicai',
+        `直接對應本盤「${tradMainline}」之做功結構與成果歸屬判讀。`
+      )
+    );
   } else if (mainlineTitle.includes('制杀') || mainlineTitle.includes('制官')) {
-    citations.push({
-      source: '盲派做功口訣',
-      chapter: '制官殺做功法',
-      quote: '食傷制殺，英雄獨壓萬人；官殺為權為名，制得乾淨則掌實權，制不盡則反受其累。',
-      explanation: '以食傷或旺勢制伏官殺，是將外在壓力、管理責任與競爭對手轉化為自身權威與職場成就的典型做功路徑。',
-      relevance: `直接對應本盤「${tradMainline}」之做功主線。`,
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_blind_zhiguan',
+        `直接對應本盤「${tradMainline}」之做功主線。`
+      )
+    );
   } else if (mainlineTitle.includes('合官') || mainlineTitle.includes('合财')) {
-    citations.push({
-      source: '盲派做功口訣',
-      chapter: '合功取象法',
-      quote: '沖為猛取，合為順得；主位合官官就我，主位合財財自來。',
-      explanation: '相較刑沖制功的激烈競爭，以天干五合、地支六合或暗合取財官，主合作共贏、貴人相就或以柔克剛獲得名利。',
-      relevance: '對應本盤主位合功結構。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_blind_hegong',
+        '對應本盤主位合功結構。'
+      )
+    );
   }
 
   const hasTomb = Array.isArray(blind?.timing?.tomb_states) && blind.timing.tomb_states.length > 0;
   if (hasTomb) {
-    citations.push({
-      source: '盲派墓庫口訣',
-      chapter: '開庫閉庫論',
-      quote: '逢墓怕閉，見庫喜開；原局沖墓待仲裁，歲運鑰匙到方見發財應事。',
-      explanation: '辰戌丑未為四墓庫，財官入庫需待大運流年刑沖開庫方能釋放能量；未開時主蓄勢待發或資源被鎖。',
-      relevance: '本盤存在動態墓庫狀態，歲運逢沖合墓庫之年為關鍵變動應期。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_blind_muku',
+        '本盤存在動態墓庫狀態，歲運逢沖合墓庫之年為關鍵變動應期。'
+      )
+    );
   }
 
-  citations.push({
-    source: '真一盲派歲運口訣',
-    chapter: '大運干支五年分運',
-    quote: '大運十年一柱，前五年重運干、後五年重運支；納音定交運節氣，流年引動原局與運干支方見吉凶實應。',
-    explanation: '盲派將十年大運細分為前五年干運、後五年支運，並以年命納音節氣精準切分交運節點，避免大運切換模糊。',
-    relevance: '對應本盤大運干支分運與交運節點推演規則。',
-  });
+  citations.push(
+    resolveCuratedCitation(
+      'axiom_blind_dayun5yr',
+      '對應本盤大運干支五年分運與年命納音交運節點推演規則。'
+    )
+  );
 
   return citations;
 }
@@ -686,72 +702,51 @@ export function buildXinPaiWuXingCitations(
   const citations: ClassicalCitation[] = [];
 
   if (xinpai.monthBranchVoid) {
-    citations.push({
-      source: '李涵辰新派八字體系',
-      chapter: '空亡論（月令空亡法則）',
-      quote: '月令空亡不決定日主旺衰，改以年支論旺衰；空亡之支在原局減力，逢大運流年填實或沖動時復顯其用。',
-      explanation: '新派高度重視以日柱查旬空：當月支落入日空時，月令失去第一旺衰權重，須改由年支與日支重估強弱，常因此發現與傳統派截然不同的用忌方向。',
-      relevance: toTraditional(xinpai.strengthBasis),
-    });
+    citations.push(
+      resolveCuratedCitation('axiom_xinpai_kongwang', xinpai.strengthBasis)
+    );
   } else {
-    citations.push({
-      source: '李涵辰新派八字體系',
-      chapter: '旺衰與緊貼三字法則',
-      quote: '月令未空則以月令為綱，日主周圍緊貼三字（月干、日支、時干）直作用於日主，力量最顯。',
-      explanation: '新派化繁為簡，聚焦與日主緊貼的三個位置判斷直接助力與壓力，並檢核其坐空或虛浮狀態以防反斷。',
-      relevance: toTraditional(xinpai.strengthBasis),
-    });
+    citations.push(
+      resolveCuratedCitation('axiom_xinpai_jintie', xinpai.strengthBasis)
+    );
   }
 
   if (xinpai.adjacentThreeChars.some((a) => a.role === '反断候选')) {
-    citations.push({
-      source: '李涵辰新派八字體系',
-      chapter: '反斷論與虛實論',
-      quote: '用神坐空或虛浮無根易生反斷，原判之用反作忌論，待歲運填實通根方還原其性。',
-      explanation: '當緊貼日主的十神坐落空亡或天干無根虛浮時，實戰表現往往與表面喜忌相反，須特別留意歲運填實時的轉折。',
-      relevance: toTraditional(
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_xinpai_fanduan',
         `本盤緊貼三字中存在反斷候選：${xinpai.adjacentThreeChars
           .filter((a) => a.role === '反断候选')
           .map((a) => `${a.position}${a.char}(${a.tenGod})`)
           .join('、')}。`
-      ),
-    });
+      )
+    );
   }
 
-  citations.push({
-    source: '李涵辰新派八字體系',
-    chapter: '內外環境論',
-    quote: '天干反映事物之外在形式與存在狀態，謂之外環境；地支反映事物之質量大小與發展趨勢，謂之內環境；同性作用力大，異性作用力緩。',
-    explanation: '新派以一組干支同步觀測事物的「名位表象（天干外環境）」與「實權質量（地支內環境）」，並兼看左右相鄰干支對其增減力。',
-    relevance: '對應本盤月柱與時柱之六維內外環境推演。',
-  });
+  citations.push(
+    resolveCuratedCitation(
+      'xinpai_neiwai',
+      '對應本盤月柱與時柱之六維內外環境推演（現代新派專著原文）。'
+    )
+  );
 
   if (xinpai.liuyueRuleGuidance?.available) {
-    citations.push({
-      source: '李涵辰新派八字體系',
-      chapter: '斷流月流日流時之技巧',
-      quote: '斷流月以年為本，干對干作用、支對支作用，以旺衰定吉凶；年干支逢印、比、財月為旺，逢官、食、沖月為衰；首選本旺之居季，次選同性之力大。',
-      explanation: '先由大運與流年定該年干支喜忌，再以流年本身為基準定位流月旺衰，流年喜用旺月應吉最顯、忌神旺月須防壓力應驗。',
-      relevance: toTraditional(xinpai.liuyueRuleGuidance.ruleSummary),
-    });
+    citations.push(
+      resolveCuratedCitation('xinpai_liuyue', xinpai.liuyueRuleGuidance.ruleSummary)
+    );
   }
 
-  citations.push({
-    source: '台灣現代五行派體系',
-    chapter: '干支分論・生剋流轉與開藥方法則',
-    quote: '天干歸天干，地支歸地支；合先論合，再論連續相生，最後論相剋；批命如開藥方，見剋即以通關五行為治療用神。',
-    explanation: '台灣現代五行派不拘身強身弱與繁雜神煞，嚴格分開演算天干組與地支組的合生剋結果，直接定位受損十神（破財、破官、破印或日主受剋）並開出對應通關藥神。',
-    relevance: toTraditional(wuxingPai.prescription.summary),
-  });
+  citations.push(
+    resolveCuratedCitation('axiom_wuxing_liuzhuan', wuxingPai.prescription.summary)
+  );
 
   if (wuxingPai.natalStemFlow.dayMasterUnderAttack) {
-    citations.push({
-      source: '台灣現代五行派體系',
-      chapter: '日主受剋專題',
-      quote: '官殺直剋日主而無印星通關，是謂「日主受剋」，主精神承壓、運勢低迷、易犯口舌小人，開方急取印星化殺護身。',
-      explanation: '五行派將「日主受剋」視為第一級風險警訊，期間宜低調保守、避免衝動決策，並借印星所代表的貴人、學習與靜養化解壓力。',
-      relevance: '本盤天干流轉觸發「日主受剋」，須優先採用印星通關方案。',
-    });
+    citations.push(
+      resolveCuratedCitation(
+        'axiom_wuxing_rizhushouke',
+        '本盤天干流轉觸發「日主受剋」，須優先採用印星通關方案。'
+      )
+    );
   }
 
   return citations;

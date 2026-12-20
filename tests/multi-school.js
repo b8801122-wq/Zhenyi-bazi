@@ -289,7 +289,7 @@ test('v2.3.0 Classics: ShiShen QiLu (食神骑禄), Hidden Arch (暗拱), Liang 
   assert.ok(ws1.hiddenArches.some((a) => a.archedBranch === '午' && a.archedElement === '火'));
   assert.ok(ws1.clarityAndTruth && ws1.clarityAndTruth.clarity.length > 0);
   assert.ok(ws1.classicalCitations.some((c) => c.chapter.includes('清濁論')));
-  assert.ok(ws1.classicalCitations.some((c) => c.chapter.includes('暗拱暗會說')));
+  assert.ok(ws1.classicalCitations.some((c) => c.citationId === 'dts_dizhi_anchong' && c.chapter.includes('暗沖暗會')));
 
   // 梁湘润《穷通宝鉴栏江网评注》独一用神：乙日巳月
   const r2 = computePaipan({
@@ -520,6 +520,114 @@ test('v2.3.4 Global 5-case matrix (Singapore / Paris Liqiu UTC+2 / LA / Taipei 1
   assert.equal(r5.data.multi_school_analysis.geju.primaryPattern.name, '正财格');
   assert.equal(r5.data.multi_school_analysis.geju.primaryPattern.subPattern, '财格佩印');
   assert.equal(r5.data.multi_school_analysis.wangshuai.strengthLevel, '身弱');
+});
+
+test('v2.4.0 Phase 1: Verified primary corpus (3 tiers), Option-A QiongTong branch matching, & Layer-4 groundingContract', () => {
+  const verifiedCorpus = require('../src/data/verified-classics.json');
+  assert.equal(Object.keys(verifiedCorpus.qiongtong).length, 120, 'Must contain all 120 QiongTong entries');
+
+  // Helper: every emitted citation must match verified-classics.json character-for-character
+  const assertAllCitationsVerified = (ms) => {
+    const gc = ms.synthesis.groundingContract;
+    assert.ok(gc, 'groundingContract must exist');
+    assert.equal(gc.mode, 'closed_world_strict');
+    assert.ok(gc.mandatoryRules.length >= 4);
+    assert.ok(gc.prohibitedBehaviors.length >= 3);
+
+    const allCits = ms.synthesis.schoolVerdicts.flatMap((v) => v.classicalCitations);
+    assert.ok(allCits.length >= 10);
+    for (const c of allCits) {
+      assert.ok(c.citationId, 'citationId required');
+      assert.ok(['verbatim_classic', 'verbatim_modern_book', 'school_axiom'].includes(c.sourceType));
+      assert.ok(c.applicableConditions && c.applicableConditions.length > 5, `applicableConditions missing on ${c.citationId}`);
+      assert.ok(Array.isArray(c.exceptions) && c.exceptions.length >= 1, `exceptions missing on ${c.citationId}`);
+      assert.ok(gc.allowedCitationIds.includes(c.citationId), `${c.citationId} must be in allowedCitationIds`);
+
+      if (c.citationId.startsWith('qt_') && c.citationId.length === 5) {
+        const key = c.citationId.slice(3);
+        const rec = verifiedCorpus.qiongtong[key];
+        assert.ok(rec, `Unknown QiongTong key ${key}`);
+        assert.equal(c.quote, rec.generalRule, `QiongTong quote mismatch for ${key}`);
+        if (c.matchedBranchQuotes) {
+          const validBranchQuotes = new Set(rec.branches.map((b) => b.quote));
+          for (const mb of c.matchedBranchQuotes) {
+            assert.ok(validBranchQuotes.has(mb.quote), `Matched branch quote not in corpus: ${mb.quote}`);
+            assert.ok(mb.matchedCondition.startsWith('原局實盤命中：'));
+          }
+        }
+      } else {
+        const rec = verifiedCorpus.entries[c.citationId];
+        assert.ok(rec, `Unknown curated citationId ${c.citationId}`);
+        assert.equal(c.quote, rec.quote, `Curated quote mismatch for ${c.citationId}`);
+        assert.equal(c.sourceType, rec.sourceType, `sourceType mismatch for ${c.citationId}`);
+      }
+    }
+  };
+
+  // 1. Chiayi 1980 (庚申 癸未 庚寅 辛巳): 3-tier verification + ZaQi/MuKu/Ziping Zhengzong + Blind/XinPai/WuXing as school_axiom
+  const r1 = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r1.ok, true);
+  const ms1 = r1.data.multi_school_analysis;
+  assertAllCitationsVerified(ms1);
+  assert.equal(ms1.tiaohou.classicalCitations[0].citationId, 'qt_庚未');
+  assert.equal(ms1.tiaohou.classicalCitations[0].sourceType, 'verbatim_classic');
+  assert.ok(ms1.tiaohou.classicalCitations[0].exceptions.some((e) => e.includes('忌癸傷丁')));
+  assert.ok(ms1.geju.classicalCitations.some((c) => c.citationId === 'zp_zaqi' && c.sourceType === 'verbatim_classic'));
+  assert.ok(ms1.geju.classicalCitations.some((c) => c.citationId === 'zp_muku' && c.sourceType === 'verbatim_classic'));
+  assert.ok(ms1.geju.classicalCitations.some((c) => c.citationId === 'zz_xingchong_poge' && c.sourceType === 'verbatim_modern_book'));
+  assert.ok(ms1.synthesis.blindCitations.every((c) => c.sourceType === 'school_axiom'), 'Blind axioms must never be mislabeled as verbatim_classic');
+  assert.ok(ms1.xinpai_wuxing.classicalCitations.some((c) => c.citationId === 'axiom_xinpai_kongwang' && c.sourceType === 'school_axiom'));
+  assert.ok(ms1.xinpai_wuxing.classicalCitations.some((c) => c.citationId === 'xinpai_neiwai' && c.sourceType === 'verbatim_modern_book'));
+
+  // 2. R3-5 New Delhi (辛巳 己亥 己卯 丁卯): QiongTong 己亥 caveat ("但丁不能解凍除寒") + 財格佩印 + 千里命稿
+  const r2 = computePaipan({
+    birthday: '2001-11-12',
+    birth_time: '05:20',
+    gender: 'male',
+    longitude: 77.21,
+    timezone_id: 'Asia/Kolkata',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r2.ok, true);
+  const ms2 = r2.data.multi_school_analysis;
+  assertAllCitationsVerified(ms2);
+  assert.ok(ms2.tiaohou.classicalCitations[0].quote.includes('但丁不能解凍除寒，不能大濟'));
+  assert.ok(ms2.geju.classicalCitations.some((c) => c.citationId === 'zp_cai_peiyin'));
+  assert.ok(ms2.wangshuai.classicalCitations.some((c) => c.citationId === 'qlmg_shazhong_huazhi' && c.sourceType === 'verbatim_classic'));
+
+  // 3. 金水傷官見官 (戊辰 癸亥 辛巳 己亥): must cite zp_qihou_shangguan ("傷官見官，為禍百端，而金水見之，反為秀氣")
+  const r3 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'female',
+    direct_pillars: { year: '戊辰', month: '癸亥', day: '辛巳', hour: '己亥' },
+  });
+  assert.equal(r3.ok, true);
+  const ms3 = r3.data.multi_school_analysis;
+  assertAllCitationsVerified(ms3);
+  assert.ok(ms3.geju.classicalCitations.some((c) => c.citationId === 'zp_qihou_shangguan' && c.quote.includes('金水見之，反為秀氣')));
+
+  // 4. Option-A branch matching test (甲寅月 癸藏丙透: 乙亥 戊寅 甲子 丙寅 -> 癸藏子支、丙透時干)
+  const r4 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '乙亥', month: '戊寅', day: '甲子', hour: '丙寅' },
+  });
+  assert.equal(r4.ok, true);
+  const ms4 = r4.data.multi_school_analysis;
+  assertAllCitationsVerified(ms4);
+  const qtJiaYin = ms4.tiaohou.classicalCitations[0];
+  assert.equal(qtJiaYin.citationId, 'qt_甲寅');
+  assert.ok(
+    qtJiaYin.matchedBranchQuotes && qtJiaYin.matchedBranchQuotes.some((b) => b.quote.includes('癸藏丙透，名寒木向陽')),
+    'Option-A matcher must hit 癸藏丙透 branch for 乙亥 戊寅 甲子 丙寅'
+  );
 });
 
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);
