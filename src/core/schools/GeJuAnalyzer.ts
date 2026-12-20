@@ -1,4 +1,5 @@
 import { buildGeJuCitations } from './classics-citations';
+import { buildGeJuVerifiedClaims } from './evidence-builder';
 import {
   BRANCH_ELEMENT,
   BRANCH_SANHE_GROUPS,
@@ -1015,7 +1016,31 @@ export class GeJuAnalyzer {
             ? `主格「${finalPattern.name}」（子格：${subPattern}）成败并见，并非纯粹清格，宜在岁运逢相神「${xiangTenGods.slice(0, 3).join('、')}」去病取清时发力。`
             : `主格「${finalPattern.name}」（子格：${subPattern}）当前偏弱或破格待救，重在行运补足相神「${xiangElements.join('、')}」以稳固职业与平台。`;
 
-    return {
+    const classicalCitations = buildGeJuCitations(
+      finalPattern.name,
+      patternStatus,
+      Boolean(primarySpecial),
+      {
+        basePatternName: ordinaryBaseName,
+        isZaQi: isZaQiMonth && !primarySpecial,
+        hasBranchClashOrPunishment,
+        hasTransformation: Boolean(patternTransformation?.triggered),
+        hasPositionOrderFinding: positionAndOrderAudit.length > 0,
+        hasLuckChange: luckPatternChange.length > 0,
+        subPattern,
+        isJinShuiShangGuan:
+          dayElement === '金' &&
+          (ordinaryBaseName === '伤官格' ||
+            finalPattern.name.includes('伤官') ||
+            (new Set(['亥', '子']).has(monthBranch) && hasVisible('伤官'))),
+        isCaiPeiYin:
+          (ordinaryBaseName === '正财格' || ordinaryBaseName === '偏财格') &&
+          (subPattern.includes('佩印') || subPattern.includes('煞印') || subPattern.includes('杀印')),
+        hasShiShenQiLu: specialPatterns.some((s) => s.name.includes('食神骑禄')),
+      }
+    );
+
+    const baseResult: Omit<GeJuResult, 'verifiedClaims'> = {
       school: '传统格局派（书房派／子平派）',
       classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》'],
       monthBranch,
@@ -1042,30 +1067,12 @@ export class GeJuAnalyzer {
       },
       careerAndHierarchyNote,
       timingAssessment,
-      classicalCitations: buildGeJuCitations(
-        finalPattern.name,
-        patternStatus,
-        Boolean(primarySpecial),
-        {
-          basePatternName: ordinaryBaseName,
-          isZaQi: isZaQiMonth && !primarySpecial,
-          hasBranchClashOrPunishment,
-          hasTransformation: Boolean(patternTransformation?.triggered),
-          hasPositionOrderFinding: positionAndOrderAudit.length > 0,
-          hasLuckChange: luckPatternChange.length > 0,
-          subPattern,
-          isJinShuiShangGuan:
-            dayElement === '金' &&
-            (ordinaryBaseName === '伤官格' ||
-              finalPattern.name.includes('伤官') ||
-              (new Set(['亥', '子']).has(monthBranch) && hasVisible('伤官'))),
-          isCaiPeiYin:
-            (ordinaryBaseName === '正财格' || ordinaryBaseName === '偏财格') &&
-            (subPattern.includes('佩印') || subPattern.includes('煞印') || subPattern.includes('杀印')),
-          hasShiShenQiLu: specialPatterns.some((s) => s.name.includes('食神骑禄')),
-        }
-      ),
+      classicalCitations,
       detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,
+    };
+    return {
+      ...baseResult,
+      verifiedClaims: buildGeJuVerifiedClaims(pillars, baseResult, classicalCitations),
     };
   }
 }

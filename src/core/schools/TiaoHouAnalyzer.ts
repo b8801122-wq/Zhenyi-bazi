@@ -1,4 +1,5 @@
 import { buildTiaoHouCitations } from './classics-citations';
+import { buildTiaoHouVerifiedClaims } from './evidence-builder';
 import { lookupQiongTong } from './qiongtong-data';
 import {
   BRANCH_ELEMENT,
@@ -264,7 +265,8 @@ export class TiaoHouAnalyzer {
       };
     }
 
-    return {
+    const classicalCitations = buildTiaoHouCitations(rule, grade, climateSummary, pillars);
+    const baseResult: Omit<TiaoHouResult, 'verifiedClaims'> = {
       school: '调候派（穷通派）',
       classics: ['《穷通宝鉴》（栏江网）', '梁湘润《穷通宝鉴栏江网评注》'],
       dayMaster: dayStem,
@@ -295,8 +297,12 @@ export class TiaoHouAnalyzer {
       favorableElements,
       unfavorableElements,
       timingAssessment,
-      classicalCitations: buildTiaoHouCitations(rule, grade, climateSummary, pillars),
+      classicalCitations,
       detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}（${qiongtongStructure.mode}）。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,
+    };
+    return {
+      ...baseResult,
+      verifiedClaims: buildTiaoHouVerifiedClaims(pillars, baseResult, classicalCitations),
     };
   }
 }

@@ -23,10 +23,39 @@ export interface ClassicalCitation {
   relevance: string;
 }
 
+export type SchoolKey = 'blind' | 'tiaohou' | 'geju' | 'wangshuai' | 'xinpai_wuxing';
+
+export interface VerifiedClaim {
+  claimId: string;
+  schoolKey: SchoolKey;
+  claim: string;
+  chartEvidence: string[];
+  conditionAudit: string[];
+  citationIds: string[];
+  confidence: 'high' | 'medium' | 'conditional';
+}
+
+export interface EpistemicBoundaries {
+  schoolConflicts: Array<{
+    topic: string;
+    positions: Array<{ school: string; stance: string }>;
+    resolutionNote: string;
+  }>;
+  uncertaintyFlags: Array<{
+    code: string;
+    severity: 'high' | 'medium' | 'low';
+    description: string;
+    impact: string;
+  }>;
+  nonInferableLimits: string[];
+  boundaryGuidance: string;
+}
+
 export interface GroundingContract {
   version: string;
   mode: 'closed_world_strict';
   allowedCitationIds: string[];
+  verifiedClaimIds: string[];
   sourceTierSummary: {
     verbatim_classic: number;
     verbatim_modern_book: number;
@@ -136,6 +165,7 @@ export interface TiaoHouResult {
     liunianEffect: string;
   };
   classicalCitations: ClassicalCitation[];
+  verifiedClaims: VerifiedClaim[];
   detailedSummary: string;
 }
 
@@ -213,6 +243,7 @@ export interface WangShuaiResult {
     liunianEffect: string;
   };
   classicalCitations: ClassicalCitation[];
+  verifiedClaims: VerifiedClaim[];
   detailedSummary: string;
 }
 
@@ -275,6 +306,7 @@ export interface GeJuResult {
     luckPatternChange?: string[];
   };
   classicalCitations: ClassicalCitation[];
+  verifiedClaims: VerifiedClaim[];
   detailedSummary: string;
 }
 
@@ -370,11 +402,12 @@ export interface XinPaiWuXingResult {
   favorableElements: WuXingElement[];
   unfavorableElements: WuXingElement[];
   classicalCitations: ClassicalCitation[];
+  verifiedClaims: VerifiedClaim[];
   detailedSummary: string;
 }
 
 export interface SchoolVerdictItem {
-  schoolKey: 'blind' | 'tiaohou' | 'geju' | 'wangshuai' | 'xinpai_wuxing';
+  schoolKey: SchoolKey;
   schoolName: string;
   classics: string;
   bestFor: string;
@@ -383,12 +416,15 @@ export interface SchoolVerdictItem {
   unfavorableElements: WuXingElement[];
   keyTakeaways: string[];
   classicalCitations: ClassicalCitation[];
+  verifiedClaims: VerifiedClaim[];
 }
 
 export interface MultiSchoolSynthesis {
   citationGuidance: string;
   groundingContract: GroundingContract;
+  epistemicBoundaries: EpistemicBoundaries;
   blindCitations: ClassicalCitation[];
+  blindVerifiedClaims: VerifiedClaim[];
   schoolVerdicts: SchoolVerdictItem[];
   elementConsensus: {
     votes: Record<WuXingElement, { favorableBy: string[]; unfavorableBy: string[]; netScore: number }>;

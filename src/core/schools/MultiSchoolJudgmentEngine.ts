@@ -1,4 +1,5 @@
 import { buildBlindCitations } from './classics-citations';
+import { buildBlindVerifiedClaims, buildEpistemicBoundaries } from './evidence-builder';
 import { GeJuAnalyzer } from './GeJuAnalyzer';
 import { TiaoHouAnalyzer } from './TiaoHouAnalyzer';
 import { WangShuaiAnalyzer } from './WangShuaiAnalyzer';
@@ -9,6 +10,8 @@ import type {
   GroundingContract,
   MultiSchoolAnalysisResult,
   MultiSchoolSynthesis,
+  PillarKey,
+  SchoolPillarInfo,
   SchoolVerdictItem,
   TiaoHouResult,
   TimingContext,
@@ -17,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.4.0';
+const ENGINE_VERSION = 'zhenyi-multischool-2.5.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -33,7 +36,7 @@ export class MultiSchoolJudgmentEngine {
     const wangshuai = this.wangshuai.analyze(chart, pillars, timing);
     const geju = this.geju.analyze(pillars, wangshuai, timing);
     const xinpaiWuxing = this.xinpaiWuxing.analyze(pillars, wangshuai, timing);
-    const synthesis = this.buildSynthesis(chart, timing, tiaohou, geju, wangshuai, xinpaiWuxing);
+    const synthesis = this.buildSynthesis(chart, pillars, timing, tiaohou, geju, wangshuai, xinpaiWuxing);
 
     return {
       ok: true,
@@ -50,6 +53,7 @@ export class MultiSchoolJudgmentEngine {
 
   private buildSynthesis(
     chart: any,
+    pillars: Record<PillarKey, SchoolPillarInfo>,
     timing: TimingContext,
     tiaohou: TiaoHouResult,
     geju: GeJuResult,
@@ -64,6 +68,7 @@ export class MultiSchoolJudgmentEngine {
     const wangshuaiFav = unique([...wangshuai.fiveGodsRoles.yongShen, ...wangshuai.fiveGodsRoles.xiShen]);
     const wangshuaiUnfav = unique([...wangshuai.fiveGodsRoles.jiShen, ...wangshuai.fiveGodsRoles.chouShen]);
     const blindCitations = buildBlindCitations(chart);
+    const blindVerifiedClaims = buildBlindVerifiedClaims(chart, pillars, blindCitations);
 
     const schoolVerdicts: SchoolVerdictItem[] = [
       {
@@ -80,6 +85,7 @@ export class MultiSchoolJudgmentEngine {
           ...(blindTiming ? [`岁运重演：${blindTiming}`] : []),
         ],
         classicalCitations: blindCitations,
+        verifiedClaims: blindVerifiedClaims,
       },
       {
         schoolKey: 'tiaohou',
@@ -95,6 +101,7 @@ export class MultiSchoolJudgmentEngine {
           `急迫度：${tiaohou.climateDiagnosis.urgency}`,
         ],
         classicalCitations: tiaohou.classicalCitations,
+        verifiedClaims: tiaohou.verifiedClaims,
       },
       {
         schoolKey: 'geju',
@@ -111,6 +118,7 @@ export class MultiSchoolJudgmentEngine {
           ...(geju.specialPatterns.length ? [`特殊／外格检核：${geju.specialPatterns.map((s) => `${s.name}(${s.status})`).join('、')}`] : []),
         ],
         classicalCitations: geju.classicalCitations,
+        verifiedClaims: geju.verifiedClaims,
       },
       {
         schoolKey: 'wangshuai',
@@ -127,6 +135,7 @@ export class MultiSchoolJudgmentEngine {
           ...(wangshuai.hiddenArches?.length ? [`暗拱暗会：${wangshuai.hiddenArches.map((a) => `${a.pair}${a.kind}${a.archedBranch}(${a.archedElement})`).join('、')}`] : []),
         ],
         classicalCitations: wangshuai.classicalCitations,
+        verifiedClaims: wangshuai.verifiedClaims,
       },
       {
         schoolKey: 'xinpai_wuxing',
@@ -143,6 +152,7 @@ export class MultiSchoolJudgmentEngine {
           ...(xinpaiWuxing.wuxingPai.prescription.riskAlerts.slice(0, 2)),
         ],
         classicalCitations: xinpaiWuxing.classicalCitations,
+        verifiedClaims: xinpaiWuxing.verifiedClaims,
       },
     ];
 
@@ -279,7 +289,15 @@ export class MultiSchoolJudgmentEngine {
       ...wangshuai.classicalCitations,
       ...xinpaiWuxing.classicalCitations,
     ];
+    const allVerifiedClaims = [
+      ...blindVerifiedClaims,
+      ...tiaohou.verifiedClaims,
+      ...geju.verifiedClaims,
+      ...wangshuai.verifiedClaims,
+      ...xinpaiWuxing.verifiedClaims,
+    ];
     const allowedCitationIds = unique(allCitations.map((c) => c.citationId));
+    const verifiedClaimIds = unique(allVerifiedClaims.map((c) => c.claimId));
     const sourceTierSummary = {
       verbatim_classic: 0,
       verbatim_modern_book: 0,
@@ -292,35 +310,51 @@ export class MultiSchoolJudgmentEngine {
       sourceTierSummary[c.sourceType] += 1;
     }
 
+    const epistemicBoundaries = buildEpistemicBoundaries(
+      chart,
+      pillars,
+      timing,
+      tiaohou,
+      geju,
+      wangshuai,
+      xinpaiWuxing,
+      disputedElements
+    );
+
     const groundingContract: GroundingContract = {
-      version: '2.4.0-phase1',
+      version: '2.5.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
+      verifiedClaimIds,
       sourceTierSummary,
       mandatoryRules: [
         '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
+        '【原子證據鏈綁定】五大門派之核心論斷須對應 verifiedClaims（每條論斷皆附實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds），不得脫離實盤證據空口論斷。',
         '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告 classicalCitations 內已提供之 quote 與 matchedBranchQuotes，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
         '【三級來源誠實標示】呈現引文時必須依 sourceType 明確區分層級：verbatim_classic 標為「古籍原典原文」、verbatim_modern_book 標為「現代專著原文」、school_axiom 標為「現代流派法則／口訣」，嚴禁將現代流派口訣偽裝為古籍原文。',
         '【反斷章取義但書】凡引用任一典籍條文，必須一併呈現其適用條件（applicableConditions）與關鍵例外／但書（exceptions）；《窮通寶鑑》須先引總論原文（quote），再優先引用本盤實際命中之分支原文（matchedBranchQuotes），並明確交代未命中或忌神但書。',
-        '【流派邊界隔離】五大門派之用神定義與理法各有體系（如子平格局「月令用神」不同於旺衰「扶抑用神」，盲派「墓庫開合」不同於子平「四墓不忌刑沖」），必須分派論述、並列衝突與調解，不得混為一談。',
+        '【認知邊界誠實揭露】必須誠實呈現 epistemicBoundaries 中的門派衝突（schoolConflicts）、臨界不確定性（uncertaintyFlags）與不可推演邊界（nonInferableLimits），不得強行圓說或誇大確定性。',
       ],
       prohibitedBehaviors: [
         '禁止憑記憶背誦回傳 JSON 以外的《窮通寶鑑》《子平真詮》《滴天髓》《三命通會》原文或口訣。',
         '禁止對命盤中並不存在的天干、地支、藏干、合化、三刑或神煞進行推論。',
         '禁止隱匿 exceptions 例外但書而斷章取義（例如對金水傷官妄引「傷官見官，為禍百端」卻漏提調候特例）。',
+        '禁止隱匿 epistemicBoundaries 中的門派分歧與臨界值不確定性。',
         '禁止無中生有鐵口直斷具體個人事件（如具體疾病名稱、死亡年份、離婚次數、投資金額或特定人際是非）。',
       ],
       citationRenderingFormat:
-        '每派引文請呈現：[來源分級：古籍原典／現代專著／現代流派法則] 書名・篇名（版本）→「逐字原文」→（若有 matchedBranchQuotes 則列「本盤命中分支原文＋命中依據」）→ 適用條件與但書（exceptions）→ 白話釋義與本盤對應。',
+        '每派輸出請呈現：核心論斷＋實盤證據（verifiedClaims）→ [來源分級：古籍原典／現代專著／現代流派法則] 書名・篇名（版本）→「逐字原文」→（若有 matchedBranchQuotes 則列「本盤命中分支原文＋命中依據」）→ 適用條件與但書（exceptions）→ 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」。',
     };
 
     const citationGuidance =
-      '【封閉世界典籍引用協議（v2.4.0）】本報告已透過已核校典籍庫（verified-classics.json）為五大門派匹配逐字引文（classicalCitations），並依來源分為 verbatim_classic（古籍原典）、verbatim_modern_book（現代專著原文）與 school_axiom（現代流派法則）。輸出批命時必須嚴守 groundingContract：僅逐字引用回傳之 quote 與 matchedBranchQuotes、明確標註來源分級、一併交代 applicableConditions 與 exceptions 但書，絕不憑記憶補背外部引文或虛構命盤未見之干支事象。';
+      '【五層防幻覺與典籍引用協議（v2.5.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫、(2) 五派原子證據鏈（verifiedClaims）、(3) 門派衝突與不確定性認知邊界（epistemicBoundaries）、(4) 封閉世界協議（groundingContract）。輸出批命時請逐派依 verifiedClaims 講清實盤證據，僅逐字引用 classicalCitations 內提供之 quote 與 matchedBranchQuotes，標明來源分級與 exceptions 但書，並於總論誠實揭露 epistemicBoundaries。';
 
     return {
       citationGuidance,
       groundingContract,
+      epistemicBoundaries,
       blindCitations,
+      blindVerifiedClaims,
       schoolVerdicts,
       elementConsensus: {
         votes,

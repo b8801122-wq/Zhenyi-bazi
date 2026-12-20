@@ -53,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.4.0";
+const SERVICE_VERSION = "2.5.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -90,7 +90,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一八字五派合參完整排盤（v2.4.0 逐字核校典籍庫＋封閉世界防幻覺協議）】完整排算四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命、三級核校典籍引文（classicalCitations：verbatim_classic 古籍原典／verbatim_modern_book 現代專著／school_axiom 現代流派法則）與《窮通寶鑑》120格精準分段命中分支（matchedBranchQuotes）。【強制遵循 groundingContract】解讀時：(1) 僅能逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes，嚴禁憑記憶背誦外部古籍；(2) 必須標明來源分級並同時交代 applicableConditions 與 exceptions 例外但書，禁止斷章取義；(3) 嚴禁虛構盤面未出現的干支、神煞或具體災禍事件。",
+      "【真一八字五派合參完整排盤（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】完整排算四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations：verbatim_classic／verbatim_modern_book／school_axiom）、《窮通寶鑑》120格精準分段命中分支（matchedBranchQuotes）及認知邊界（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims 的實盤證據；(2) 僅能逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes，嚴禁憑記憶背誦外部古籍；(3) 必須標明來源分級並同時交代 applicableConditions 與 exceptions 例外但書；(4) 誠實揭露 epistemicBoundaries 中的門派分歧、臨界不確定性與不可推演邊界，禁止虛構盤面字眼或具體災禍事件。",
     annotations: {
       title: "真一八字五派合參完整排盤",
       ...READ_ONLY_ANNOTATIONS,
@@ -209,7 +209,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_judgment",
     description:
-      "【真一盲派第一主功判盤＋五派合參歲運重演（v2.4.0 核校典籍庫＋防幻覺協議）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、三級核校典籍引文（classicalCitations：verbatim_classic／verbatim_modern_book／school_axiom）與 groundingContract 封閉世界防幻覺協議。解讀時只能逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes、標明來源分級並交代 applicableConditions 與 exceptions 例外但書，嚴禁憑記憶背誦未提供的古籍或虛構盤面干支事件。建議直接傳入出生參數或四柱＋now，亦向下相容 chart。",
+      "【真一盲派第一主功判盤＋五派合參歲運重演（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、認知邊界（epistemicBoundaries）與 groundingContract 封閉世界防幻覺協議。解讀時請對應 verifiedClaims 講清實盤證據、僅逐字引用回傳 JSON 的 quote 與 matchedBranchQuotes、標明來源分級與 exceptions 但書，並誠實揭露 epistemicBoundaries，嚴禁憑記憶背誦外部古籍或虛構盤面事件。",
     annotations: {
       title: "真一盲派判盤與五派歲運重演",
       ...READ_ONLY_ANNOTATIONS,
@@ -304,9 +304,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_multi_school",
     description:
-      "【五大門派綜合批命會診（v2.4.0 逐字核校典籍庫＋封閉世界防幻覺協議）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・神煞・真太陽時・起運交運與十二大運、(2) 真一盲派做功與現代法則（school_axiom）、(3) 調候派《窮通寶鑑》120格逐字原文（verbatim_classic：總論 quote＋本盤命中分支 matchedBranchQuotes＋關鍵例外 exceptions）、(4) 傳統格局派《子平真詮》原典與《子平正宗》專著成敗救應、(5) 旺衰平衡派《滴天髓輯要》《千里命稿》十干與扶抑清濁、(6) 現代新派（《內外環境論》《斷流月技巧》原文＋空亡反斷法則）＋台灣現代五行派開藥方、(7) 五派喜忌共識矩陣與 groundingContract 封閉世界防幻覺協議。【強制規範】輸出批命時必須嚴守 groundingContract：僅逐字引用回傳之 quote 與 matchedBranchQuotes、標註三級來源（古籍原典／現代專著／現代流派法則）、完整揭露 applicableConditions 與 exceptions 但書，絕不憑記憶補背外部引文、絕不斷章取義、絕不無中生有。",
+      "【五大門派綜合批命會診（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・神煞・真太陽時・起運交運與十二大運、(2) 五派原子證據鏈（verifiedClaims：每條論斷綁定實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds）、(3) 三級核校典籍引文（classicalCitations：verbatim_classic《窮通寶鑑》120格總論＋命中分支 matchedBranchQuotes＋《子平真詮》《滴天髓輯要》《千里命稿》、verbatim_modern_book《子平正宗》《盲派劉軍》《新派內外環境論與流月技巧》、school_axiom 盲派／新派空亡／五行派法則）、(4) 認知邊界（epistemicBoundaries：門派衝突、臨界值不確定性與不可推演邊界）、(5) groundingContract 封閉世界防幻覺協議。【強制規範】輸出批命時請逐派依 verifiedClaims 論述、僅逐字引用回傳之 quote 與 matchedBranchQuotes、標註三級來源與 exceptions 但書、誠實揭露 epistemicBoundaries，絕不憑記憶補背外部引文、絕不斷章取義、絕不無中生有。",
     annotations: {
-      title: "五大門派綜合批命會診（核校原典＋防幻覺）",
+      title: "五大門派綜合批命會診（五層防幻覺＋核校原典）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {

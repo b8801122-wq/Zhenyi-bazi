@@ -1,4 +1,5 @@
 import { buildXinPaiWuXingCitations } from './classics-citations';
+import { buildXinPaiWuXingVerifiedClaims } from './evidence-builder';
 import {
   BRANCH_CLASH_MAP,
   BRANCH_ELEMENT,
@@ -566,6 +567,7 @@ export class XinPaiWuXingAnalyzer {
       timingFlow,
     };
 
+    const classicalCitations = buildXinPaiWuXingCitations(xinpaiObj, wuxingPaiObj);
     return {
       school: '现代新派／五行派',
       classics: [
@@ -576,7 +578,8 @@ export class XinPaiWuXingAnalyzer {
       wuxingPai: wuxingPaiObj,
       favorableElements,
       unfavorableElements,
-      classicalCitations: buildXinPaiWuXingCitations(xinpaiObj, wuxingPaiObj),
+      classicalCitations,
+      verifiedClaims: buildXinPaiWuXingVerifiedClaims(pillars, xinpaiObj, wuxingPaiObj, classicalCitations),
       detailedSummary: `【新派】${strengthBasis}；紧贴三字：${adjacentThreeChars.map((a) => `${a.position}${a.char}(${a.role})`).join('、')}。${liuyueRuleGuidance.available ? liuyueRuleGuidance.ruleSummary : ''}【五行派】${prescriptionSummary}`,
     };
   }

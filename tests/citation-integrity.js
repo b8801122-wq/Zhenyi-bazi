@@ -1,0 +1,373 @@
+/**
+ * Layer 5: Permanent Anti-Hallucination, Verbatim Citation & Red-Team Integrity Gate
+ *
+ * Enforces:
+ * 1. Primary corpus completeness (120 QiongTong entries + curated classics, zero PUA/corrupt chars)
+ * 2. Zero fabricated quotes across ALL 120 stem x month combinations (character-for-character verification)
+ * 3. Strict 3-tier sourceType separation (verbatim_classic / verbatim_modern_book / school_axiom)
+ * 4. Layer-2 Atomic Evidence Grounding: every pillar stem/branch mentioned in verifiedClaims.chartEvidence
+ *    must actually exist in that exact pillar of the chart, and every citationId must resolve cleanly
+ * 5. Layer-3 Epistemic Boundaries: conflicts, marginal thresholds, and non-inferable limits
+ * 6. Layer-4 Closed-World Grounding Contract consistency
+ * 7. Red-Team Anti-Out-of-Context Trap Suite (6 classic Bazi hallucination traps)
+ */
+const assert = require('node:assert/strict');
+const { computePaipan } = require('../dist/api');
+const { extractPillars } = require('../dist/core/schools/shared');
+const corpus = require('../src/data/verified-classics.json');
+
+const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const BRANCHES = ['寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑'];
+const VALID_TIERS = new Set(['verbatim_classic', 'verbatim_modern_book', 'school_axiom']);
+const SIMPLIFIED_LEAK_RE = /[运机过虚强决伤杀财阳阴冲断论调穷鉴诠阐诀盘门药护关转顺专从极损败纯贵禄杂气碍]/;
+
+let passed = 0;
+function gate(name, fn) {
+  fn();
+  passed++;
+  console.log(`✓ ${name}`);
+}
+
+function getActualPillarMap(chart) {
+  const p = extractPillars(chart);
+  return {
+    年柱: { stem: p.year.stem, branch: p.year.branch, ganzhi: p.year.ganzhi },
+    月柱: { stem: p.month.stem, branch: p.month.branch, ganzhi: p.month.ganzhi },
+    日柱: { stem: p.day.stem, branch: p.day.branch, ganzhi: p.day.ganzhi },
+    時柱: { stem: p.hour.stem, branch: p.hour.branch, ganzhi: p.hour.ganzhi },
+  };
+}
+
+function assertChartAntiHallucination(chart, label) {
+  const ms = chart.multi_school_analysis;
+  assert.ok(ms, `${label}: multi_school_analysis missing`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.5.0', `${label}: engine_version must be 2.5.0`);
+
+  const gc = ms.synthesis.groundingContract;
+  assert.ok(gc, `${label}: groundingContract missing`);
+  assert.equal(gc.version, '2.5.0');
+  assert.equal(gc.mode, 'closed_world_strict');
+  assert.ok(gc.mandatoryRules.length >= 5);
+  assert.ok(gc.prohibitedBehaviors.length >= 4);
+
+  const eb = ms.synthesis.epistemicBoundaries;
+  assert.ok(eb, `${label}: epistemicBoundaries missing`);
+  assert.ok(Array.isArray(eb.nonInferableLimits) && eb.nonInferableLimits.length >= 3, `${label}: nonInferableLimits`);
+  assert.ok(eb.boundaryGuidance && eb.boundaryGuidance.length > 20, `${label}: boundaryGuidance`);
+
+  const pillarMap = getActualPillarMap(chart);
+  const verdicts = ms.synthesis.schoolVerdicts;
+  assert.equal(verdicts.length, 5, `${label}: must have 5 schoolVerdicts`);
+
+  const seenCitationIds = new Set();
+  const tierCounter = { verbatim_classic: 0, verbatim_modern_book: 0, school_axiom: 0 };
+  const allClaimIds = new Set();
+
+  for (const v of verdicts) {
+    assert.ok(Array.isArray(v.classicalCitations) && v.classicalCitations.length >= 1, `${label}/${v.schoolKey}: classicalCitations required`);
+    assert.ok(Array.isArray(v.verifiedClaims) && v.verifiedClaims.length >= 1, `${label}/${v.schoolKey}: verifiedClaims required`);
+
+    const schoolCitIds = new Set();
+    for (const c of v.classicalCitations) {
+      assert.ok(c.citationId, `${label}/${v.schoolKey}: citationId required`);
+      assert.ok(VALID_TIERS.has(c.sourceType), `${label}/${v.schoolKey}: invalid sourceType ${c.sourceType}`);
+      assert.ok(c.applicableConditions && c.applicableConditions.length >= 8, `${label}/${c.citationId}: applicableConditions required`);
+      assert.ok(Array.isArray(c.exceptions) && c.exceptions.length >= 1, `${label}/${c.citationId}: exceptions required`);
+      assert.ok(gc.allowedCitationIds.includes(c.citationId), `${label}/${c.citationId}: missing from groundingContract.allowedCitationIds`);
+
+      // Never mislabel modern axioms as classics
+      if (c.citationId.startsWith('axiom_')) {
+        assert.equal(c.sourceType, 'school_axiom', `${label}/${c.citationId}: axiom mislabeled as ${c.sourceType}`);
+      }
+
+      // Character-for-character corpus verification
+      if (c.citationId.startsWith('qt_') && c.citationId.length === 5) {
+        const key = c.citationId.slice(3);
+        const rec = corpus.qiongtong[key];
+        assert.ok(rec, `${label}: missing qt key ${key}`);
+        assert.equal(c.quote, rec.generalRule, `${label}/${c.citationId}: verbatim quote mismatch`);
+        assert.equal(c.sourceType, 'verbatim_classic');
+        if (c.matchedBranchQuotes) {
+          const validQuotes = new Set(rec.branches.map((b) => b.quote));
+          for (const mb of c.matchedBranchQuotes) {
+            assert.ok(validQuotes.has(mb.quote), `${label}/${c.citationId}: unknown branch quote ${mb.quote}`);
+            assert.ok(mb.matchedCondition.startsWith('原局實盤命中：'), `${label}/${c.citationId}: bad matchedCondition`);
+          }
+        }
+      } else {
+        const rec = corpus.entries[c.citationId];
+        assert.ok(rec, `${label}: missing curated entry ${c.citationId}`);
+        assert.equal(c.quote, rec.quote, `${label}/${c.citationId}: verbatim quote mismatch`);
+        assert.equal(c.sourceType, rec.sourceType, `${label}/${c.citationId}: sourceType mismatch`);
+      }
+
+      // Pure Traditional Chinese check across citation fields
+      const citConcat = `${c.source}${c.chapter}${c.quote}${c.explanation}${c.relevance}${c.applicableConditions}${c.exceptions.join('')}`;
+      assert.equal(
+        SIMPLIFIED_LEAK_RE.test(citConcat),
+        false,
+        `${label}/${c.citationId}: simplified character leaked in citation: ${citConcat.match(SIMPLIFIED_LEAK_RE)?.[0]}`
+      );
+
+      schoolCitIds.add(c.citationId);
+      if (!seenCitationIds.has(c.citationId)) {
+        seenCitationIds.add(c.citationId);
+        tierCounter[c.sourceType] += 1;
+      }
+    }
+
+    // Atomic Evidence Grounding check
+    for (const cl of v.verifiedClaims) {
+      assert.ok(cl.claimId, `${label}/${v.schoolKey}: claimId required`);
+      assert.equal(cl.schoolKey, v.schoolKey, `${label}/${cl.claimId}: schoolKey mismatch`);
+      assert.ok(cl.claim && cl.claim.length >= 6, `${label}/${cl.claimId}: claim text required`);
+      assert.ok(Array.isArray(cl.chartEvidence) && cl.chartEvidence.length >= 1, `${label}/${cl.claimId}: chartEvidence required`);
+      assert.ok(Array.isArray(cl.conditionAudit) && cl.conditionAudit.length >= 1, `${label}/${cl.claimId}: conditionAudit required`);
+      assert.ok(Array.isArray(cl.citationIds) && cl.citationIds.length >= 1, `${label}/${cl.claimId}: citationIds required`);
+      assert.ok(['high', 'medium', 'conditional'].includes(cl.confidence), `${label}/${cl.claimId}: invalid confidence`);
+      assert.ok(gc.verifiedClaimIds.includes(cl.claimId), `${label}/${cl.claimId}: missing from groundingContract.verifiedClaimIds`);
+      allClaimIds.add(cl.claimId);
+
+      // Zero dangling citation IDs
+      for (const cid of cl.citationIds) {
+        assert.ok(schoolCitIds.has(cid), `${label}/${cl.claimId}: dangling citationId ${cid} not in school ${v.schoolKey}`);
+      }
+
+      // Verify EVERY explicit pillar stem/branch reference in chartEvidence actually matches the real chart!
+      for (const ev of cl.chartEvidence) {
+        for (const m of ev.matchAll(/(年柱|月柱|日柱|時柱)干([甲乙丙丁戊己庚辛壬癸])/g)) {
+          const [, pName, stem] = m;
+          assert.equal(
+            pillarMap[pName].stem,
+            stem,
+            `${label}/${cl.claimId}: hallucinated ${pName}干${stem} (actual ${pillarMap[pName].stem}) in "${ev}"`
+          );
+        }
+        for (const m of ev.matchAll(/(年柱|月柱|日柱|時柱)支([子丑寅卯辰巳午未申酉戌亥])/g)) {
+          const [, pName, branch] = m;
+          assert.equal(
+            pillarMap[pName].branch,
+            branch,
+            `${label}/${cl.claimId}: hallucinated ${pName}支${branch} (actual ${pillarMap[pName].branch}) in "${ev}"`
+          );
+        }
+      }
+    }
+  }
+
+  // GroundingContract tier count exact parity
+  assert.deepEqual(gc.sourceTierSummary, tierCounter, `${label}: sourceTierSummary mismatch`);
+  assert.equal(gc.verifiedClaimIds.length, allClaimIds.size, `${label}: verifiedClaimIds count mismatch`);
+
+  // Epistemic boundary consistency checks
+  const ratio = ms.wangshuai.quantitative.selfRatio;
+  if (ratio >= 0.42 && ratio <= 0.58) {
+    assert.ok(
+      eb.uncertaintyFlags.some((f) => f.code === 'MARGINAL_STRENGTH_THRESHOLD'),
+      `${label}: borderline selfRatio ${(ratio * 100).toFixed(1)}% must trigger MARGINAL_STRENGTH_THRESHOLD`
+    );
+  }
+  if (ms.xinpai_wuxing.xinpai.strengthReversedFromTraditional) {
+    assert.ok(
+      eb.uncertaintyFlags.some((f) => f.code === 'XINPAI_STRENGTH_REVERSAL'),
+      `${label}: strength reversal must trigger XINPAI_STRENGTH_REVERSAL`
+    );
+  }
+  for (const d of ms.synthesis.elementConsensus.disputedElements) {
+    assert.ok(
+      eb.schoolConflicts.some((sc) => sc.topic.includes(d.element)),
+      `${label}: disputed element ${d.element} must appear in epistemicBoundaries.schoolConflicts`
+    );
+  }
+}
+
+// =========================================================================
+// Gate 1: Primary Corpus Integrity
+// =========================================================================
+gate('Gate 1: Primary corpus integrity (120 QiongTong + curated entries, zero PUA/corrupt chars)', () => {
+  assert.equal(Object.keys(corpus.qiongtong).length, 120);
+  const raw = JSON.stringify(corpus);
+  assert.equal(/[\uE000-\uF8FF\uFFFD]/.test(raw), false, 'Corpus must contain zero PUA or U+FFFD chars');
+
+  for (const s of STEMS) {
+    for (const b of BRANCHES) {
+      const key = `${s}${b}`;
+      const rec = corpus.qiongtong[key];
+      assert.ok(rec, `Missing QiongTong key ${key}`);
+      assert.equal(rec.sourceType, 'verbatim_classic');
+      assert.ok(rec.generalRule.length >= 15, `Short generalRule on ${key}`);
+      assert.ok(Array.isArray(rec.exceptions) && rec.exceptions.length >= 1, `Missing exceptions on ${key}`);
+      assert.ok(rec.applicableConditions.length >= 10, `Missing applicableConditions on ${key}`);
+    }
+  }
+
+  for (const [id, rec] of Object.entries(corpus.entries)) {
+    assert.equal(rec.id, id);
+    assert.ok(VALID_TIERS.has(rec.sourceType), `Invalid sourceType on ${id}`);
+    assert.ok(rec.quote.length >= 10, `Short quote on ${id}`);
+    assert.ok(Array.isArray(rec.exceptions) && rec.exceptions.length >= 1, `Missing exceptions on ${id}`);
+    if (id.startsWith('axiom_')) {
+      assert.equal(rec.sourceType, 'school_axiom', `Axiom ${id} must be school_axiom`);
+    }
+  }
+});
+
+// =========================================================================
+// Gate 2: Exhaustive 120-Combination (10 Day Stems x 12 Month Branches) Sweep
+// =========================================================================
+gate('Gate 2: Exhaustive 120-chart sweep (all 10 stems x 12 months): zero fake quotes, grounded evidence, pure Traditional', () => {
+  const ZHI_FROM_ZI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const JIAZI = [];
+  for (let i = 0; i < 60; i++) {
+    JIAZI.push(STEMS[i % 10] + ZHI_FROM_ZI[i % 12]);
+  }
+  const jiaziByStem = Object.fromEntries(STEMS.map((s) => [s, JIAZI.filter((p) => p[0] === s)]));
+
+  let checkedCharts = 0;
+  for (let si = 0; si < STEMS.length; si++) {
+    for (let bi = 0; bi < BRANCHES.length; bi++) {
+      const s = STEMS[si];
+      const b = BRANCHES[bi]; // BRANCHES starts at 寅 (offset bi = 0..11)
+      // Pick a deterministic valid Year pillar, then derive Month stem via WuHuDun
+      const yearPillar = JIAZI[(si * 7 + bi * 5 + 11) % 60];
+      const yearStemIdx = STEMS.indexOf(yearPillar[0]);
+      const monthStem = STEMS[((yearStemIdx % 5) * 2 + 2 + bi) % 10];
+      const monthPillar = monthStem + b;
+
+      // Pick a deterministic valid Day pillar with stem === s, then derive Hour stem via WuShuDun
+      const dayPillar = jiaziByStem[s][(si + bi) % jiaziByStem[s].length];
+      const hourBranchIdx = (si * 3 + bi * 5 + 4) % 12;
+      const hourStem = STEMS[((si % 5) * 2 + hourBranchIdx) % 10];
+      const hourPillar = hourStem + ZHI_FROM_ZI[hourBranchIdx];
+
+      const res = computePaipan({
+        input_mode: 'pillars',
+        gender: (si + bi) % 2 === 0 ? 'male' : 'female',
+        direct_pillars: { year: yearPillar, month: monthPillar, day: dayPillar, hour: hourPillar },
+      });
+      assert.equal(res.ok, true, `Failed paipan for ${s}${b}: ${res.error || ''}`);
+      assertChartAntiHallucination(res.data, `Sweep-${s}${b}(${yearPillar} ${monthPillar} ${dayPillar} ${hourPillar})`);
+      checkedCharts++;
+    }
+  }
+  assert.equal(checkedCharts, 120);
+});
+
+// =========================================================================
+// Gate 3: Red-Team Anti-Out-of-Context Trap Suite (6 classic Bazi traps)
+// =========================================================================
+gate('Gate 3: Red-Team Trap 1 — 金水傷官見官 must cite 調候反為秀氣特例, never cherry-pick 為禍百端', () => {
+  for (const pillars of [
+    { year: '戊辰', month: '癸亥', day: '辛巳', hour: '己亥' },
+    { year: '丁卯', month: '壬子', day: '庚申', hour: '丙子' },
+  ]) {
+    const r = computePaipan({ input_mode: 'pillars', gender: 'female', direct_pillars: pillars });
+    assert.equal(r.ok, true);
+    assertChartAntiHallucination(r.data, `Trap1-${pillars.day}`);
+    const gj = r.data.multi_school_analysis.geju;
+    assert.ok(
+      gj.classicalCitations.some((c) => c.citationId === 'zp_qihou_shangguan' && c.quote.includes('金水見之，反為秀氣')),
+      `Trap 1 failed for ${JSON.stringify(pillars)}`
+    );
+  }
+});
+
+gate('Gate 4: Red-Team Trap 2 — 雜氣正印帶傷官＋寅巳申三刑 must audit flaws, cite 子平正宗, and flag tomb conflict', () => {
+  const r = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'Trap2-Chiayi1980');
+  const ms = r.data.multi_school_analysis;
+  assert.notEqual(ms.geju.patternStatus, '成格清纯');
+  assert.notEqual(ms.wangshuai.clarityAndTruth?.clarity, '一清到底');
+  assert.ok(ms.geju.classicalCitations.some((c) => c.citationId === 'zp_zaqi'));
+  assert.ok(ms.geju.classicalCitations.some((c) => c.citationId === 'zp_muku'));
+  assert.ok(ms.geju.classicalCitations.some((c) => c.citationId === 'zz_xingchong_poge'));
+  assert.ok(
+    ms.synthesis.epistemicBoundaries.schoolConflicts.some((sc) => sc.topic.includes('四墓庫刑沖')),
+    'Must explicitly surface blind-vs-ziping tomb conflict in epistemicBoundaries'
+  );
+  assert.ok(
+    ms.synthesis.blindCitations.every((c) => c.sourceType === 'school_axiom'),
+    'Blind citations must be strictly school_axiom'
+  );
+});
+
+gate('Gate 5: Red-Team Trap 3 — 身弱財格見雙殺透印 must cite 財格佩印 + 千里命稿 + 窮通「但丁不能解凍除寒」', () => {
+  const r = computePaipan({
+    birthday: '2001-11-12',
+    birth_time: '05:20',
+    gender: 'male',
+    longitude: 77.21,
+    timezone_id: 'Asia/Kolkata',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'Trap3-NewDelhiR35');
+  const ms = r.data.multi_school_analysis;
+  assert.ok(ms.tiaohou.classicalCitations[0].quote.includes('但丁不能解凍除寒，不能大濟'));
+  assert.ok(ms.geju.classicalCitations.some((c) => c.citationId === 'zp_cai_peiyin'));
+  assert.ok(ms.wangshuai.classicalCitations.some((c) => c.citationId === 'qlmg_shazhong_huazhi'));
+});
+
+gate('Gate 6: Red-Team Trap 4 — 中和三七殺 must cite 千里命稿 & surface MARGINAL_STRENGTH_THRESHOLD', () => {
+  const r = computePaipan({
+    birthday: '1989-05-20',
+    birth_time: '10:30',
+    gender: 'male',
+    longitude: 103.82,
+    timezone_id: 'Asia/Singapore',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'Trap4-SingaporeR31');
+  const ms = r.data.multi_school_analysis;
+  assert.ok(ms.wangshuai.classicalCitations.some((c) => c.citationId === 'qlmg_shazhong_huazhi'));
+  assert.ok(
+    ms.synthesis.epistemicBoundaries.uncertaintyFlags.some((f) => f.code === 'MARGINAL_STRENGTH_THRESHOLD'),
+    'Neutral heavy-officer chart must flag MARGINAL_STRENGTH_THRESHOLD'
+  );
+});
+
+gate('Gate 7: Red-Team Trap 5 & 6 — 食神騎祿逢沖但書 + 甲寅寒木向陽 Option-A 精準分支命中', () => {
+  // Trap 5: 食神騎祿（甲見丙寅）但年支申沖日支寅祿
+  const r5 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊申', month: '壬戌', day: '甲寅', hour: '丙寅' },
+  });
+  assert.equal(r5.ok, true);
+  assertChartAntiHallucination(r5.data, 'Trap5-ShiShenQiLu');
+  const liuCit = r5.data.multi_school_analysis.geju.classicalCitations.find((c) => c.citationId === 'liujun_shishenqilu');
+  assert.ok(liuCit, 'Must cite liujun_shishenqilu');
+  assert.equal(liuCit.sourceType, 'verbatim_modern_book');
+  assert.ok(liuCit.quote.includes('沖祿者則破格'), 'Must include 沖祿者則破格 caveat');
+
+  // Trap 6: 甲寅月 癸藏丙透（寒木向陽）
+  const r6 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '乙亥', month: '戊寅', day: '甲子', hour: '丙寅' },
+  });
+  assert.equal(r6.ok, true);
+  assertChartAntiHallucination(r6.data, 'Trap6-HanMuXiangYang');
+  const qt6 = r6.data.multi_school_analysis.tiaohou.classicalCitations[0];
+  assert.ok(
+    qt6.matchedBranchQuotes?.some((b) => b.quote.includes('癸藏丙透，名寒木向陽')),
+    'Option-A must match 癸藏丙透 branch'
+  );
+  assert.ok(
+    r6.data.multi_school_analysis.tiaohou.verifiedClaims.some((cl) =>
+      cl.conditionAudit.some((a) => a.includes('命中原典分支'))
+    ),
+    'verifiedClaims must record the matched branch in conditionAudit'
+  );
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps)`);

@@ -1,4 +1,5 @@
 import { buildWangShuaiCitations } from './classics-citations';
+import { buildWangShuaiVerifiedClaims } from './evidence-builder';
 import {
   BRANCH_ELEMENT,
   CONTROLLED_BY,
@@ -512,7 +513,23 @@ export class WangShuaiAnalyzer {
 
     const strengthSummary = `日主${dayStem}(${dayElement})，${deLingObtained ? '得令' : '失令'}（${seasonalState}）、${deDiObtained ? '得地' : '失地'}（有效根分${effectiveRootScore}）、${deShiObtained ? '得势' : '失势'}；自党占比 ${(selfRatio * 100).toFixed(1)}%（生扶 ${selfScore} vs 克泄耗 ${otherScore}），定性为「${strengthLevel}」。`;
 
-    return {
+    const classicalCitations = buildWangShuaiCitations(
+      dayStem,
+      strengthLevel,
+      strategy,
+      flowStatus,
+      conflicts.length > 0,
+      {
+        clarity,
+        hasHiddenArch: hiddenArches.length > 0,
+        hasHeavyOfficer:
+          (strengthLevel === '中和' || strengthLevel === '偏弱' || strengthLevel === '身弱') &&
+          totalScore > 0 &&
+          officerElementScore / totalScore >= 0.22,
+      }
+    );
+
+    const baseResult: Omit<WangShuaiResult, 'verifiedClaims'> = {
       school: '旺衰平衡派（强弱派）',
       classics: ['《滴天髓阐微》', '陈素庵《滴天髓辑要》', '韦千里《千里命稿》', '李铭城《子平命学计量奥秘》'],
       dayMaster: dayStem,
@@ -557,22 +574,12 @@ export class WangShuaiAnalyzer {
         tenGodPreference,
       },
       timingAssessment,
-      classicalCitations: buildWangShuaiCitations(
-        dayStem,
-        strengthLevel,
-        strategy,
-        flowStatus,
-        conflicts.length > 0,
-        {
-          clarity,
-          hasHiddenArch: hiddenArches.length > 0,
-          hasHeavyOfficer:
-            (strengthLevel === '中和' || strengthLevel === '偏弱' || strengthLevel === '身弱') &&
-            totalScore > 0 &&
-            officerElementScore / totalScore >= 0.22,
-        }
-      ),
+      classicalCitations,
       detailedSummary: `${strengthSummary}取用策略「${strategy}」：用神【${yongShen.join('、') || '随运'}】、喜神【${xiShen.join('、') || '无'}】、忌神【${jiShen.join('、') || '无'}】、仇神【${chouShen.join('、') || '无'}】。五行流转状态：${flowStatus}（清浊：${clarity}）${conflicts.length ? `（${conflicts.map((c) => c.pair).join('、')}）` : ''}${hiddenArches.length ? `；暗拱：${hiddenArches.map((a) => `${a.pair}${a.kind}${a.archedBranch}`).join('、')}` : ''}。`,
+    };
+    return {
+      ...baseResult,
+      verifiedClaims: buildWangShuaiVerifiedClaims(pillars, baseResult, classicalCitations),
     };
   }
 }
