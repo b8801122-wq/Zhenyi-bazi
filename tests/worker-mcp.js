@@ -45,7 +45,7 @@ async function run() {
     }
   };
 
-  await test('GET /healthz returns service metadata and MCP endpoint', async () => {
+  await test('GET /healthz returns service metadata, schools list, and MCP endpoint', async () => {
     const res = await callWorker('/healthz');
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -53,7 +53,13 @@ async function run() {
     assert.equal(data.status, 'ok');
     assert.equal(data.service, 'zhenyi-bazi-mcp');
     assert.equal(data.mcpEndpoint, `${BASE}/mcp`);
-    assert.deepEqual(data.tools, ['zhenyi_bazi_paipan', 'zhenyi_bazi_liuyue', 'zhenyi_bazi_judgment']);
+    assert.equal(data.schools.length, 5);
+    assert.deepEqual(data.tools, [
+      'zhenyi_bazi_paipan',
+      'zhenyi_bazi_liuyue',
+      'zhenyi_bazi_judgment',
+      'zhenyi_bazi_multi_school',
+    ]);
   });
 
   await test('OPTIONS /mcp exposes explicit MCP CORS headers', async () => {
@@ -113,11 +119,11 @@ async function run() {
     assert.deepEqual(p.json.result, {});
   });
 
-  await test('tools/list declares readOnly annotations and chart-optional judgment schema', async () => {
+  await test('tools/list declares 4 tools with readOnly annotations and multi-school support', async () => {
     const r = await quiet(() => rpc({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} }));
     assert.equal(r.status, 200);
     const tools = r.json.result.tools;
-    assert.equal(tools.length, 3);
+    assert.equal(tools.length, 4);
     for (const t of tools) {
       assert.equal(t.annotations?.readOnlyHint, true);
       assert.equal(t.annotations?.destructiveHint, false);
@@ -130,11 +136,16 @@ async function run() {
     assert.ok(judgmentTool.inputSchema.properties.birthday);
     assert.ok(judgmentTool.inputSchema.properties.direct_pillars);
     assert.ok(judgmentTool.inputSchema.properties.chart);
+
+    const multiTool = tools.find((t) => t.name === 'zhenyi_bazi_multi_school');
+    assert.ok(multiTool);
+    assert.ok(multiTool.inputSchema.properties.birthday);
+    assert.ok(multiTool.inputSchema.properties.now);
   });
 
   let fullChartForLegacyTest;
 
-  await test('zhenyi_bazi_paipan returns 100% full lossless detailed chart in compact JSON', async () => {
+  await test('zhenyi_bazi_paipan returns 100% full lossless detailed chart + five-school analysis in compact JSON', async () => {
     const r = await quiet(() =>
       rpc({
         jsonrpc: '2.0',
@@ -175,6 +186,14 @@ async function run() {
     assert.ok(d.blind_judgment.timing.identity_resolutions);
     assert.ok(d.blind_judgment.roots);
     assert.ok(d.blind_judgment.relations);
+
+    // Verify five-school analysis is attached
+    assert.equal(d.multi_school_analysis.ok, true);
+    assert.ok(d.multi_school_analysis.tiaohou);
+    assert.ok(d.multi_school_analysis.geju);
+    assert.ok(d.multi_school_analysis.wangshuai);
+    assert.ok(d.multi_school_analysis.xinpai_wuxing);
+    assert.equal(d.multi_school_analysis.synthesis.schoolVerdicts.length, 5);
   });
 
   await test('zhenyi_bazi_paipan rejects non-Taiwan timezone without longitude when true solar time is enabled', async () => {
@@ -308,13 +327,55 @@ async function run() {
     const legacyOut = JSON.parse(rLegacy.json.result.content[0].text);
     assert.equal(legacyOut.data.timing.current_year, 2028);
     assert.equal(legacyOut.data.mainline.summary, directOut.data.mainline.summary);
+    assert.equal(directOut.multi_school_analysis.ok, true);
+    assert.equal(legacyOut.multi_school_analysis.ok, true);
+  });
+
+  await test('zhenyi_bazi_multi_school MCP tool and /api/multi-school REST return full five-school report', async () => {
+    const r = await quiet(() =>
+      rpc({
+        jsonrpc: '2.0',
+        id: 11,
+        method: 'tools/call',
+        params: {
+          name: 'zhenyi_bazi_multi_school',
+          arguments: {
+            birthday: '1980-07-16',
+            birth_time: '09:55',
+            gender: 'male',
+            now: '2027-03-05T14:05:00Z',
+          },
+        },
+      })
+    );
+    assert.equal(r.json.result.isError, false);
+    const out = JSON.parse(r.json.result.content[0].text);
+    assert.equal(out.ok, true);
+    assert.ok(out.data.chart_profile.bazi);
+    assert.equal(out.data.chart_profile.da_yun_overview.length, 12);
+    assert.equal(out.data.blind_judgment.ok, true);
+    assert.equal(out.data.multi_school_analysis.ok, true);
+    assert.equal(out.data.multi_school_analysis.synthesis.schoolVerdicts.length, 5);
+    assert.equal(out.data.multi_school_analysis.timing_context.targetYear, 2027);
+
+    const rest = await quiet(() =>
+      callWorker('/api/multi-school', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ birthday: '1980-07-16', birth_time: '09:55', gender: 'male' }),
+      })
+    );
+    assert.equal(rest.status, 200);
+    const restBody = await rest.json();
+    assert.equal(restBody.ok, true);
+    assert.equal(restBody.data.multi_school_analysis.synthesis.schoolVerdicts.length, 5);
   });
 
   await test('zhenyi_bazi_liuyue returns 12 flow months', async () => {
     const r = await quiet(() =>
       rpc({
         jsonrpc: '2.0',
-        id: 11,
+        id: 12,
         method: 'tools/call',
         params: { name: 'zhenyi_bazi_liuyue', arguments: { year: 2026, day_stem: '甲' } },
       })

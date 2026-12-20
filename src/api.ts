@@ -2,6 +2,7 @@ import {LocalChartAdapter} from './core/LocalChartAdapter';
 import {TrueSolarTimeCalculator} from './core/TrueSolarTimeCalculator';
 import {LocalPaipan} from './core/LocalPaipan';
 import {BlindJudgmentEngine} from './core/judgment/BlindJudgmentEngine';
+import {MultiSchoolJudgmentEngine} from './core/schools/MultiSchoolJudgmentEngine';
 
 export interface ApiResponse { ok:boolean; data?:any; message?:string }
 
@@ -57,6 +58,15 @@ function attachBlindJudgment(chart:any,nowIso?:string){
   }
 }
 
+function attachMultiSchoolAnalysis(chart:any,nowIso?:string){
+  try{
+    const multiEngine=new MultiSchoolJudgmentEngine();
+    chart.multi_school_analysis=multiEngine.analyze(chart,nowIso?{now:nowIso}:{});
+  }catch(e:any){
+    chart.multi_school_analysis={ok:false,engine_version:'error',message:e?.message??String(e)};
+  }
+}
+
 export function computePaipan(input:any):ApiResponse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return {ok:false,message:'请求数据格式无效'};
   let gender:'male'|'female'='male';
@@ -89,6 +99,7 @@ export function computePaipan(input:any):ApiResponse {
       const chart=adapter.computeFromPillars(profile);
       attachShenSha(adapter,chart,gender);
       attachBlindJudgment(chart,nowIso);
+      attachMultiSchoolAnalysis(chart,nowIso);
       return {ok:true,data:chart};
     }catch(e:any){return {ok:false,message:e?.message??String(e)};}
   }
@@ -121,6 +132,7 @@ export function computePaipan(input:any):ApiResponse {
     const adapter=new LocalChartAdapter(),chart=adapter.compute(profile);
     attachShenSha(adapter,chart,gender);
     attachBlindJudgment(chart,nowIso);
+    attachMultiSchoolAnalysis(chart,nowIso);
     return {ok:true,data:chart};
   }catch(e:any){return {ok:false,message:e?.message??String(e)};}
 }

@@ -1,0 +1,502 @@
+import {
+  BRANCH_ELEMENT,
+  CONTROLLED_BY,
+  CONTROLS,
+  GENERATED_BY,
+  GENERATES,
+  PILLAR_KEYS,
+  STEMS,
+  STEM_ELEMENT,
+  branchesClash,
+  branchesSixCombine,
+  getTenGod,
+  stemsCombine,
+  unique,
+} from './shared';
+import type {
+  PillarKey,
+  SchoolPillarInfo,
+  TimingContext,
+  WangShuaiResult,
+  WuXingElement,
+  WuXingFlowResult,
+  XinPaiWuXingResult,
+} from './types';
+
+const SUPPORT_TEN_GODS = new Set(['比肩', '劫财', '正印', '偏印']);
+
+interface FlowNodeInput {
+  pillar: string;
+  char: string;
+  element: WuXingElement;
+  tenGod: string;
+  isDayMaster?: boolean;
+}
+
+/**
+ * 台湾现代五行派核心流转引擎：
+ * 干支分论 → 合先论合 → 连续相生 → 最终相克定位受克点 → 依受克点开通关/护卫药方。
+ */
+function runWuXingFlow(
+  nodes: FlowNodeInput[],
+  mode: 'stem' | 'branch',
+  dayElement: WuXingElement
+): WuXingFlowResult {
+  const combinations: string[] = [];
+  const activeIndices = new Set<number>(nodes.map((_, i) => i));
+
+  // Step 1: 合先论合（天干五合 / 地支六合，且跳过日主本身被合去的情况仅标注合象）
+  for (let i = 0; i < nodes.length; i++) {
+    if (!activeIndices.has(i)) continue;
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (!activeIndices.has(j)) continue;
+      const a = nodes[i];
+      const b = nodes[j];
+      const combo = mode === 'stem' ? stemsCombine(a.char, b.char) : branchesSixCombine(a.char, b.char);
+      if (combo) {
+        combinations.push(`${a.pillar}${a.char}与${b.pillar}${b.char}构成${combo.label}（合绊退场）`);
+        if (!a.isDayMaster) activeIndices.delete(i);
+        if (!b.isDayMaster) activeIndices.delete(j);
+        break;
+      }
+    }
+  }
+
+  const remaining = nodes.filter((_, idx) => activeIndices.has(idx));
+  const elemCount = new Map<WuXingElement, FlowNodeInput[]>();
+  for (const n of remaining) {
+    const arr = elemCount.get(n.element) ?? [];
+    arr.push(n);
+    elemCount.set(n.element, arr);
+  }
+  const presentElements = [...elemCount.keys()];
+
+  // Step 2: 连续相生链识别
+  const generationChains: string[] = [];
+  const visitedChains = new Set<string>();
+  for (const start of presentElements) {
+    // 尽量从源头（不被现存元素所生者）开始
+    if (presentElements.includes(GENERATED_BY[start])) continue;
+    const chain: WuXingElement[] = [start];
+    let cur = start;
+    while (presentElements.includes(GENERATES[cur]) && !chain.includes(GENERATES[cur])) {
+      cur = GENERATES[cur];
+      chain.push(cur);
+    }
+    if (chain.length >= 2) {
+      const text = chain.join('生');
+      if (!visitedChains.has(text)) {
+        visitedChains.add(text);
+        generationChains.push(text);
+      }
+    }
+  }
+
+  // Step 3: 最终相克判定（若 A 克 B，但局中存在 A→M→B 的通关五行 M，则以贪生忘克论通关；否则 B 受克）
+  const clashesAndControls: string[] = [];
+  const injuredNodes: WuXingFlowResult['injuredNodes'] = [];
+  const injuredElements = new Set<WuXingElement>();
+
+  // 地支额外记录六冲
+  if (mode === 'branch') {
+    for (let i = 0; i < remaining.length; i++) {
+      for (let j = i + 1; j < remaining.length; j++) {
+        if (branchesClash(remaining[i].char, remaining[j].char)) {
+          clashesAndControls.push(
+            `${remaining[i].pillar}${remaining[i].char}(${remaining[i].element})与${remaining[j].pillar}${remaining[j].char}(${remaining[j].element})相冲`
+          );
+        }
+      }
+    }
+  }
+
+  for (const attackerEl of presentElements) {
+    const victimEl = CONTROLS[attackerEl];
+    if (!elemCount.has(victimEl)) continue;
+    const mediatorEl = GENERATES[attackerEl]; // attackerEl生mediatorEl，mediatorEl生victimEl
+    if (elemCount.has(mediatorEl)) {
+      clashesAndControls.push(
+        `${attackerEl}欲克${victimEl}，幸有「${mediatorEl}」通关（${attackerEl}生${mediatorEl}生${victimEl}），化克为生`
+      );
+      continue;
+    }
+
+    const attackers = elemCount.get(attackerEl)!;
+    const victims = elemCount.get(victimEl)!;
+    // 若受克方有同类护卫（数量明显多于攻方）则减伤，否则记受克
+    const attackerText = attackers.map((a) => `${a.pillar}${a.char}(${a.tenGod})`).join('、');
+    clashesAndControls.push(
+      `${attackerEl}直接克伤${victimEl}（攻方：${attackerText} → 受克：${victims.map((v) => `${v.pillar}${v.char}`).join('、')}）`
+    );
+    injuredElements.add(victimEl);
+    for (const v of victims) {
+      injuredNodes.push({
+        pillar: v.pillar,
+        char: v.char,
+        element: v.element,
+        tenGod: v.tenGod,
+        attackedBy: attackerText,
+      });
+    }
+  }
+
+  const dayMasterUnderAttack =
+    mode === 'stem'
+      ? injuredNodes.some((n) => n.pillar === '日干' || n.tenGod === '日元')
+      : injuredElements.has(dayElement);
+
+  const survivingElements = presentElements.filter((el) => !injuredElements.has(el));
+
+  // Step 4: 开药方（治疗用神：优先取通关五行，其次取受克方同类助护）
+  const prescriptionElements: WuXingElement[] = [];
+  for (const injuredEl of injuredElements) {
+    const attackerEl = CONTROLLED_BY[injuredEl];
+    const mediator = GENERATES[attackerEl]; // 通关药神
+    prescriptionElements.push(mediator);
+  }
+  const uniqueMedicine = unique(prescriptionElements);
+  const prescriptionNote = uniqueMedicine.length
+    ? `${mode === 'stem' ? '天干' : '地支'}受克五行：【${[...injuredElements].join('、')}】；开方取通关药神【${uniqueMedicine.join('、')}】化克为生${dayMasterUnderAttack ? '（⚠️ 触发日主受克，优先以印星通关护身！）' : ''}`
+    : `${mode === 'stem' ? '天干' : '地支'}流转顺畅无直接受克点，维持现有流通势能即可`;
+
+  return {
+    nodes: nodes.map(({ pillar, char, element, tenGod }) => ({ pillar, char, element, tenGod })),
+    combinations,
+    generationChains,
+    clashesAndControls,
+    injuredNodes,
+    dayMasterUnderAttack,
+    survivingElements,
+    prescriptionElements: uniqueMedicine,
+    prescriptionNote,
+  };
+}
+
+export class XinPaiWuXingAnalyzer {
+  analyze(
+    pillars: Record<PillarKey, SchoolPillarInfo>,
+    wangshuai: WangShuaiResult,
+    timing: TimingContext
+  ): XinPaiWuXingResult {
+    const dayStem = pillars.day.stem;
+    const dayElement = pillars.day.stemElement;
+    const supportElements: WuXingElement[] = [dayElement, GENERATED_BY[dayElement]];
+    const drainElements: WuXingElement[] = [GENERATES[dayElement], CONTROLS[dayElement], CONTROLLED_BY[dayElement]];
+
+    // ==================== Sub-engine A: 李涵辰新派 ====================
+    const dayKongWang = Array.from(pillars.day.kongWang || '');
+    const yearKongWang = Array.from(pillars.year.kongWang || '');
+    const dayVoidSet = new Set(dayKongWang);
+    const yearVoidSet = new Set(yearKongWang);
+
+    const voidHits: string[] = [];
+    for (const key of PILLAR_KEYS) {
+      const zhi = pillars[key].branch;
+      if (dayVoidSet.has(zhi)) voidHits.push(`${pillars[key].label}支${zhi}（落日空）`);
+      if (yearVoidSet.has(zhi) && key === 'day') voidHits.push(`日支${zhi}（落年空）`);
+    }
+
+    const monthBranchVoid = dayVoidSet.has(pillars.month.branch);
+    const yearBranchVoid = dayVoidSet.has(pillars.year.branch);
+    const hourBranchVoid = dayVoidSet.has(pillars.hour.branch);
+    const dayBranchVoid = yearVoidSet.has(pillars.day.branch);
+
+    const tradStrong = ['极旺（专旺候选）', '身强', '偏强'].includes(wangshuai.strengthLevel);
+    const tradWeak = ['极弱（从格候选）', '身弱', '偏弱'].includes(wangshuai.strengthLevel);
+
+    let xinpaiStrength: XinPaiWuXingResult['xinpai']['xinpaiStrength'];
+    let strengthBasis: string;
+    let strengthReversed = false;
+
+    if (monthBranchVoid) {
+      // 新派核心规则：月令空亡不决定旺衰，改以年支为主、结合日支与月时天干重算
+      const ySupport = SUPPORT_TEN_GODS.has(pillars.year.branchMainTenGod);
+      const dSupport = SUPPORT_TEN_GODS.has(pillars.day.branchMainTenGod);
+      const msSupport = SUPPORT_TEN_GODS.has(pillars.month.tenGod);
+      const hsSupport = SUPPORT_TEN_GODS.has(pillars.hour.tenGod);
+      const score =
+        (ySupport ? 1 : -1) * (yearBranchVoid ? 1.1 : 2.2) +
+        (dSupport ? 1 : -1) * (dayBranchVoid ? 0.5 : 1.4) +
+        (msSupport ? 0.6 : -0.6) +
+        (hsSupport ? 1 : -1) * (hourBranchVoid ? 0.5 : 1.0);
+
+      xinpaiStrength = score >= 0.8 ? '新派身旺' : score <= -0.8 ? '新派身弱' : '新派中和';
+      strengthReversed =
+        (tradStrong && xinpaiStrength === '新派身弱') ||
+        (tradWeak && xinpaiStrength === '新派身旺');
+      strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算为「${xinpaiStrength}」${strengthReversed ? `（与传统「${wangshuai.strengthLevel}」发生旺衰反转）` : ''}`;
+    } else if (wangshuai.strengthLevel === '极旺（专旺候选）') {
+      xinpaiStrength = '新派从旺';
+      strengthBasis = `月令${pillars.month.branch}未空且印比极旺，新派定为「新派从旺」`;
+    } else if (wangshuai.strengthLevel === '极弱（从格候选）') {
+      xinpaiStrength = '新派从弱';
+      strengthBasis = `月令${pillars.month.branch}未空且日主孤弱无依，新派定为「新派从弱」`;
+    } else if (tradStrong) {
+      xinpaiStrength = '新派身旺';
+      strengthBasis = `月令${pillars.month.branch}未空，沿月令权重定为「新派身旺」`;
+    } else if (tradWeak) {
+      xinpaiStrength = '新派身弱';
+      strengthBasis = `月令${pillars.month.branch}未空，沿月令权重定为「新派身弱」`;
+    } else {
+      xinpaiStrength = '新派中和';
+      strengthBasis = `月令${pillars.month.branch}未空且强弱均衡，新派定为「新派中和」`;
+    }
+
+    const followStrong = xinpaiStrength === '新派从旺';
+    const followWeak = xinpaiStrength === '新派从弱';
+    const favSupport = xinpaiStrength === '新派身弱' || followStrong;
+    const xinpaiFavElements = favSupport ? supportElements : drainElements;
+    const xinpaiUnfavElements = favSupport ? drainElements : supportElements;
+
+    // 紧贴三字（月干、日支、时干）用忌与反断论检查
+    const hasBranchRoot = (el: WuXingElement) =>
+      PILLAR_KEYS.some(
+        (k) =>
+          BRANCH_ELEMENT[pillars[k].branch] === el ||
+          pillars[k].hiddenStems.some((h) => h.element === el)
+      );
+
+    const evaluateAdjacent = (
+      position: string,
+      char: string,
+      tenGod: string,
+      element: WuXingElement,
+      isVoid: boolean,
+      isFloating: boolean
+    ) => {
+      const isSupport = SUPPORT_TEN_GODS.has(tenGod);
+      const nominalFav = favSupport ? isSupport : !isSupport;
+      const baseRole: '用神' | '忌神' = nominalFav ? '用神' : '忌神';
+      const triggerReverse = isVoid || isFloating;
+      const role: '用神' | '忌神' | '反断候选' = triggerReverse ? '反断候选' : baseRole;
+      const reasons: string[] = [];
+      if (isVoid) reasons.push('坐空亡');
+      if (isFloating) reasons.push('虚浮无根');
+      const reverseNote = triggerReverse
+        ? `原判紧贴${baseRole}，但因「${reasons.join('、')}」，依新派反断论易反转为${baseRole === '用神' ? '忌神作用' : '用神作用'}（岁运填实则还原）`
+        : `根气或实位成立，稳定发挥紧贴「${baseRole}」效用`;
+      return { position, char, tenGod, element, role, isVoid, isFloating, reverseNote };
+    };
+
+    const adjacentThreeChars = [
+      evaluateAdjacent(
+        '月干',
+        pillars.month.stem,
+        pillars.month.tenGod,
+        pillars.month.stemElement,
+        monthBranchVoid,
+        !hasBranchRoot(pillars.month.stemElement)
+      ),
+      evaluateAdjacent(
+        '日支',
+        pillars.day.branch,
+        pillars.day.branchMainTenGod,
+        pillars.day.branchElement,
+        dayBranchVoid,
+        false
+      ),
+      evaluateAdjacent(
+        '时干',
+        pillars.hour.stem,
+        pillars.hour.tenGod,
+        pillars.hour.stemElement,
+        hourBranchVoid,
+        !hasBranchRoot(pillars.hour.stemElement)
+      ),
+    ];
+
+    // 百神论：原局天干未现之关键六亲十神，以坐下或偏正代位推演
+    const visibleStems = [pillars.year.stem, pillars.month.stem, pillars.hour.stem];
+    const visibleTenGodSet = new Set([pillars.year.tenGod, pillars.month.tenGod, pillars.hour.tenGod]);
+    const baishenTargets: Array<{ tenGod: string; meaning: string; fallbackPillar: PillarKey }> = [
+      { tenGod: '偏财', meaning: '父亲／偏财运', fallbackPillar: 'year' },
+      { tenGod: '正印', meaning: '母亲／学业靠山', fallbackPillar: 'month' },
+      { tenGod: '正财', meaning: '男命妻星／稳定财源', fallbackPillar: 'day' },
+      { tenGod: '正官', meaning: '女命夫星／正职事业', fallbackPillar: 'month' },
+    ];
+    const baishenSubstitutions: XinPaiWuXingResult['xinpai']['baishenSubstitutions'] = [];
+    for (const target of baishenTargets) {
+      if (!visibleTenGodSet.has(target.tenGod)) {
+        const proxy = pillars[target.fallbackPillar];
+        const proxyChar = target.fallbackPillar === 'day' ? proxy.branch : proxy.stem;
+        const proxyTenGod = target.fallbackPillar === 'day' ? proxy.branchMainTenGod : proxy.tenGod;
+        baishenSubstitutions.push({
+          missingRole: target.tenGod,
+          meaning: target.meaning,
+          proxyPillar: proxy.label,
+          proxyChar,
+          proxyTenGod,
+          rule: `原局天干不见「${target.tenGod}」，依新派百神论借看${proxy.label}${target.fallbackPillar === 'day' ? '支' : '干'}「${proxyChar}（${proxyTenGod}）」之用忌状态与受制情况以论${target.meaning}`,
+        });
+      }
+    }
+
+    const realStemsInChart = unique([pillars.year.stem, pillars.month.stem, pillars.day.stem, pillars.hour.stem]);
+    const virtualStemsNotInChart = STEMS.filter((s) => !realStemsInChart.includes(s));
+
+    const xinpaiNotes: string[] = [strengthBasis];
+    if (voidHits.length) xinpaiNotes.push(`空亡落位：${voidHits.join('、')}`);
+    else xinpaiNotes.push('四柱地支皆未落日空，原局实神较稳');
+    if (followWeak) xinpaiNotes.push('从弱格局忌见印比帮身，岁运逢财官食伤为佳');
+    if (followStrong) xinpaiNotes.push('从旺格局顺势喜印比，忌见官杀逆势');
+
+    // ==================== Sub-engine B: 台湾现代五行派 ====================
+    const natalStemNodes: FlowNodeInput[] = [
+      { pillar: '年干', char: pillars.year.stem, element: pillars.year.stemElement, tenGod: pillars.year.tenGod },
+      { pillar: '月干', char: pillars.month.stem, element: pillars.month.stemElement, tenGod: pillars.month.tenGod },
+      { pillar: '日干', char: pillars.day.stem, element: pillars.day.stemElement, tenGod: '日元', isDayMaster: true },
+      { pillar: '时干', char: pillars.hour.stem, element: pillars.hour.stemElement, tenGod: pillars.hour.tenGod },
+    ];
+    const natalBranchNodes: FlowNodeInput[] = PILLAR_KEYS.map((k) => ({
+      pillar: `${pillars[k].label}支`,
+      char: pillars[k].branch,
+      element: pillars[k].branchElement,
+      tenGod: pillars[k].branchMainTenGod,
+    }));
+
+    const natalStemFlow = runWuXingFlow(natalStemNodes, 'stem', dayElement);
+    const natalBranchFlow = runWuXingFlow(natalBranchNodes, 'branch', dayElement);
+
+    const riskAlerts: string[] = [];
+    if (natalStemFlow.dayMasterUnderAttack) {
+      riskAlerts.push('⚠️ 本命天干出现「日主受克」（官杀直克日主且缺印通关），压力大、易焦虑，开方急取印星通关');
+    }
+    for (const inj of natalStemFlow.injuredNodes) {
+      if (inj.pillar !== '日干') {
+        riskAlerts.push(`天干${inj.pillar}${inj.char}（${inj.tenGod}·${inj.element}）受克于${inj.attackedBy}`);
+      }
+    }
+    for (const inj of natalBranchFlow.injuredNodes) {
+      riskAlerts.push(`地支${inj.pillar}${inj.char}（${inj.tenGod}·${inj.element}）受克于${inj.attackedBy}`);
+    }
+
+    const stemMedicine = natalStemFlow.prescriptionElements;
+    const branchMedicine = natalBranchFlow.prescriptionElements;
+    const combinedMedicine = unique([...stemMedicine, ...branchMedicine]);
+    const avoidElements = unique([
+      ...natalStemFlow.injuredNodes.map((n) => CONTROLLED_BY[n.element]),
+      ...natalBranchFlow.injuredNodes.map((n) => CONTROLLED_BY[n.element]),
+    ].filter((el) => !combinedMedicine.includes(el)));
+
+    const prescriptionSummary = combinedMedicine.length
+      ? `五行派开药方：天干治疗用神【${stemMedicine.join('、') || '无受克'}】、地支治疗用神【${branchMedicine.join('、') || '无受克'}】；综合通关药神【${combinedMedicine.join('、')}】，忌再加重【${avoidElements.join('、') || '无'}】以防扩大受克。`
+      : '本命天干与地支皆无明显受克破损，流通状态良好，以大运流年介入后的动态合克为实战重心。';
+
+    // 岁运动态合克推演（原局 + 大运 + 流年）
+    let timingFlow: XinPaiWuXingResult['wuxingPai']['timingFlow'];
+    if (timing.available && timing.dayunStem && timing.dayunBranch) {
+      const dyStemNodes: FlowNodeInput[] = [
+        ...natalStemNodes,
+        {
+          pillar: '大运干',
+          char: timing.dayunStem,
+          element: STEM_ELEMENT[timing.dayunStem],
+          tenGod: getTenGod(dayStem, timing.dayunStem),
+        },
+      ];
+      const dyBranchNodes: FlowNodeInput[] = [
+        ...natalBranchNodes,
+        {
+          pillar: '大运支',
+          char: timing.dayunBranch,
+          element: BRANCH_ELEMENT[timing.dayunBranch],
+          tenGod: getTenGod(dayStem, timing.dayunBranch),
+        },
+      ];
+      const dayunStemFlow = runWuXingFlow(dyStemNodes, 'stem', dayElement);
+      const dayunBranchFlow = runWuXingFlow(dyBranchNodes, 'branch', dayElement);
+
+      let liunianStemFlow: WuXingFlowResult | undefined;
+      let liunianBranchFlow: WuXingFlowResult | undefined;
+      const summaryParts: string[] = [
+        `大运${timing.dayunPillar}介入：${dayunStemFlow.prescriptionNote}；${dayunBranchFlow.prescriptionNote}`,
+      ];
+
+      if (timing.liunianStem && timing.liunianBranch) {
+        const lnStemNodes: FlowNodeInput[] = [
+          ...dyStemNodes,
+          {
+            pillar: `${timing.targetYear ?? ''}流年干`,
+            char: timing.liunianStem,
+            element: STEM_ELEMENT[timing.liunianStem],
+            tenGod: getTenGod(dayStem, timing.liunianStem),
+          },
+        ];
+        const lnBranchNodes: FlowNodeInput[] = [
+          ...dyBranchNodes,
+          {
+            pillar: `${timing.targetYear ?? ''}流年支`,
+            char: timing.liunianBranch,
+            element: BRANCH_ELEMENT[timing.liunianBranch],
+            tenGod: getTenGod(dayStem, timing.liunianBranch),
+          },
+        ];
+        liunianStemFlow = runWuXingFlow(lnStemNodes, 'stem', dayElement);
+        liunianBranchFlow = runWuXingFlow(lnBranchNodes, 'branch', dayElement);
+        summaryParts.push(
+          `${timing.targetYear ?? ''}流年${timing.liunianPillar}叠加：${liunianStemFlow.prescriptionNote}；${liunianBranchFlow.prescriptionNote}`
+        );
+      }
+
+      timingFlow = {
+        available: true,
+        dayunStemFlow,
+        dayunBranchFlow,
+        liunianStemFlow,
+        liunianBranchFlow,
+        summary: summaryParts.join('。'),
+      };
+    } else {
+      timingFlow = {
+        available: false,
+        summary: '未定位具体岁运，仅完成原局天干／地支五行生克流转与开方。',
+      };
+    }
+
+    const favorableElements = unique(
+      combinedMedicine.length ? [...combinedMedicine, ...xinpaiFavElements] : xinpaiFavElements
+    );
+    const unfavorableElements = unique(
+      (avoidElements.length ? avoidElements : xinpaiUnfavElements).filter((e) => !combinedMedicine.includes(e))
+    );
+
+    return {
+      school: '现代新派／五行派',
+      classics: ['李涵辰新派八字（空亡论・反断论・百神论）', '台湾现代五行派（干支分论・生克流转・病药开方）'],
+      xinpai: {
+        subSchool: '李涵辰新派（空亡论・反断论・百神论）',
+        dayKongWang,
+        yearKongWang,
+        voidHits,
+        monthBranchVoid,
+        strengthBasis,
+        xinpaiStrength,
+        strengthReversedFromTraditional: strengthReversed,
+        adjacentThreeChars,
+        baishenSubstitutions,
+        realStemsInChart,
+        virtualStemsNotInChart,
+        favorableElements: xinpaiFavElements,
+        unfavorableElements: xinpaiUnfavElements,
+        notes: xinpaiNotes,
+      },
+      wuxingPai: {
+        subSchool: '台湾现代五行派（干支分论・生克流转・病药开方）',
+        natalStemFlow,
+        natalBranchFlow,
+        prescription: {
+          stemMedicine,
+          branchMedicine,
+          combinedMedicine,
+          avoidElements,
+          riskAlerts,
+          summary: prescriptionSummary,
+        },
+        timingFlow,
+      },
+      favorableElements,
+      unfavorableElements,
+      detailedSummary: `【新派】${strengthBasis}；紧贴三字：${adjacentThreeChars.map((a) => `${a.position}${a.char}(${a.role})`).join('、')}。【五行派】${prescriptionSummary}`,
+    };
+  }
+}

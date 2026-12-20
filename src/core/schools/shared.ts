@@ -1,0 +1,337 @@
+import type {
+  PillarKey,
+  SchoolPillarInfo,
+  SeasonalState,
+  TimingContext,
+  WuXingElement,
+} from './types';
+
+export const WUXING_LIST: WuXingElement[] = ['木', '火', '土', '金', '水'];
+
+export const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'] as const;
+export const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'] as const;
+
+export const STEM_ELEMENT: Record<string, WuXingElement> = {
+  甲: '木', 乙: '木',
+  丙: '火', 丁: '火',
+  戊: '土', 己: '土',
+  庚: '金', 辛: '金',
+  壬: '水', 癸: '水',
+};
+
+export const STEM_YINYANG: Record<string, '阳' | '阴'> = {
+  甲: '阳', 乙: '阴',
+  丙: '阳', 丁: '阴',
+  戊: '阳', 己: '阴',
+  庚: '阳', 辛: '阴',
+  壬: '阳', 癸: '阴',
+};
+
+export const BRANCH_ELEMENT: Record<string, WuXingElement> = {
+  寅: '木', 卯: '木',
+  巳: '火', 午: '火',
+  辰: '土', 戌: '土', 丑: '土', 未: '土',
+  申: '金', 酉: '金',
+  亥: '水', 子: '水',
+};
+
+export const BRANCH_HIDDEN_STEMS: Record<string, string[]> = {
+  子: ['癸'],
+  丑: ['己', '癸', '辛'],
+  寅: ['甲', '丙', '戊'],
+  卯: ['乙'],
+  辰: ['戊', '乙', '癸'],
+  巳: ['丙', '戊', '庚'],
+  午: ['丁', '己'],
+  未: ['己', '丁', '乙'],
+  申: ['庚', '戊', '壬'],
+  酉: ['辛'],
+  戌: ['戊', '辛', '丁'],
+  亥: ['壬', '甲'],
+};
+
+export const GENERATES: Record<WuXingElement, WuXingElement> = {
+  木: '火',
+  火: '土',
+  土: '金',
+  金: '水',
+  水: '木',
+};
+
+export const GENERATED_BY: Record<WuXingElement, WuXingElement> = {
+  木: '水',
+  火: '木',
+  土: '火',
+  金: '土',
+  水: '金',
+};
+
+export const CONTROLS: Record<WuXingElement, WuXingElement> = {
+  木: '土',
+  土: '水',
+  水: '火',
+  火: '金',
+  金: '木',
+};
+
+export const CONTROLLED_BY: Record<WuXingElement, WuXingElement> = {
+  木: '金',
+  火: '水',
+  土: '木',
+  金: '火',
+  水: '土',
+};
+
+export const STEM_COMBO_PAIRS: Array<{ pair: [string, string]; result: WuXingElement; label: string }> = [
+  { pair: ['甲', '己'], result: '土', label: '甲己合化土' },
+  { pair: ['乙', '庚'], result: '金', label: '乙庚合化金' },
+  { pair: ['丙', '辛'], result: '水', label: '丙辛合化水' },
+  { pair: ['丁', '壬'], result: '木', label: '丁壬合化木' },
+  { pair: ['戊', '癸'], result: '火', label: '戊癸合化火' },
+];
+
+export const BRANCH_CLASH_MAP: Record<string, string> = {
+  子: '午', 午: '子',
+  丑: '未', 未: '丑',
+  寅: '申', 申: '寅',
+  卯: '酉', 酉: '卯',
+  辰: '戌', 戌: '辰',
+  巳: '亥', 亥: '巳',
+};
+
+export const BRANCH_SIX_COMBO_PAIRS: Array<{ pair: [string, string]; result: WuXingElement; label: string }> = [
+  { pair: ['子', '丑'], result: '土', label: '子丑合土' },
+  { pair: ['寅', '亥'], result: '木', label: '寅亥合木' },
+  { pair: ['卯', '戌'], result: '火', label: '卯戌合火' },
+  { pair: ['辰', '酉'], result: '金', label: '辰酉合金' },
+  { pair: ['巳', '申'], result: '水', label: '巳申合水' },
+  { pair: ['午', '未'], result: '土', label: '午未合土' },
+];
+
+export const BRANCH_SANHE_GROUPS: Array<{ branches: [string, string, string]; result: WuXingElement; label: string }> = [
+  { branches: ['亥', '卯', '未'], result: '木', label: '亥卯未三合木局' },
+  { branches: ['寅', '午', '戌'], result: '火', label: '寅午戌三合火局' },
+  { branches: ['巳', '酉', '丑'], result: '金', label: '巳酉丑三合金局' },
+  { branches: ['申', '子', '辰'], result: '水', label: '申子辰三合水局' },
+];
+
+export const BRANCH_SANHUI_GROUPS: Array<{ branches: [string, string, string]; result: WuXingElement; label: string }> = [
+  { branches: ['寅', '卯', '辰'], result: '木', label: '寅卯辰三会东方木' },
+  { branches: ['巳', '午', '未'], result: '火', label: '巳午未三会南方火' },
+  { branches: ['申', '酉', '戌'], result: '金', label: '申酉戌三会西方金' },
+  { branches: ['亥', '子', '丑'], result: '水', label: '亥子丑三会北方水' },
+];
+
+export const PILLAR_KEYS: PillarKey[] = ['year', 'month', 'day', 'hour'];
+export const PILLAR_LABELS: Record<PillarKey, string> = {
+  year: '年柱',
+  month: '月柱',
+  day: '日柱',
+  hour: '时柱',
+};
+
+export function unique<T>(items: T[]): T[] {
+  return [...new Set(items)];
+}
+
+export function getTenGod(dayStem: string, targetStem: string): string {
+  const dayEl = STEM_ELEMENT[dayStem];
+  const targetEl = STEM_ELEMENT[targetStem];
+  if (!dayEl || !targetEl) return '';
+  const sameYinYang = STEM_YINYANG[dayStem] === STEM_YINYANG[targetStem];
+  if (targetEl === dayEl) return sameYinYang ? '比肩' : '劫财';
+  if (GENERATES[dayEl] === targetEl) return sameYinYang ? '食神' : '伤官';
+  if (CONTROLS[dayEl] === targetEl) return sameYinYang ? '偏财' : '正财';
+  if (CONTROLLED_BY[dayEl] === targetEl) return sameYinYang ? '七杀' : '正官';
+  if (GENERATED_BY[dayEl] === targetEl) return sameYinYang ? '偏印' : '正印';
+  return '';
+}
+
+export function getElementForTenGodGroup(
+  dayElement: WuXingElement,
+  group: '比劫' | '印枭' | '食伤' | '财星' | '官杀'
+): WuXingElement {
+  switch (group) {
+    case '比劫': return dayElement;
+    case '印枭': return GENERATED_BY[dayElement];
+    case '食伤': return GENERATES[dayElement];
+    case '财星': return CONTROLS[dayElement];
+    case '官杀': return CONTROLLED_BY[dayElement];
+  }
+}
+
+export function getTenGodGroupForElement(
+  dayElement: WuXingElement,
+  element: WuXingElement
+): '比劫' | '印枭' | '食伤' | '财星' | '官杀' {
+  if (element === dayElement) return '比劫';
+  if (element === GENERATED_BY[dayElement]) return '印枭';
+  if (element === GENERATES[dayElement]) return '食伤';
+  if (element === CONTROLS[dayElement]) return '财星';
+  return '官杀';
+}
+
+export function getSeasonalState(monthBranch: string, element: WuXingElement): SeasonalState {
+  const monthEl = BRANCH_ELEMENT[monthBranch];
+  if (!monthEl) return '休';
+  if (element === monthEl) return '旺';
+  if (GENERATES[monthEl] === element) return '相';
+  if (GENERATED_BY[monthEl] === element) return '休';
+  if (CONTROLLED_BY[monthEl] === element) return '囚';
+  return '死';
+}
+
+export function stemsCombine(a: string, b: string): { result: WuXingElement; label: string } | null {
+  for (const item of STEM_COMBO_PAIRS) {
+    if ((item.pair[0] === a && item.pair[1] === b) || (item.pair[1] === a && item.pair[0] === b)) {
+      return { result: item.result, label: item.label };
+    }
+  }
+  return null;
+}
+
+export function branchesSixCombine(a: string, b: string): { result: WuXingElement; label: string } | null {
+  for (const item of BRANCH_SIX_COMBO_PAIRS) {
+    if ((item.pair[0] === a && item.pair[1] === b) || (item.pair[1] === a && item.pair[0] === b)) {
+      return { result: item.result, label: item.label };
+    }
+  }
+  return null;
+}
+
+export function branchesClash(a: string, b: string): boolean {
+  return BRANCH_CLASH_MAP[a] === b;
+}
+
+export function extractPillars(chart: any): Record<PillarKey, SchoolPillarInfo> {
+  const bazi = chart?.bazi ?? {};
+  const dayStem = String(bazi.day_pillar?.heavenly_stem ?? '');
+  const hiddenMap = chart?.hidden_stems ?? {};
+  const xingYun = chart?.xing_yun ?? {};
+  const kongWang = chart?.kong_wang ?? {};
+  const nayin = chart?.nayin ?? {};
+
+  const build = (key: PillarKey, rawKey: string): SchoolPillarInfo => {
+    const raw = bazi[rawKey] ?? {};
+    const stem = String(raw.heavenly_stem ?? '');
+    const branch = String(raw.earthly_branch ?? '');
+    const rawHidden: any[] = Array.isArray(hiddenMap[key]) && hiddenMap[key].length
+      ? hiddenMap[key]
+      : (BRANCH_HIDDEN_STEMS[branch] ?? []).map((st, idx) => ({
+          stem: st,
+          label: ['本气', '中气', '余气'][idx] ?? '',
+          element: STEM_ELEMENT[st],
+          shi_shen: getTenGod(dayStem, st),
+        }));
+    const hiddenStems = rawHidden.map((h) => ({
+      stem: String(h.stem ?? ''),
+      label: String(h.label ?? ''),
+      element: (h.element || STEM_ELEMENT[String(h.stem ?? '')]) as WuXingElement,
+      shi_shen: String(h.shi_shen || getTenGod(dayStem, String(h.stem ?? ''))),
+    }));
+    return {
+      key,
+      label: PILLAR_LABELS[key],
+      stem,
+      branch,
+      ganzhi: stem + branch,
+      stemElement: STEM_ELEMENT[stem],
+      branchElement: BRANCH_ELEMENT[branch],
+      stemYinYang: STEM_YINYANG[stem] ?? '阳',
+      tenGod: key === 'day' ? '日元' : getTenGod(dayStem, stem),
+      branchMainTenGod: hiddenStems[0]?.shi_shen ?? '',
+      hiddenStems,
+      lifeStage: String(xingYun[key] ?? ''),
+      kongWang: String(kongWang[key] ?? ''),
+      nayin: String(nayin[key] ?? ''),
+    };
+  };
+
+  return {
+    year: build('year', 'year_pillar'),
+    month: build('month', 'month_pillar'),
+    day: build('day', 'day_pillar'),
+    hour: build('hour', 'hour_pillar'),
+  };
+}
+
+export function extractTimingContext(chart: any, nowIso?: string): TimingContext {
+  const blindTiming = chart?.blind_judgment?.timing;
+  if (blindTiming?.available && (blindTiming.dayun || blindTiming.liunian)) {
+    const dyPillar = blindTiming.dayun?.pillar ? String(blindTiming.dayun.pillar) : null;
+    const lnPillar = blindTiming.liunian?.ganzhi ? String(blindTiming.liunian.ganzhi) : null;
+    const dyChars = dyPillar ? Array.from(dyPillar) : [];
+    const lnChars = lnPillar ? Array.from(lnPillar) : [];
+    return {
+      available: true,
+      targetYear: Number(blindTiming.current_year || blindTiming.liunian?.year || 0) || null,
+      dayunPillar: dyPillar,
+      dayunStem: dyChars[0] ?? null,
+      dayunBranch: dyChars[1] ?? null,
+      dayunPhase: blindTiming.dayun?.phase_label ?? blindTiming.dayun?.active_phase ?? null,
+      activeDayunComponent:
+        blindTiming.dayun?.active_component === 'stem' || blindTiming.dayun?.active_component === 'branch'
+          ? blindTiming.dayun.active_component
+          : null,
+      liunianPillar: lnPillar,
+      liunianStem: lnChars[0] ?? null,
+      liunianBranch: lnChars[1] ?? null,
+    };
+  }
+
+  const daYun: any[] = Array.isArray(chart?.da_yun) ? chart.da_yun : [];
+  if (!daYun.length) {
+    return {
+      available: false,
+      targetYear: null,
+      dayunPillar: null,
+      dayunStem: null,
+      dayunBranch: null,
+      dayunPhase: null,
+      activeDayunComponent: null,
+      liunianPillar: null,
+      liunianStem: null,
+      liunianBranch: null,
+    };
+  }
+
+  const targetDate = nowIso ? new Date(nowIso) : new Date();
+  const targetYear = Number.isNaN(targetDate.getTime()) ? new Date().getUTCFullYear() : targetDate.getUTCFullYear();
+
+  for (const dy of daYun) {
+    for (const ln of dy.liu_nian ?? []) {
+      if (Number(ln.year) === targetYear) {
+        const dyChars = Array.from(String(dy.pillar ?? ''));
+        const lnChars = Array.from(String(ln.ganzhi ?? ''));
+        return {
+          available: true,
+          targetYear,
+          dayunPillar: String(dy.pillar ?? ''),
+          dayunStem: dyChars[0] ?? null,
+          dayunBranch: dyChars[1] ?? null,
+          dayunPhase: String(ln.dayun_phase ?? ''),
+          activeDayunComponent:
+            ln.active_dayun_component === 'stem' || ln.active_dayun_component === 'branch'
+              ? ln.active_dayun_component
+              : null,
+          liunianPillar: String(ln.ganzhi ?? ''),
+          liunianStem: lnChars[0] ?? null,
+          liunianBranch: lnChars[1] ?? null,
+        };
+      }
+    }
+  }
+
+  return {
+    available: false,
+    targetYear,
+    dayunPillar: null,
+    dayunStem: null,
+    dayunBranch: null,
+    dayunPhase: null,
+    activeDayunComponent: null,
+    liunianPillar: null,
+    liunianStem: null,
+    liunianBranch: null,
+  };
+}

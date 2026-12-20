@@ -1,0 +1,263 @@
+import { lookupQiongTong } from './qiongtong-data';
+import {
+  BRANCH_ELEMENT,
+  CONTROLLED_BY,
+  PILLAR_KEYS,
+  STEM_ELEMENT,
+  stemsCombine,
+  unique,
+} from './shared';
+import type {
+  PillarKey,
+  SchoolPillarInfo,
+  TiaoHouResult,
+  TiaoHouStemAudit,
+  TimingContext,
+  WuXingElement,
+} from './types';
+
+const WARM_BRANCHES = new Set(['巳', '午', '未', '戌', '寅']);
+const COLD_BRANCHES = new Set(['亥', '子', '丑', '申', '酉', '辰']);
+const DRY_BRANCHES = new Set(['巳', '午', '未', '戌']);
+const WET_BRANCHES = new Set(['亥', '子', '丑', '辰']);
+
+export class TiaoHouAnalyzer {
+  analyze(
+    pillars: Record<PillarKey, SchoolPillarInfo>,
+    timing: TimingContext
+  ): TiaoHouResult {
+    const dayStem = pillars.day.stem;
+    const monthBranch = pillars.month.branch;
+    const rule = lookupQiongTong(dayStem, monthBranch);
+
+    // 1. 寒暖燥湿量化评估
+    let fireEarthIndex = 0;
+    let waterColdIndex = 0;
+    let dryScore = 0;
+    let wetScore = 0;
+
+    for (const key of PILLAR_KEYS) {
+      const p = pillars[key];
+      const stemWeight = key === 'month' ? 1.5 : 1.0;
+      const branchWeight = key === 'month' ? 3.0 : key === 'day' ? 1.5 : 1.2;
+
+      if (p.stemElement === '火') {
+        fireEarthIndex += stemWeight * 1.4;
+        dryScore += stemWeight * 1.2;
+      } else if (p.stem === '戊') {
+        fireEarthIndex += stemWeight * 0.5;
+        dryScore += stemWeight * 0.6;
+      } else if (p.stemElement === '水') {
+        waterColdIndex += stemWeight * 1.4;
+        wetScore += stemWeight * 1.2;
+      } else if (p.stemElement === '金') {
+        waterColdIndex += stemWeight * 0.6;
+      }
+
+      if (WARM_BRANCHES.has(p.branch)) fireEarthIndex += branchWeight * (p.branch === '午' || p.branch === '巳' ? 1.4 : 0.9);
+      if (COLD_BRANCHES.has(p.branch)) waterColdIndex += branchWeight * (p.branch === '子' || p.branch === '亥' || p.branch === '丑' ? 1.4 : 0.8);
+      if (DRY_BRANCHES.has(p.branch)) dryScore += branchWeight * (p.branch === '午' || p.branch === '未' || p.branch === '戌' ? 1.3 : 0.9);
+      if (WET_BRANCHES.has(p.branch)) wetScore += branchWeight * (p.branch === '子' || p.branch === '亥' || p.branch === '丑' ? 1.3 : 1.0);
+    }
+
+    const tempDiff = fireEarthIndex - waterColdIndex;
+    const temperature: TiaoHouResult['climateDiagnosis']['temperature'] =
+      tempDiff <= -4.5 ? '严寒' :
+      tempDiff <= -1.5 ? '偏寒' :
+      tempDiff >= 4.5 ? '炎热' :
+      tempDiff >= 1.5 ? '偏暖' : '平和';
+
+    const humDiff = dryScore - wetScore;
+    const humidity: TiaoHouResult['climateDiagnosis']['humidity'] =
+      humDiff >= 4.0 ? '极燥' :
+      humDiff >= 1.5 ? '偏燥' :
+      humDiff <= -4.0 ? '寒湿' :
+      humDiff <= -1.5 ? '偏湿' : '中和';
+
+    // 2. 逐项检核调候药神与忌神在原局的状态
+    const visibleOtherStems = PILLAR_KEYS.filter((k) => k !== 'day').map((k) => ({
+      pillar: pillars[k].label,
+      stem: pillars[k].stem,
+      element: pillars[k].stemElement,
+    }));
+
+    const auditStem = (
+      stem: string,
+      priority: TiaoHouStemAudit['priority']
+    ): TiaoHouStemAudit => {
+      const element = STEM_ELEMENT[stem];
+      const visiblePositions: string[] = [];
+      const hiddenPositions: string[] = [];
+      const interference: string[] = [];
+
+      for (const k of PILLAR_KEYS) {
+        const p = pillars[k];
+        if (k !== 'day' && p.stem === stem) {
+          visiblePositions.push(`${p.label}干`);
+        }
+        for (const h of p.hiddenStems) {
+          if (h.stem === stem) {
+            hiddenPositions.push(`${p.label}支(${p.branch}藏${h.label})`);
+          }
+        }
+      }
+
+      // 检查是否被天干合绊或被克制
+      if (visiblePositions.length > 0) {
+        for (const other of visibleOtherStems) {
+          if (other.stem === stem) continue;
+          const combo = stemsCombine(stem, other.stem);
+          if (combo) {
+            interference.push(`与${other.pillar}干${other.stem}构成${combo.label}，须防合绊减力`);
+          }
+          if (CONTROLLED_BY[element] === other.element) {
+            interference.push(`受${other.pillar}干${other.stem}(${other.element})克制`);
+          }
+        }
+      }
+
+      // 检查是否有同类地支通根
+      const hasSameElementRoot = PILLAR_KEYS.some(
+        (k) =>
+          BRANCH_ELEMENT[pillars[k].branch] === element ||
+          pillars[k].hiddenStems.some((h) => h.element === element)
+      );
+
+      let status: TiaoHouStemAudit['status'];
+      if (visiblePositions.length > 0) {
+        if (interference.length > 0 && !hasSameElementRoot) {
+          status = '透干受制';
+        } else if (hasSameElementRoot) {
+          status = interference.length > 0 ? '透干受制' : '透干有力';
+        } else {
+          status = '透干虚浮';
+        }
+      } else if (hiddenPositions.length > 0) {
+        status = '藏干得气';
+      } else {
+        status = '原局缺如';
+      }
+
+      return {
+        stem,
+        element,
+        priority,
+        status,
+        visiblePositions,
+        hiddenPositions,
+        interference,
+      };
+    };
+
+    const medicineAudit: TiaoHouStemAudit[] = [
+      ...rule.primaryStems.map((s) => auditStem(s, 'primary')),
+      ...rule.secondaryStems.map((s) => auditStem(s, 'secondary')),
+      ...rule.tertiaryStems.map((s) => auditStem(s, 'tertiary')),
+      ...rule.avoidStems.map((s) => auditStem(s, 'avoid')),
+    ];
+
+    // 3. 调候成败分级
+    const primaryAudits = medicineAudit.filter((a) => a.priority === 'primary');
+    const secondaryAudits = medicineAudit.filter((a) => a.priority === 'secondary');
+    const primaryStrong = primaryAudits.some((a) => a.status === '透干有力');
+    const primaryPresent = primaryAudits.some((a) => a.status === '透干有力' || a.status === '透干虚浮');
+    const primaryHidden = primaryAudits.some((a) => a.status === '藏干得气');
+    const primaryDamaged = primaryAudits.some((a) => a.status === '透干受制');
+    const secondaryGood = secondaryAudits.some((a) => a.status === '透干有力' || a.status === '藏干得气');
+
+    let grade: TiaoHouResult['grade'];
+    if (primaryStrong && (secondaryGood || secondaryAudits.length === 0)) {
+      grade = '上格·调候得力';
+    } else if (primaryStrong || primaryPresent) {
+      grade = '中上·主药可用';
+    } else if (primaryHidden) {
+      grade = '中平·藏而待透';
+    } else if (primaryDamaged) {
+      grade = '偏弱·调候受制';
+    } else {
+      grade = '欠缺·急需岁运调候';
+    }
+
+    const favorableStems = unique([...rule.primaryStems, ...rule.secondaryStems, ...rule.tertiaryStems]);
+    const unfavorableStems = unique(rule.avoidStems);
+    const favorableElements = unique(favorableStems.map((s) => STEM_ELEMENT[s]).filter(Boolean));
+    const unfavorableElements = unique(
+      unfavorableStems
+        .map((s) => STEM_ELEMENT[s])
+        .filter((el) => Boolean(el) && !favorableElements.includes(el))
+    );
+
+    // 4. 岁运调候评估
+    const evalLuckPillar = (label: string, stem: string | null, branch: string | null): string => {
+      if (!stem || !branch) return `${label}未定位`;
+      const sEl = STEM_ELEMENT[stem];
+      const bEl = BRANCH_ELEMENT[branch];
+      const hitsFavStem = favorableStems.includes(stem);
+      const hitsFavEl = favorableElements.includes(sEl) || favorableElements.includes(bEl);
+      const hitsAvoidStem = unfavorableStems.includes(stem);
+      const hitsAvoidEl = unfavorableElements.includes(sEl) || unfavorableElements.includes(bEl);
+
+      if (hitsFavStem) {
+        return `${label}${stem}${branch}直透调候用神「${stem}」，暖润得力，主环境改善、贵人助力与顺遂度提升`;
+      }
+      if (hitsFavEl && !hitsAvoidEl) {
+        return `${label}${stem}${branch}助益调候五行（${favorableElements.join('、')}），气候趋于舒畅`;
+      }
+      if (hitsAvoidStem || (hitsAvoidEl && !hitsFavEl)) {
+        return `${label}${stem}${branch}加重气候偏颇或触犯调候忌神，易感阻滞操劳，宜顺势守成`;
+      }
+      return `${label}${stem}${branch}对原局寒暖燥湿呈中性作用，以配合其他门派主线综判`;
+    };
+
+    const timingAssessment = timing.available
+      ? {
+          available: true,
+          dayunEffect: evalLuckPillar('当前大运', timing.dayunStem, timing.dayunBranch),
+          liunianEffect: evalLuckPillar(`${timing.targetYear ?? ''}流年`, timing.liunianStem, timing.liunianBranch),
+          summary: `${evalLuckPillar('大运', timing.dayunStem, timing.dayunBranch)}；${evalLuckPillar('流年', timing.liunianStem, timing.liunianBranch)}。`,
+        }
+      : {
+          available: false,
+          dayunEffect: '未提供具体岁运定位时间',
+          liunianEffect: '未提供具体岁运定位时间',
+          summary: '当前为无岁运定位模式，仅输出原局气候调候结论。',
+        };
+
+    const climateSummary = `${dayStem}日主生于${monthBranch}月（${rule.season}），原局气场偏「${temperature}・${humidity}」，${rule.climateProfile}。`;
+    const primaryStatusText = primaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无特定主药';
+    const secondaryStatusText = secondaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无';
+
+    return {
+      school: '调候派（穷通派）',
+      classics: ['《穷通宝鉴》（栏江网）'],
+      dayMaster: dayStem,
+      monthBranch,
+      season: rule.season,
+      climateDiagnosis: {
+        temperature,
+        humidity,
+        summary: climateSummary,
+        fireEarthIndex: +fireEarthIndex.toFixed(2),
+        waterColdIndex: +waterColdIndex.toFixed(2),
+        urgency: rule.urgency,
+      },
+      qiongtongRule: {
+        key: `${dayStem}${monthBranch}`,
+        primaryStems: rule.primaryStems,
+        secondaryStems: rule.secondaryStems,
+        tertiaryStems: rule.tertiaryStems,
+        avoidStems: rule.avoidStems,
+        principle: rule.principle,
+        classicNote: rule.classicNote,
+      },
+      medicineAudit,
+      grade,
+      favorableStems,
+      unfavorableStems,
+      favorableElements,
+      unfavorableElements,
+      timingAssessment,
+      detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,
+    };
+  }
+}

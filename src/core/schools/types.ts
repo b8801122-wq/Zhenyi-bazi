@@ -1,0 +1,341 @@
+export type WuXingElement = '木' | '火' | '土' | '金' | '水';
+export type PillarKey = 'year' | 'month' | 'day' | 'hour';
+export type SeasonalState = '旺' | '相' | '休' | '囚' | '死';
+
+export interface SchoolPillarInfo {
+  key: PillarKey;
+  label: string;
+  stem: string;
+  branch: string;
+  ganzhi: string;
+  stemElement: WuXingElement;
+  branchElement: WuXingElement;
+  stemYinYang: '阳' | '阴';
+  tenGod: string;
+  branchMainTenGod: string;
+  hiddenStems: Array<{
+    stem: string;
+    label: string;
+    element: WuXingElement;
+    shi_shen: string;
+  }>;
+  lifeStage: string;
+  kongWang: string;
+  nayin: string;
+}
+
+export interface TimingContext {
+  available: boolean;
+  targetYear: number | null;
+  dayunPillar: string | null;
+  dayunStem: string | null;
+  dayunBranch: string | null;
+  dayunPhase: string | null;
+  activeDayunComponent: 'stem' | 'branch' | null;
+  liunianPillar: string | null;
+  liunianStem: string | null;
+  liunianBranch: string | null;
+}
+
+export interface TiaoHouEntry {
+  stem: string;
+  monthBranch: string;
+  season: string;
+  climateProfile: string;
+  urgency: 'critical' | 'high' | 'moderate' | 'low';
+  primaryStems: string[];
+  secondaryStems: string[];
+  tertiaryStems: string[];
+  avoidStems: string[];
+  principle: string;
+  classicNote: string;
+}
+
+export interface TiaoHouStemAudit {
+  stem: string;
+  element: WuXingElement;
+  priority: 'primary' | 'secondary' | 'tertiary' | 'avoid';
+  status: '透干有力' | '透干虚浮' | '透干受制' | '藏干得气' | '原局缺如';
+  visiblePositions: string[];
+  hiddenPositions: string[];
+  interference: string[];
+}
+
+export interface TiaoHouResult {
+  school: '调候派（穷通派）';
+  classics: string[];
+  dayMaster: string;
+  monthBranch: string;
+  season: string;
+  climateDiagnosis: {
+    temperature: '严寒' | '偏寒' | '平和' | '偏暖' | '炎热';
+    humidity: '极燥' | '偏燥' | '中和' | '偏湿' | '寒湿';
+    summary: string;
+    fireEarthIndex: number;
+    waterColdIndex: number;
+    urgency: 'critical' | 'high' | 'moderate' | 'low';
+  };
+  qiongtongRule: {
+    key: string;
+    primaryStems: string[];
+    secondaryStems: string[];
+    tertiaryStems: string[];
+    avoidStems: string[];
+    principle: string;
+    classicNote: string;
+  };
+  medicineAudit: TiaoHouStemAudit[];
+  grade: '上格·调候得力' | '中上·主药可用' | '中平·藏而待透' | '偏弱·调候受制' | '欠缺·急需岁运调候';
+  favorableStems: string[];
+  unfavorableStems: string[];
+  favorableElements: WuXingElement[];
+  unfavorableElements: WuXingElement[];
+  timingAssessment: {
+    available: boolean;
+    summary: string;
+    dayunEffect: string;
+    liunianEffect: string;
+  };
+  detailedSummary: string;
+}
+
+export interface RootDetail {
+  pillar: PillarKey;
+  pillarLabel: string;
+  branch: string;
+  stem: string;
+  hiddenRole: string;
+  strengthType: '本气禄旺根' | '长生正根' | '墓库根' | '中气根' | '余气根';
+  weight: number;
+  clashStatus: string;
+  clashedBy: string[];
+  effectiveWeight: number;
+}
+
+export interface WangShuaiResult {
+  school: '旺衰平衡派（强弱派）';
+  classics: string[];
+  dayMaster: string;
+  dayElement: WuXingElement;
+  monthBranch: string;
+  seasonalState: SeasonalState;
+  threeGains: {
+    deLing: { obtained: boolean; status: string; weight: number; detail: string };
+    deDi: { obtained: boolean; rootCount: number; effectiveRootScore: number; roots: RootDetail[]; detail: string };
+    deShi: { obtained: boolean; supportStems: string[]; drainStems: string[]; weight: number; detail: string };
+  };
+  quantitative: {
+    wuxingScores: Record<WuXingElement, number>;
+    selfScore: number;
+    otherScore: number;
+    totalScore: number;
+    selfRatio: number;
+    sameElementScore: number;
+    resourceElementScore: number;
+    outputElementScore: number;
+    wealthElementScore: number;
+    officerElementScore: number;
+  };
+  strengthLevel: '极旺（专旺候选）' | '身强' | '偏强' | '中和' | '偏弱' | '身弱' | '极弱（从格候选）';
+  strengthSummary: string;
+  strategy: '扶抑·抑旺' | '扶抑·扶弱' | '顺势·从旺' | '顺势·从弱' | '通关调和' | '平衡随运';
+  flowAndMediation: {
+    status: '顺生流通' | '两行交战需通关' | '五行偏枯' | '基本平衡';
+    dominantElements: WuXingElement[];
+    missingElements: WuXingElement[];
+    conflicts: Array<{ pair: string; mediator: WuXingElement; presentInChart: boolean; note: string }>;
+    chains: string[];
+  };
+  fiveGodsRoles: {
+    yongShen: WuXingElement[];
+    xiShen: WuXingElement[];
+    jiShen: WuXingElement[];
+    chouShen: WuXingElement[];
+    xianShen: WuXingElement[];
+    tenGodPreference: { favorable: string[]; unfavorable: string[] };
+  };
+  timingAssessment: {
+    available: boolean;
+    summary: string;
+    dayunEffect: string;
+    liunianEffect: string;
+  };
+  detailedSummary: string;
+}
+
+export interface SpecialPatternCandidate {
+  name: string;
+  category: '化气格' | '专旺格' | '从格' | '外格兼象';
+  status: '成立' | '假成/条件成立' | '兼象';
+  basis: string;
+  favorableElements: WuXingElement[];
+  unfavorableElements: WuXingElement[];
+}
+
+export interface GeJuResult {
+  school: '传统格局派（书房派／子平派）';
+  classics: string[];
+  monthBranch: string;
+  monthHiddenStems: Array<{ stem: string; label: string; tenGod: string; transparent: boolean }>;
+  primaryPattern: {
+    name: string;
+    tenGodCategory: string;
+    source: string;
+    direction: '顺用（吉神）' | '逆用（凶神）' | '特殊顺势';
+    ruleBasis: string;
+  };
+  companionPatterns: string[];
+  specialPatterns: SpecialPatternCandidate[];
+  patternStatus: '成格清纯' | '成格有救应' | '成中有瑕' | '破格待救' | '杂格/未定';
+  purityLevel: '上清' | '清纯' | '次清' | '混杂' | '破损';
+  chengGeFactors: string[];
+  poGeFactors: string[];
+  jiuYingFactors: string[];
+  xiangShen: {
+    tenGods: string[];
+    elements: WuXingElement[];
+    explanation: string;
+  };
+  jiShen: {
+    tenGods: string[];
+    elements: WuXingElement[];
+    explanation: string;
+  };
+  careerAndHierarchyNote: string;
+  timingAssessment: {
+    available: boolean;
+    summary: string;
+    dayunEffect: string;
+    liunianEffect: string;
+  };
+  detailedSummary: string;
+}
+
+export interface WuXingFlowResult {
+  nodes: Array<{ pillar: string; char: string; element: WuXingElement; tenGod: string }>;
+  combinations: string[];
+  generationChains: string[];
+  clashesAndControls: string[];
+  injuredNodes: Array<{ pillar: string; char: string; element: WuXingElement; tenGod: string; attackedBy: string }>;
+  dayMasterUnderAttack: boolean;
+  survivingElements: WuXingElement[];
+  prescriptionElements: WuXingElement[];
+  prescriptionNote: string;
+}
+
+export interface XinPaiWuXingResult {
+  school: '现代新派／五行派';
+  classics: string[];
+  xinpai: {
+    subSchool: '李涵辰新派（空亡论・反断论・百神论）';
+    dayKongWang: string[];
+    yearKongWang: string[];
+    voidHits: string[];
+    monthBranchVoid: boolean;
+    strengthBasis: string;
+    xinpaiStrength: '新派身旺' | '新派身弱' | '新派中和' | '新派从旺' | '新派从弱';
+    strengthReversedFromTraditional: boolean;
+    adjacentThreeChars: Array<{
+      position: string;
+      char: string;
+      tenGod: string;
+      element: WuXingElement;
+      role: '用神' | '忌神' | '反断候选';
+      isVoid: boolean;
+      isFloating: boolean;
+      reverseNote: string;
+    }>;
+    baishenSubstitutions: Array<{
+      missingRole: string;
+      meaning: string;
+      proxyPillar: string;
+      proxyChar: string;
+      proxyTenGod: string;
+      rule: string;
+    }>;
+    realStemsInChart: string[];
+    virtualStemsNotInChart: string[];
+    favorableElements: WuXingElement[];
+    unfavorableElements: WuXingElement[];
+    notes: string[];
+  };
+  wuxingPai: {
+    subSchool: '台湾现代五行派（干支分论・生克流转・病药开方）';
+    natalStemFlow: WuXingFlowResult;
+    natalBranchFlow: WuXingFlowResult;
+    prescription: {
+      stemMedicine: WuXingElement[];
+      branchMedicine: WuXingElement[];
+      combinedMedicine: WuXingElement[];
+      avoidElements: WuXingElement[];
+      riskAlerts: string[];
+      summary: string;
+    };
+    timingFlow: {
+      available: boolean;
+      dayunStemFlow?: WuXingFlowResult;
+      dayunBranchFlow?: WuXingFlowResult;
+      liunianStemFlow?: WuXingFlowResult;
+      liunianBranchFlow?: WuXingFlowResult;
+      summary: string;
+    };
+  };
+  favorableElements: WuXingElement[];
+  unfavorableElements: WuXingElement[];
+  detailedSummary: string;
+}
+
+export interface SchoolVerdictItem {
+  schoolKey: 'blind' | 'tiaohou' | 'geju' | 'wangshuai' | 'xinpai_wuxing';
+  schoolName: string;
+  classics: string;
+  bestFor: string;
+  headline: string;
+  favorableElements: WuXingElement[];
+  unfavorableElements: WuXingElement[];
+  keyTakeaways: string[];
+}
+
+export interface MultiSchoolSynthesis {
+  schoolVerdicts: SchoolVerdictItem[];
+  elementConsensus: {
+    votes: Record<WuXingElement, { favorableBy: string[]; unfavorableBy: string[]; netScore: number }>;
+    consensusFavorable: WuXingElement[];
+    consensusUnfavorable: WuXingElement[];
+    disputedElements: Array<{
+      element: WuXingElement;
+      favorableSchools: string[];
+      unfavorableSchools: string[];
+      reconciliation: string;
+    }>;
+    priorityResolution: string;
+  };
+  applicationMatrix: {
+    careerAndStatus: string;
+    wealthAndBalance: string;
+    smoothnessAndBenefactors: string;
+    concreteEventsAndRelationships: string;
+    practicalRiskAndPrescription: string;
+  };
+  timingConsensus: {
+    available: boolean;
+    targetYear: number | null;
+    dayunPillar: string | null;
+    liunianPillar: string | null;
+    schoolSignals: Array<{ school: string; signal: string }>;
+    overallAdvice: string;
+  };
+  executiveSummary: string;
+}
+
+export interface MultiSchoolAnalysisResult {
+  ok: true;
+  engine_version: string;
+  generated_at: string;
+  timing_context: TimingContext;
+  tiaohou: TiaoHouResult;
+  geju: GeJuResult;
+  wangshuai: WangShuaiResult;
+  xinpai_wuxing: XinPaiWuXingResult;
+  synthesis: MultiSchoolSynthesis;
+}

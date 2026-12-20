@@ -13,6 +13,7 @@
 import { computePaipan } from "./api";
 import { BlindJudgmentEngine } from "./core/judgment/BlindJudgmentEngine";
 import { LocalChartAdapter } from "./core/LocalChartAdapter";
+import { MultiSchoolJudgmentEngine } from "./core/schools/MultiSchoolJudgmentEngine";
 
 export interface Env {}
 
@@ -52,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.0.3";
+const SERVICE_VERSION = "2.1.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -89,9 +90,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一盲派八字排盤】依郝金陽一脈盲派口徑排算完整四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整流年、200+神煞、墓庫狀態與第一主功 State Replay 判盤結果。支援日期排盤（birthday + birth_time + gender）或四柱直排（input_mode='pillars' + direct_pillars + gender），並可選填 now 指定歲運重演時點。",
+      "【真一八字五派合參完整排盤】完整排算四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命結果：(1) 真一盲派做功與 State Replay、(2) 調候派（窮通寶鑑120格寒暖燥濕）、(3) 傳統格局派（子平真詮成敗救應）、(4) 旺衰平衡派（滴天髓三得與通關）、(5) 現代新派（空亡反斷百神）＋台灣現代五行派（干支分論生剋流轉與開藥方），以及五派會診共識矩陣。支援日期排盤或四柱直排，並可選填 now 指定歲運時點。",
     annotations: {
-      title: "真一盲派八字完整排盤",
+      title: "真一八字五派合參完整排盤",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -208,9 +209,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_judgment",
     description:
-      "【真一盲派第一主功判盤與歲運重演】執行完整確定性盲派規則判盤（含原局事實、關係語義、根氣分層、階段門 stage_gate、反客為主、動態墓庫狀態機與指定時點 State Replay）。建議直接傳入出生參數（birthday、birth_time、gender、longitude、timezone_id、now）或四柱（input_mode='pillars'、direct_pillars、gender、now），無需手動貼回龐大的 chart JSON；亦向下相容傳入 chart 物件。",
+      "【真一盲派第一主功判盤＋五派合參歲運重演】執行完整確定性真一盲派規則判盤（含原局事實、關係語義、根氣分層、階段門 stage_gate、反客為主、動態墓庫狀態機與指定時點 State Replay），並一併附帶調候派、傳統格局派、旺衰平衡派、現代新派／五行派完整分析與五派會診總論。建議直接傳入出生參數（birthday、birth_time、gender、longitude、timezone_id、now）或四柱（input_mode='pillars'、direct_pillars、gender、now），亦向下相容 chart 物件。",
     annotations: {
-      title: "真一盲派第一主功判盤與歲運重演",
+      title: "真一盲派判盤與五派歲運重演",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -296,6 +297,101 @@ const TOOLS = [
           type: "object",
           description:
             "（選填向下相容）已存在的完整命盤物件（含 bazi、da_yun）；若已提供出生日期或四柱參數則無需提供此欄",
+        },
+      },
+    },
+  },
+  {
+    name: "zhenyi_bazi_multi_school",
+    description:
+      "【五大門派綜合批命會診】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・本命神煞・真太陽時・起運交運與十二大運概覽、(2) 真一盲派完整做功與 State Replay、(3) 調候派《窮通寶鑑》寒暖燥濕與調候藥神檢核、(4) 傳統格局派《子平真詮》月令取格・特殊外格・成敗破救與清純度、(5) 旺衰平衡派《滴天髓》得令得地得勢・通關流通與五神喜忌、(6) 現代新派（空亡反斷百神虛實）＋台灣現代五行派（干支分論生剋流轉・日主受剋預警與病藥開方）、(7) 五派喜忌共識矩陣與衝突調解總論。不省略任何批命論點，適合深度綜合批命。",
+    annotations: {
+      title: "五大門派綜合批命會診",
+      ...READ_ONLY_ANNOTATIONS,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: {
+          type: "string",
+          description: "命主姓名或命例名稱（選填）",
+        },
+        input_mode: {
+          type: "string",
+          enum: ["datetime", "pillars"],
+          default: "datetime",
+          description: "排盤模式：datetime（出生日期時間，預設）或 pillars（四柱干支直排）",
+        },
+        birthday: {
+          type: "string",
+          description: "出生日期 YYYY-MM-DD（容錯 YYYY-M-D，日期排盤必填）",
+        },
+        birth_time: {
+          type: "string",
+          description: "出生時間 HH:mm（容錯 H:mm 或 HH:mm:ss，日期排盤必填）",
+        },
+        gender: {
+          type: "string",
+          enum: ["male", "female"],
+          description: "性別：male（男）或 female（女）",
+        },
+        is_lunar: {
+          type: "boolean",
+          default: false,
+          description: "是否按農曆輸入（預設 false）",
+        },
+        is_leap: {
+          type: "boolean",
+          default: false,
+          description: "農曆輸入時是否為閏月（預設 false）",
+        },
+        use_true_solar_time: {
+          type: "boolean",
+          default: true,
+          description: "是否開啟真太陽時校正（預設 true）",
+        },
+        longitude: {
+          type: "number",
+          minimum: -180,
+          maximum: 180,
+          description:
+            "出生地經度（東經為正、西經為負）。未指定非台灣時區時預設 120.45；指定非 Asia/Taipei 時區且開啟真太陽時時必填。",
+        },
+        birth_region: {
+          type: "string",
+          description: "出生地展示名稱（選填）",
+        },
+        timezone_id: {
+          type: "string",
+          description: "IANA 時區 ID，未指定時預設 Asia/Taipei",
+        },
+        timezone_offset: {
+          type: "number",
+          minimum: -14,
+          maximum: 14,
+          description: "UTC 時區偏移小時數（未提供 timezone_id 時使用）",
+        },
+        direct_pillars: DIRECT_PILLARS_SCHEMA,
+        direct_birth_year: {
+          type: "integer",
+          description: "四柱直排時選填西元出生年份（1600-2200）",
+        },
+        direct_qiyun_year: {
+          type: "integer",
+          description: "四柱直排時選填手動起運虛歲（1-10）",
+        },
+        direct_qiyun_month: {
+          type: "integer",
+          description: "四柱直排時選填手動起運補充月份（0-11）",
+        },
+        now: {
+          type: "string",
+          description:
+            "選填 ISO 8601 時間點（例如 2027-03-05T14:05:00Z），用於指定五派歲運聯動評估時點；省略則按當前時間",
+        },
+        chart: {
+          type: "object",
+          description: "（選填向下相容）已存在的完整命盤物件",
         },
       },
     },
@@ -440,6 +536,7 @@ function executeJudgment(input: Record<string, unknown>) {
     return {
       ok: true,
       data: chart.blind_judgment,
+      multi_school_analysis: chart.multi_school_analysis,
       chart_meta: {
         input_mode: chart.input_mode,
         bazi: chart.bazi,
@@ -454,8 +551,9 @@ function executeJudgment(input: Record<string, unknown>) {
   }
 
   const engine = new BlindJudgmentEngine();
+  const multiEngine = new MultiSchoolJudgmentEngine();
   const nowRaw = input?.now ?? input?.at ?? null;
-  const options: Record<string, unknown> = {};
+  const options: { now?: string } = {};
 
   if (isProvided(nowRaw)) {
     const dt = new Date(String(nowRaw));
@@ -465,9 +563,107 @@ function executeJudgment(input: Record<string, unknown>) {
     options.now = dt.toISOString();
   }
 
+  const blindResult = engine.analyze(candidateChart, options);
+  const chartWithBlind = { ...candidateChart, blind_judgment: blindResult };
   return {
     ok: true,
-    data: engine.analyze(candidateChart, options),
+    data: blindResult,
+    multi_school_analysis: multiEngine.analyze(chartWithBlind, options),
+  };
+}
+
+function executeMultiSchool(input: Record<string, unknown>) {
+  const candidateChart = (input?.chart ?? input?.data ?? input) as Record<string, unknown>;
+  const hasExplicitChart = isPlainObject(candidateChart) && Boolean(candidateChart.bazi);
+
+  let chart: any;
+  let nowIso: string | undefined;
+  const nowRaw = input?.now ?? input?.at ?? null;
+  if (isProvided(nowRaw)) {
+    const dt = new Date(String(nowRaw));
+    if (Number.isNaN(dt.getTime())) {
+      throw new Error("歲運定位時間格式無效，請使用 ISO 8601 格式");
+    }
+    nowIso = dt.toISOString();
+  }
+
+  if (!hasExplicitChart) {
+    const hasBirthInput =
+      isProvided(input?.birthday) ||
+      isPlainObject(input?.direct_pillars) ||
+      isPlainObject(input?.pillars);
+    if (!hasBirthInput) {
+      throw new Error(
+        "缺少有效命盤數據：請提供出生日期時間（birthday、birth_time、gender）、四柱（direct_pillars、gender）或完整 chart 物件"
+      );
+    }
+    chart = executePaipan(input).data;
+  } else {
+    const blindEngine = new BlindJudgmentEngine();
+    const multiEngine = new MultiSchoolJudgmentEngine();
+    const blindResult = blindEngine.analyze(candidateChart, nowIso ? { now: nowIso } : {});
+    chart = {
+      ...candidateChart,
+      blind_judgment: blindResult,
+    };
+    chart.multi_school_analysis = multiEngine.analyze(chart, nowIso ? { now: nowIso } : {});
+  }
+
+  return {
+    ok: true,
+    data: {
+      chart_profile: {
+        input_mode: chart.input_mode,
+        solar_date: chart.solar_date,
+        lunar: chart.lunar,
+        animal: chart.animal,
+        true_solar_time: chart.true_solar_time,
+        civil_time: chart.civil_time,
+        solar_time_description: chart.solar_time_description,
+        bazi: chart.bazi,
+        day_master: chart.day_master,
+        shi_shen: chart.shi_shen,
+        hidden_stems: chart.hidden_stems,
+        five_elements: chart.five_elements,
+        wu_xing_score: chart.wu_xing_score,
+        day_master_strength: chart.day_master_strength,
+        nayin: chart.nayin,
+        kong_wang: chart.kong_wang,
+        zi_zuo: chart.zi_zuo,
+        xing_yun: chart.xing_yun,
+        taiyuan: chart.taiyuan,
+        minggong: chart.minggong,
+        shenggong: chart.shenggong,
+        taixi: chart.taixi,
+        jieqi: chart.jieqi,
+        qiyun: chart.qiyun,
+        jiaoyun: chart.jiaoyun ? {
+          year: chart.jiaoyun.year,
+          month: chart.jiaoyun.month,
+          day: chart.jiaoyun.day,
+          desc: chart.jiaoyun.desc,
+          rule: chart.jiaoyun.rule,
+          first_event: chart.jiaoyun.first_event,
+        } : null,
+        shen_sha: chart.shen_sha,
+        shen_sha_full: chart.shen_sha_full,
+        da_yun_overview: Array.isArray(chart.da_yun)
+          ? chart.da_yun.map((dy: any) => ({
+              index: dy.index,
+              pillar: dy.pillar,
+              start_age: dy.start_age,
+              end_age: dy.end_age,
+              start_year: dy.start_year,
+              stem_shi_shen: dy.stem_shi_shen,
+              branch_shi_shen: dy.branch_shi_shen,
+              nayin: dy.nayin,
+              shen_sha: dy.shen_sha,
+            }))
+          : [],
+      },
+      blind_judgment: chart.blind_judgment,
+      multi_school_analysis: chart.multi_school_analysis,
+    },
   };
 }
 
@@ -654,6 +850,8 @@ function handleSingleRpc(rawItem: unknown): { response: JsonRpcResponseBody | nu
         resultObj = executeLiuyue(toolArgs);
       } else if (toolName === "zhenyi_bazi_judgment") {
         resultObj = executeJudgment(toolArgs);
+      } else if (toolName === "zhenyi_bazi_multi_school") {
+        resultObj = executeMultiSchool(toolArgs);
       } else {
         throw new UnknownToolError(toolName);
       }
@@ -720,16 +918,24 @@ export default {
           transport: "streamable-http-jsonrpc",
           protocolVersions: SUPPORTED_PROTOCOL_VERSIONS,
           mcpEndpoint: `${url.origin}/mcp`,
+          schools: [
+            "真一盲派八字",
+            "调候派（穷通派）",
+            "传统格局派（书房派／子平派）",
+            "旺衰平衡派（强弱派）",
+            "现代新派／五行派",
+          ],
           tools: TOOLS.map((t) => t.name),
         });
       }
 
-      // 2. 原生 REST API 相容端點 (/api/paipan, /api/liuyue, /api/judgment, /api.php)
+      // 2. 原生 REST API 相容端點 (/api/paipan, /api/liuyue, /api/judgment, /api/multi-school, /api.php)
       if (
         pathname === "/api/paipan" ||
         pathname === "/api.php" ||
         pathname === "/api/liuyue" ||
-        pathname === "/api/judgment"
+        pathname === "/api/judgment" ||
+        pathname === "/api/multi-school"
       ) {
         if (request.method !== "POST") {
           return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405);
@@ -755,6 +961,8 @@ export default {
             resp = jsonResponse(executeLiuyue(rawBody), 200);
           } else if (pathname === "/api/judgment") {
             resp = jsonResponse(executeJudgment(rawBody), 200);
+          } else if (pathname === "/api/multi-school") {
+            resp = jsonResponse(executeMultiSchool(rawBody), 200);
           } else {
             const out = computePaipan(rawBody);
             resp = jsonResponse(out, out?.ok ? 200 : 422);
