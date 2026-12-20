@@ -1,6 +1,7 @@
 import { buildXinPaiWuXingCitations } from './classics-citations';
 import {
   BRANCH_ELEMENT,
+  BRANCH_HIDDEN_STEMS,
   CONTROLLED_BY,
   CONTROLS,
   GENERATED_BY,
@@ -401,7 +402,7 @@ export class XinPaiWuXingAnalyzer {
           pillar: '大运支',
           char: timing.dayunBranch,
           element: BRANCH_ELEMENT[timing.dayunBranch],
-          tenGod: getTenGod(dayStem, timing.dayunBranch),
+          tenGod: getTenGod(dayStem, BRANCH_HIDDEN_STEMS[timing.dayunBranch]?.[0] ?? ''),
         },
       ];
       const dayunStemFlow = runWuXingFlow(dyStemNodes, 'stem', dayElement);
@@ -429,7 +430,7 @@ export class XinPaiWuXingAnalyzer {
             pillar: `${timing.targetYear ?? ''}流年支`,
             char: timing.liunianBranch,
             element: BRANCH_ELEMENT[timing.liunianBranch],
-            tenGod: getTenGod(dayStem, timing.liunianBranch),
+            tenGod: getTenGod(dayStem, BRANCH_HIDDEN_STEMS[timing.liunianBranch]?.[0] ?? ''),
           },
         ];
         liunianStemFlow = runWuXingFlow(lnStemNodes, 'stem', dayElement);

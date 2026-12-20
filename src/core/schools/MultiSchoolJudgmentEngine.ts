@@ -269,7 +269,7 @@ export class MultiSchoolJudgmentEngine {
       `高度共识喜用五行：【${consensusFavorable.join('、') || '视流年动态取用'}】；高度共识忌神五行：【${consensusUnfavorable.join('、') || '无绝对忌行'}】${disputedElements.length ? `；门派分歧五行：${disputedElements.map((d) => d.element).join('、')}（详见冲突调解）` : ''}。`;
 
     const citationGuidance =
-      '【典籍引用输出指引】本报告已为五大门派各自匹配对应本命盘的典籍原文与白话释义（见各派 classicalCitations 及 synthesis.schoolVerdicts[*].classicalCitations）。呈现批命内容时，请在每一门派段落中直接引用其典籍出处（source・chapter）、原文（quote）并结合白话释义（explanation）与本盘对应点（relevance）详加解说，以强化专业说服力，勿省略典籍引文。';
+      '【典籍引用輸出指引】本報告已為五大門派各自匹配對應本命盤的典籍原文與白話釋義（見各派 classicalCitations 及 synthesis.schoolVerdicts[*].classicalCitations）。呈現批命內容時，請在每一門派段落中直接引用其典籍出處（source・chapter）、原文（quote）並結合白話釋義（explanation）與本盤對應點（relevance）詳加解說，以強化專業說服力，勿省略典籍引文。';
 
     return {
       citationGuidance,

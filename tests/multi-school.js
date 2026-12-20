@@ -171,10 +171,26 @@ test('Synthesis: Five-school verdict list, voting matrix, application matrix, an
       assert.ok(c.source && c.chapter && c.quote && c.explanation && c.relevance);
     }
   }
-  // Verify exact DiTianSui Geng Metal verse & QiongTong 6th-month Geng Metal quote for 1980-07-16 chart
-  assert.ok(res.data.multi_school_analysis.wangshuai.classicalCitations.some((c) => c.quote.includes('庚金带煞')));
+  // Verify exact Traditional Chinese quotes & no mixed Simplified chars in classicalCitations
+  assert.ok(res.data.multi_school_analysis.wangshuai.classicalCitations.some((c) => c.quote.includes('庚金帶煞')));
   assert.ok(res.data.multi_school_analysis.tiaohou.classicalCitations.some((c) => c.quote.includes('六月庚金')));
-  assert.ok(res.data.multi_school_analysis.geju.classicalCitations.some((c) => c.quote.includes('印绶喜其生身')));
+  assert.ok(res.data.multi_school_analysis.geju.classicalCitations.some((c) => c.quote.includes('印綬喜其生身')));
+  const allCitationText = syn.schoolVerdicts
+    .flatMap((v) => v.classicalCitations)
+    .map((c) => `${c.source}${c.chapter}${c.quote}${c.explanation}${c.relevance}`)
+    .join('');
+  assert.equal(/[运机过虚强决伤杀财阳阴冲断论调穷鉴诠阐诀盘门药护关转顺专从极损败纯贵禄]/.test(allCitationText), false);
+
+  // Verify timingFlow dayunBranch & liunianBranch have accurate non-empty tenGod (not empty string)
+  const tf = res.data.multi_school_analysis.xinpai_wuxing.wuxingPai.timingFlow;
+  assert.equal(tf.available, true);
+  const dyBranchNode = tf.dayunBranchFlow.nodes.find((n) => n.pillar === '大运支');
+  const lnBranchNode = tf.liunianBranchFlow.nodes.find((n) => n.pillar.endsWith('流年支'));
+  assert.ok(dyBranchNode && dyBranchNode.tenGod.length > 0, '大运支 tenGod should be populated');
+  assert.ok(lnBranchNode && lnBranchNode.tenGod.length > 0, '流年支 tenGod should be populated');
+  // 1980-07-16 庚日主，2027 丁未流年 / 戊子大运 -> 大运支子(癸=伤官)、流年支未(己=正印)
+  assert.equal(dyBranchNode.tenGod, '伤官');
+  assert.equal(lnBranchNode.tenGod, '正印');
 });
 
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);
