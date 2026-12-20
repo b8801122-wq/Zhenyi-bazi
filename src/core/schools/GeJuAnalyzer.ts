@@ -122,6 +122,13 @@ export class GeJuAnalyzer {
       return `杂气${baseName}`;
     };
 
+    const patternTransparentEntries = transparentEntries.filter(
+      (t) => t.tenGod !== '比肩' && t.tenGod !== '劫财'
+    );
+    const leakedBiJieEntries = transparentEntries.filter(
+      (t) => t.tenGod === '比肩' || t.tenGod === '劫财'
+    );
+
     if (mainHidden && (mainHidden.tenGod === '比肩' || mainHidden.tenGod === '劫财')) {
       const mapped = tenGodToPatternName(mainHidden.tenGod, dayStem, monthBranch);
       ordinaryBaseName = mapped.name;
@@ -143,13 +150,13 @@ export class GeJuAnalyzer {
       ordinaryDirection = mapped.direction;
       ordinarySource = isZaQiMonth ? '杂气月令本气透干' : '月令本气透干';
       ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '（杂气四墓库）' : ''}本气${mainHidden.stem}(${mainHidden.tenGod})清透于天干，立「${ordinaryName}」`;
-      for (const t of transparentEntries.slice(1)) {
+      for (const t of patternTransparentEntries.slice(1)) {
         if (t.tenGod !== mainHidden.tenGod) {
           companionPatterns.push(`兼格：${tenGodToPatternName(t.tenGod, dayStem, monthBranch).name}`);
         }
       }
-    } else if (transparentEntries.length > 0) {
-      const nonBiJie = transparentEntries.find((t) => t.tenGod !== '比肩' && t.tenGod !== '劫财') ?? transparentEntries[0];
+    } else if (patternTransparentEntries.length > 0) {
+      const nonBiJie = patternTransparentEntries[0];
       const mapped = tenGodToPatternName(nonBiJie.tenGod, dayStem, monthBranch);
       ordinaryBaseName = mapped.name;
       ordinaryName = withZaQiPrefix(mapped.name, false);
@@ -169,7 +176,7 @@ export class GeJuAnalyzer {
       ordinaryTenGod = fallbackGod;
       ordinaryDirection = mapped.direction;
       ordinarySource = isZaQiMonth ? '杂气月令本气藏而不透' : '月令本气藏而不透';
-      ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '属四墓库杂气，' : ''}所藏皆未透干，依《子平真诠》径以月支本气${mainHidden?.stem ?? ''}(${fallbackGod})立「${ordinaryName}」`;
+      ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '属四墓库杂气，' : ''}${leakedBiJieEntries.length > 0 ? '虽透比劫但不作建禄／月劫格论，' : '所藏皆未透干，'}依《子平真诠》径以月支本气${mainHidden?.stem ?? ''}(${fallbackGod})立「${ordinaryName}」`;
       if (isZaQiMonth) {
         purityFlaws.push(`月令${monthBranch}为四墓库杂气且藏干皆未透出天干，格神气杂未显清透`);
       }
@@ -525,9 +532,15 @@ export class GeJuAnalyzer {
           xiangElements = unique([elOf('财星'), elOf('官杀')]);
           jiTenGods = ['食神'];
           jiElements = unique([elOf('食伤')]);
-          xiangExplanation = '偏印（枭神）为凶神宜逆用：喜财星制枭留清，或身弱以枭化杀';
+          xiangExplanation = '偏印（枭神）为凶神宜逆用：喜财星制枭留清、官杀生印或身印两旺见伤官泄秀，忌食神无财护卫';
           jiExplanation = '最忌见食神无财护卫，形成枭神夺食破格';
           if (hasAny('偏财', '正财')) chengGeFactors.push('财星制枭，偏印有制转化为专业谋略');
+          if (hasAny('正官', '七杀')) chengGeFactors.push('官杀生印，偏印有源可成清贵（官印／杀印相生）');
+          if (!hasAny('食神') && hasAny('伤官') && isStrongChart) {
+            chengGeFactors.push('身印两旺而见伤官泄秀，且局中不见食神夺食');
+          } else if (!hasAny('食神') && mainHidden?.transparent) {
+            chengGeFactors.push('偏印透干清显且无食神夺食之患');
+          }
           if (hasAny('食神')) {
             poGeFactors.push('偏印格逢食神，易触发枭神夺食');
             if (hasAny('偏财', '正财')) jiuYingFactors.push('局中有财星制枭护食，转凶为吉');
@@ -803,8 +816,18 @@ export class GeJuAnalyzer {
           }
           break;
         case '偏印':
-          subPattern = hasAny('偏财', '正财') ? '财星制枭' : hasAny('食神') ? '枭神夺食待救' : '偏印格';
-          subPatternLuckRule = '《子平真诠》：偏印凶神逆用，喜财星制枭护食，忌见无财护卫之食神运。';
+          subPattern = hasAny('偏财', '正财')
+            ? '财星制枭'
+            : hasAny('食神')
+              ? '枭神夺食待救'
+              : hasAny('正官', '七杀') && hasAny('伤官')
+                ? '偏印用官带伤官泄秀'
+                : hasAny('正官', '七杀')
+                  ? '偏印用官（官印相生）'
+                  : hasAny('伤官')
+                    ? '偏印印旺泄秀'
+                    : '偏印本格';
+          subPatternLuckRule = '《子平真诠·论印绶取运》：偏印喜财星制枭、官杀生印或身旺伤官泄秀，切忌见无财护卫之食神运（防枭神夺食）。';
           break;
         case '食神':
           if (hasAny('七杀') && !hasVisible('正财', '偏财')) {

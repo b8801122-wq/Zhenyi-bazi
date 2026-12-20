@@ -10,6 +10,7 @@ import {
   WUXING_LIST,
   branchesClash,
   branchesSixCombine,
+  branchesSixHarm,
   detectHiddenArches,
   getSeasonalState,
   getTenGodGroupForElement,
@@ -417,6 +418,7 @@ export class WangShuaiAnalyzer {
       (branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申')) ||
       (branchSet.has('丑') && branchSet.has('戌') && branchSet.has('未'));
     let hasBranchClash = false;
+    let hasSixHarm = false;
     const clashedBranches = new Set<string>();
     for (let i = 0; i < PILLAR_KEYS.length; i++) {
       for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
@@ -427,11 +429,15 @@ export class WangShuaiAnalyzer {
           clashedBranches.add(a);
           clashedBranches.add(b);
         }
+        if (branchesSixHarm(a, b)) {
+          hasSixHarm = true;
+        }
       }
     }
     const hasBranchClashOrPunishment = hasThreePunishment || hasBranchClash;
+    const hasBranchFriction = hasBranchClashOrPunishment || hasSixHarm;
     let hasSixComboMitigation = false;
-    if (hasBranchClashOrPunishment) {
+    if (hasBranchFriction) {
       const involved = new Set<string>([
         ...clashedBranches,
         ...(branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申') ? ['寅', '巳', '申'] : []),
@@ -441,7 +447,7 @@ export class WangShuaiAnalyzer {
         for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
           const a = pillars[PILLAR_KEYS[i]].branch;
           const b = pillars[PILLAR_KEYS[j]].branch;
-          if (branchesSixCombine(a, b) && (involved.has(a) || involved.has(b))) {
+          if (branchesSixCombine(a, b) && (involved.size === 0 || involved.has(a) || involved.has(b))) {
             hasSixComboMitigation = true;
           }
         }
@@ -452,24 +458,26 @@ export class WangShuaiAnalyzer {
     const mediatedCount = conflicts.filter((c) => c.presentInChart).length;
     let clarity: NonNullable<WangShuaiResult['clarityAndTruth']>['clarity'];
     let clarityNote: string;
-    if (flowStatus === '顺生流通' && unmediatedCount === 0 && missingElements.length === 0 && !hasBranchClashOrPunishment) {
+    if (flowStatus === '顺生流通' && unmediatedCount === 0 && missingElements.length === 0 && !hasBranchFriction) {
       clarity = '一清到底';
-      clarityNote = '原局五行顺生流通且地支安稳无刑冲交战，合《滴天髓·清浊论》「一清到底有精神」之气象。';
+      clarityNote = '原局五行顺生流通且地支安稳无刑冲破害交战，合《滴天髓·清浊论》「一清到底有精神」之气象。';
     } else if (
       (mediatedCount > 0 && unmediatedCount === 0) ||
-      (hasBranchClashOrPunishment && unmediatedCount === 0 && (flowStatus === '顺生流通' || hasSixComboMitigation))
+      (hasBranchFriction && unmediatedCount === 0 && (flowStatus === '顺生流通' || hasSixComboMitigation))
     ) {
       clarity = '澄浊求清';
       clarityNote = hasBranchClashOrPunishment
         ? '原局地支虽见刑冲交战（非纯粹无瑕之一清到底），幸得五行顺生流通或六合牵制化解，属《滴天髓·清浊论》「澄浊求清清得去，时来寒谷也生春」之象。'
-        : '原局虽见两行相战，幸有通关之神化克为生，属《滴天髓》「澄浊求清清得去，时来寒谷也生春」之象。';
+        : hasSixHarm
+          ? '原局地支略见六害牵扯（非绝对无瑕之一清到底），幸得五行顺生流通化解，属《滴天髓·清浊论》「澄浊求清」之象。'
+          : '原局虽见两行相战，幸有通关之神化克为生，属《滴天髓》「澄浊求清清得去，时来寒谷也生春」之象。';
     } else if (unmediatedCount >= 2 || (unmediatedCount >= 1 && missingElements.length >= 2)) {
       clarity = '满盘浊气';
       clarityNote = '原局多处交战且缺通关之神，气机阻滞偏枯，亟须岁运补足通关药神以扫浊取清。';
     } else {
       clarity = '半浊半清';
-      clarityNote = hasBranchClashOrPunishment
-        ? '原局地支见刑冲交战且流通化解偏弱，属清浊并见之局，须借岁运合解去病方能稳步发挥。'
+      clarityNote = hasBranchFriction
+        ? '原局地支见刑冲或六害交战且流通化解偏弱，属清浊并见之局，须借岁运合解去病方能稳步发挥。'
         : '原局清浊并见，须借岁运去病扶清方能稳定发挥；防半浊半清无去取而致起伏。';
     }
     const clarityAndTruth: NonNullable<WangShuaiResult['clarityAndTruth']> = {

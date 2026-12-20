@@ -61,12 +61,19 @@ export class TiaoHouAnalyzer {
       if (WET_BRANCHES.has(p.branch)) wetScore += branchWeight * (p.branch === '子' || p.branch === '亥' || p.branch === '丑' ? 1.3 : 1.0);
     }
 
+    const WINTER_MONTHS = new Set(['亥', '子', '丑']);
+    const SUMMER_MONTHS = new Set(['巳', '午', '未']);
     const tempDiff = fireEarthIndex - waterColdIndex;
     const temperature: TiaoHouResult['climateDiagnosis']['temperature'] =
-      tempDiff <= -4.5 ? '严寒' :
-      tempDiff <= -1.5 ? '偏寒' :
-      tempDiff >= 4.5 ? '炎热' :
-      tempDiff >= 1.5 ? '偏暖' : '平和';
+      (WINTER_MONTHS.has(monthBranch) && tempDiff <= -3.5) || (!SUMMER_MONTHS.has(monthBranch) && tempDiff <= -7.5)
+        ? '严寒'
+        : tempDiff <= -1.5
+          ? '偏寒'
+          : (SUMMER_MONTHS.has(monthBranch) && tempDiff >= 3.5) || (!WINTER_MONTHS.has(monthBranch) && tempDiff >= 7.5)
+            ? '炎热'
+            : tempDiff >= 1.5
+              ? '偏暖'
+              : '平和';
 
     const humDiff = dryScore - wetScore;
     const humidity: TiaoHouResult['climateDiagnosis']['humidity'] =
