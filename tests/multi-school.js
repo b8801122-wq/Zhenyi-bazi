@@ -337,4 +337,80 @@ test('v2.3.0 Classics: ShiShen QiLu (食神骑禄), Hidden Arch (暗拱), Liang 
   assert.equal(/[运机过虚强决伤杀财阳阴冲断论调穷鉴诠阐诀盘门药护关转顺专从极损败纯贵禄杂气碍]/.test(allCit), false);
 });
 
+test('v2.3.2 Cross-site verified 5-case matrix (Chiayi / Beijing Lichun / Tokyo UTC+9 / Chengdu 1986 DST / Taipei Early-Zi)', () => {
+  const cases = [
+    {
+      name: 'C1 Chiayi Male 1980',
+      args: { birthday: '1980-07-16', birth_time: '09:55', gender: 'male', longitude: 120.45, timezone_id: 'Asia/Taipei' },
+      tst: '1980-07-16 09:50',
+      pillars: '庚申 癸未 庚寅 辛巳',
+      dayun0: '甲申',
+      strongSide: 'strong',
+      patternPrefix: '杂气正印格',
+      tiaohouPrimary: '丁',
+    },
+    {
+      name: 'C2 Beijing Female 1995 Lichun',
+      args: { birthday: '1995-02-04', birth_time: '16:30', gender: 'female', longitude: 116.4, timezone_id: 'Asia/Shanghai' },
+      tst: '1995-02-04 16:01',
+      pillars: '乙亥 戊寅 丙寅 丙申',
+      dayun0: '己卯',
+      strongSide: 'strong',
+      patternPrefix: '食神格',
+      tiaohouPrimary: '壬',
+    },
+    {
+      name: 'C3 Tokyo Female 1988 UTC+9',
+      args: { birthday: '1988-11-22', birth_time: '21:30', gender: 'female', longitude: 139.69, timezone_id: 'Asia/Tokyo' },
+      tst: '1988-11-22 22:02',
+      pillars: '戊辰 癸亥 辛巳 己亥',
+      dayun0: '壬戌',
+      strongSide: 'weak',
+      patternPrefix: '伤官格',
+      tiaohouPrimary: '壬',
+    },
+    {
+      name: 'C4 Chengdu Male 1986 DST+Liqiu',
+      args: { birthday: '1986-08-08', birth_time: '11:25', gender: 'male', longitude: 104.07, timezone_id: 'Asia/Shanghai' },
+      tst: '1986-08-08 09:16',
+      pillars: '丙寅 丙申 甲申 己巳',
+      dayun0: '丁酉',
+      strongSide: 'weak',
+      patternPrefix: '七杀格',
+      tiaohouPrimary: '庚',
+    },
+    {
+      name: 'C5 Taipei Male 2001 Early-Zi (3x Si Fire supporting Ji Earth)',
+      args: { birthday: '2001-05-06', birth_time: '00:30', gender: 'male', longitude: 121.56, timezone_id: 'Asia/Taipei' },
+      tst: '2001-05-06 00:39',
+      pillars: '辛巳 癸巳 己巳 甲子',
+      dayun0: '壬辰',
+      strongSide: 'strong',
+      patternPrefix: '正印格',
+      tiaohouPrimary: '癸',
+    },
+  ];
+  for (const tc of cases) {
+    const res = computePaipan({ ...tc.args, now: '2026-12-20T08:00:00Z' });
+    assert.equal(res.ok, true, tc.name);
+    const d = res.data;
+    const gotPillars = [d.bazi.year_pillar, d.bazi.month_pillar, d.bazi.day_pillar, d.bazi.hour_pillar]
+      .map((p) => p.heavenly_stem + p.earthly_branch)
+      .join(' ');
+    assert.equal(d.true_solar_time, tc.tst, `${tc.name} TST`);
+    assert.equal(gotPillars, tc.pillars, `${tc.name} pillars`);
+    assert.equal(d.da_yun[0].pillar, tc.dayun0, `${tc.name} first DaYun`);
+    const ms = d.multi_school_analysis;
+    assert.ok(ms.geju.primaryPattern.name.startsWith(tc.patternPrefix), `${tc.name} pattern`);
+    assert.ok(ms.tiaohou.qiongtongRule.primaryStems.includes(tc.tiaohouPrimary), `${tc.name} tiaohou`);
+    const isStrong = ['身强', '偏强', '极旺（专旺候选）'].includes(ms.wangshuai.strengthLevel);
+    const isWeak = ['身弱', '偏弱', '极弱（从格候选）'].includes(ms.wangshuai.strengthLevel);
+    if (tc.strongSide === 'strong') {
+      assert.equal(isStrong, true, `${tc.name} expected strong, got ${ms.wangshuai.strengthLevel} (${ms.wangshuai.quantitative.selfRatio})`);
+    } else {
+      assert.equal(isWeak, true, `${tc.name} expected weak, got ${ms.wangshuai.strengthLevel} (${ms.wangshuai.quantitative.selfRatio})`);
+    }
+  }
+});
+
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);

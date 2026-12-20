@@ -143,14 +143,55 @@ export class WangShuaiAnalyzer {
     const deShiObtained = supportStems.length >= 2 || (supportStems.length === 1 && deShiWeight >= 10);
     const deShiDetail = `天干生扶党羽：${supportStems.length ? supportStems.join('、') : '无'}；克泄耗党羽：${drainStems.length ? drainStems.join('、') : '无'}`;
 
-    // 4. 量化五行打分（整合系统 wu_xing_score 并校验）
-    const rawWx: Record<string, number> = chart?.wu_xing_score ?? {};
+    // 4. 子平正宗月令旺相休囚死加权量化打分（不混入纳音，月令提纲占 42% 核心权重）
+    const seasonalMultiplier = (el: WuXingElement): number => {
+      const state = getSeasonalState(monthBranch, el);
+      switch (state) {
+        case '旺': return 1.25;
+        case '相': return 1.12;
+        case '休': return 0.88;
+        case '囚': return 0.76;
+        case '死': return 0.65;
+      }
+    };
+    const stemBaseWeights: Record<PillarKey, number> = { year: 6, month: 9, day: 0, hour: 9 };
+    const branchBaseWeights: Record<PillarKey, number> = { year: 9, month: 42, day: 14, hour: 11 };
+    const wuxingAcc: Record<WuXingElement, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+
+    for (const key of PILLAR_KEYS) {
+      const p = pillars[key];
+      const sw = stemBaseWeights[key];
+      if (sw > 0 && p.stemElement) {
+        wuxingAcc[p.stemElement] += sw * seasonalMultiplier(p.stemElement);
+      }
+      const bw = branchBaseWeights[key];
+      const hiddens = p.hiddenStems;
+      const ratios =
+        hiddens.length === 1
+          ? [1.0]
+          : hiddens.length === 2
+            ? [0.7, 0.3]
+            : STORAGE_BRANCHES.has(p.branch)
+              ? [0.6, 0.25, 0.15]
+              : [0.65, 0.25, 0.1];
+      const isNonMonthClashed =
+        key !== 'month' &&
+        PILLAR_KEYS.some((other) => other !== key && branchesClash(p.branch, pillars[other].branch));
+      const clashFactor = isNonMonthClashed ? 0.8 : 1.0;
+      hiddens.forEach((h, idx) => {
+        const ratio = ratios[idx] ?? 0.1;
+        if (h.element) {
+          wuxingAcc[h.element] += bw * ratio * seasonalMultiplier(h.element) * clashFactor;
+        }
+      });
+    }
+
     const wuxingScores: Record<WuXingElement, number> = {
-      木: +(Number(rawWx['木'] ?? 0)).toFixed(2),
-      火: +(Number(rawWx['火'] ?? 0)).toFixed(2),
-      土: +(Number(rawWx['土'] ?? 0)).toFixed(2),
-      金: +(Number(rawWx['金'] ?? 0)).toFixed(2),
-      水: +(Number(rawWx['水'] ?? 0)).toFixed(2),
+      木: +wuxingAcc['木'].toFixed(2),
+      火: +wuxingAcc['火'].toFixed(2),
+      土: +wuxingAcc['土'].toFixed(2),
+      金: +wuxingAcc['金'].toFixed(2),
+      水: +wuxingAcc['水'].toFixed(2),
     };
     const sameElementScore = wuxingScores[dayElement];
     const resourceElementScore = wuxingScores[resourceElement];
@@ -163,20 +204,32 @@ export class WangShuaiAnalyzer {
     const otherScore = +(totalScore - selfScore).toFixed(2);
     const selfRatio = totalScore > 0 ? +(selfScore / totalScore).toFixed(4) : 0.5;
 
-    // 5. 七级强弱定性（结合三得与量化比例）
+    // 5. 七级强弱定性（结合三得、月令加权量化比例与严格专旺／从格门槛）
     const strongRootPresent = roots.some((r) => r.effectiveWeight >= 8);
+    const hasMainLuRoot = roots.some((r) => r.strengthType === '本气禄旺根');
     let strengthLevel: WangShuaiResult['strengthLevel'];
-    if (selfRatio >= 0.78 && deLingObtained && strongRootPresent) {
+    if (
+      selfRatio >= 0.82 &&
+      deLingObtained &&
+      strongRootPresent &&
+      officerElementScore < totalScore * 0.05
+    ) {
       strengthLevel = '极旺（专旺候选）';
     } else if (selfRatio >= 0.62 || (selfRatio >= 0.55 && deLingObtained && deDiObtained)) {
       strengthLevel = '身强';
-    } else if (selfRatio >= 0.52) {
+    } else if (selfRatio >= 0.52 || (selfRatio >= 0.48 && deLingObtained && deDiObtained)) {
       strengthLevel = '偏强';
-    } else if (selfRatio >= 0.45) {
+    } else if (selfRatio >= 0.44) {
       strengthLevel = '中和';
-    } else if (selfRatio >= 0.36) {
+    } else if (selfRatio >= 0.34) {
       strengthLevel = '偏弱';
-    } else if (selfRatio <= 0.16 && !deLingObtained && effectiveRootScore < 5 && supportStems.length === 0) {
+    } else if (
+      selfRatio <= 0.16 &&
+      !deLingObtained &&
+      effectiveRootScore < 4 &&
+      !hasMainLuRoot &&
+      supportStems.length === 0
+    ) {
       strengthLevel = '极弱（从格候选）';
     } else {
       strengthLevel = '身弱';
