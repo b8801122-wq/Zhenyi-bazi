@@ -53,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.2.1";
+const SERVICE_VERSION = "2.2.2";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB

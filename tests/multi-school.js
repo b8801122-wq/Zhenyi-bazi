@@ -86,6 +86,49 @@ test('GeJu: KuiGang external pattern detection (庚辰日柱)', () => {
   assert.ok(gj.specialPatterns.some((p) => p.name === '魁罡格'));
 });
 
+test('GeJu: Strict audit for ZaQi ZhengYin with ShangGuan & branch clash/punishment (庚申 癸未 庚寅 辛巳)', () => {
+  const res = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(res.ok, true);
+  const gj = res.data.multi_school_analysis.geju;
+  assert.equal(gj.primaryPattern.name, '杂气正印格');
+  assert.equal(gj.patternStatus, '成格有救应');
+  assert.notEqual(gj.patternStatus, '成格清纯');
+  assert.equal(gj.purityLevel, '次清');
+  assert.ok(gj.companionPatterns.includes('带伤官泄秀'));
+  assert.ok(gj.poGeFactors.some((x) => x.includes('寅巳申三刑')));
+  assert.ok(gj.poGeFactors.some((x) => x.includes('申') && x.includes('寅') && x.includes('相冲')));
+  assert.ok(gj.poGeFactors.some((x) => x.includes('暗克月令未印星')));
+  assert.ok(gj.poGeFactors.some((x) => x.includes('伤官')));
+  assert.ok(gj.jiuYingFactors.some((x) => x.includes('巳申合')));
+  assert.ok(gj.jiuYingFactors.some((x) => x.includes('护印') || x.includes('官杀通关')));
+  assert.ok(gj.careerAndHierarchyNote.includes('破中有救、历练成器'));
+  assert.ok(gj.classicalCitations.some((c) => c.chapter.includes('論雜氣如何取用')));
+  assert.ok(gj.classicalCitations.some((c) => c.chapter.includes('論印綬')));
+  assert.ok(gj.classicalCitations.some((c) => c.chapter.includes('論用神成敗救應')));
+});
+
+test('GeJu: Genuinely pure non-ZaQi chart without clash/punishment still earns 成格清纯', () => {
+  // 戊午 辛酉 甲戌 乙亥：酉月本气辛正官透月干，年干戊偏财生官，四支午酉戌亥无六冲无三刑无伤官七杀混局
+  const res = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊午', month: '辛酉', day: '甲戌', hour: '乙亥' },
+  });
+  assert.equal(res.ok, true);
+  const gj = res.data.multi_school_analysis.geju;
+  assert.equal(gj.primaryPattern.name, '正官格');
+  assert.equal(gj.patternStatus, '成格清纯');
+  assert.ok(gj.purityLevel === '上清' || gj.purityLevel === '清纯');
+  assert.equal(gj.poGeFactors.length, 0);
+});
+
 test('WangShuai: Three Gains, quantitative scores, and five-god roles are populated consistently', () => {
   const res = computePaipan({
     birthday: '1980-07-16',

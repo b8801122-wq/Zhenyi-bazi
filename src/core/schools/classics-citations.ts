@@ -472,7 +472,12 @@ const GEJU_PATTERN_QUOTES: Record<string, { chapter: string; quote: string; expl
 export function buildGeJuCitations(
   patternName: string,
   patternStatus: GeJuResult['patternStatus'],
-  hasSpecial: boolean
+  hasSpecial: boolean,
+  options: {
+    basePatternName?: string;
+    isZaQi?: boolean;
+    hasBranchClashOrPunishment?: boolean;
+  } = {}
 ): ClassicalCitation[] {
   const tradPattern = toTraditional(patternName);
   const tradStatus = toTraditional(patternStatus);
@@ -487,7 +492,18 @@ export function buildGeJuCitations(
     },
   ];
 
-  const specific = GEJU_PATTERN_QUOTES[patternName];
+  if (options.isZaQi) {
+    citations.push({
+      source: '《子平真詮》',
+      chapter: '論雜氣如何取用',
+      quote: '四墓者，沖氣也，何以謂之雜氣？以其所藏者多，用神不一，故謂之雜氣也。透干者先用，不透者取本氣，總忌刑沖破害太過。',
+      explanation: '辰戌丑未四季土皆藏三干，氣雜而不專一；若本氣藏而不透又兼見他干混雜或地支刑沖，先天清純度次於四正／四生清透之格，多須借救應或歲運引透方顯貴氣。',
+      relevance: `本命生於四墓庫月令，依嚴格審格口徑立為「${tradPattern}」，須兼審清濁與刑沖救應。`,
+    });
+  }
+
+  const lookupKey = options.basePatternName || patternName;
+  const specific = GEJU_PATTERN_QUOTES[patternName] ?? GEJU_PATTERN_QUOTES[lookupKey];
   if (specific) {
     citations.push({
       source: '《子平真詮》',
@@ -506,13 +522,18 @@ export function buildGeJuCitations(
     });
   }
 
-  if (patternStatus === '成格有救应' || patternStatus === '破格待救' || patternStatus === '成中有瑕') {
+  if (
+    options.hasBranchClashOrPunishment ||
+    patternStatus === '成格有救应' ||
+    patternStatus === '破格待救' ||
+    patternStatus === '成中有瑕'
+  ) {
     citations.push({
-      source: '《神峰通考》',
-      chapter: '病藥說',
-      quote: '有病方為貴，無傷不是奇；格中如去病，財祿兩相隨。',
-      explanation: '格局中出現忌神破損即是「病」，若有救應之神制伏或通關去病即是「藥」；有病得藥反主歷練後成就更大。',
-      relevance: `本盤格局評定為「${tradStatus}」，關鍵在原局與歲運之去病救應。`,
+      source: '《子平真詮》／《神峰通考》',
+      chapter: '論用神成敗救應・病藥說',
+      quote: '格局有成有敗，敗中有救，反成大器；有病方為貴，無傷不是奇，格中如去病，財祿兩相隨。',
+      explanation: '原局若見地支刑沖交戰、暗財損印或傷食混局，雖不屬清純無瑕之清貴，但只要局中有合絆牽制、通關化生或比劫護格等「去病之藥」，即屬「破中有救、歷練成器」之格局。',
+      relevance: `本盤格局評定為「${tradStatus}」，重在原局救應機制與歲運去病發力。`,
     });
   }
 
