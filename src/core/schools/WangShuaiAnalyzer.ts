@@ -9,6 +9,7 @@ import {
   STEM_ELEMENT,
   WUXING_LIST,
   branchesClash,
+  detectHiddenArches,
   getSeasonalState,
   getTenGodGroupForElement,
   unique,
@@ -338,11 +339,51 @@ export class WangShuaiAnalyzer {
           summary: '当前未定位具体岁运，仅评估原局旺衰平衡。',
         };
 
+    // 8b. 暗拱暗会检核（李铭城《子平命学计量奥秘》）与清浊评定（陈素庵《滴天髓辑要·清浊论》）
+    const orderedBranches = PILLAR_KEYS.map((k) => ({ label: pillars[k].label, branch: pillars[k].branch }));
+    const rawArches = detectHiddenArches(orderedBranches);
+    const hiddenArches: NonNullable<WangShuaiResult['hiddenArches']> = rawArches.map((arch) => {
+      const roleGroup = getTenGodGroupForElement(dayElement, arch.archedElement);
+      const isFav = favAll.includes(arch.archedElement);
+      const isUnfav = unfavAll.includes(arch.archedElement);
+      const effect = isFav ? '暗助喜用（表面似弱实具暗援）' : isUnfav ? '暗增忌神气势，须防暗耗' : '暗藏中性气机';
+      return {
+        pair: arch.pair,
+        archedBranch: arch.archedBranch,
+        archedElement: arch.archedElement,
+        kind: arch.kind,
+        roleForDayMaster: roleGroup,
+        note: `${arch.pair}${arch.kind}「${arch.archedBranch}（${arch.archedElement}·${roleGroup}）」，${effect}`,
+      };
+    });
+
+    const unmediatedCount = conflicts.filter((c) => !c.presentInChart).length;
+    const mediatedCount = conflicts.filter((c) => c.presentInChart).length;
+    let clarity: NonNullable<WangShuaiResult['clarityAndTruth']>['clarity'];
+    let clarityNote: string;
+    if (flowStatus === '顺生流通' && unmediatedCount === 0 && missingElements.length === 0) {
+      clarity = '一清到底';
+      clarityNote = '原局五行顺生流通无阻隔，合《滴天髓·清浊论》「一清到底有精神」之气象。';
+    } else if (mediatedCount > 0 && unmediatedCount === 0) {
+      clarity = '澄浊求清';
+      clarityNote = '原局虽见两行相战，幸有通关之神化克为生，属《滴天髓》「澄浊求清清得去，时来寒谷也生春」之象。';
+    } else if (unmediatedCount >= 2 || (unmediatedCount >= 1 && missingElements.length >= 2)) {
+      clarity = '满盘浊气';
+      clarityNote = '原局多处交战且缺通关之神，气机阻滞偏枯，亟须岁运补足通关药神以扫浊取清。';
+    } else {
+      clarity = '半浊半清';
+      clarityNote = '原局清浊并见，须借岁运去病扶清方能稳定发挥；防半浊半清无去取而致起伏。';
+    }
+    const clarityAndTruth: NonNullable<WangShuaiResult['clarityAndTruth']> = {
+      clarity,
+      note: clarityNote,
+    };
+
     const strengthSummary = `日主${dayStem}(${dayElement})，${deLingObtained ? '得令' : '失令'}（${seasonalState}）、${deDiObtained ? '得地' : '失地'}（有效根分${effectiveRootScore}）、${deShiObtained ? '得势' : '失势'}；自党占比 ${(selfRatio * 100).toFixed(1)}%（生扶 ${selfScore} vs 克泄耗 ${otherScore}），定性为「${strengthLevel}」。`;
 
     return {
       school: '旺衰平衡派（强弱派）',
-      classics: ['《滴天髓阐微》', '韦千里《千里命稿》'],
+      classics: ['《滴天髓阐微》', '陈素庵《滴天髓辑要》', '韦千里《千里命稿》', '李铭城《子平命学计量奥秘》'],
       dayMaster: dayStem,
       dayElement,
       monthBranch,
@@ -367,6 +408,8 @@ export class WangShuaiAnalyzer {
       strengthLevel,
       strengthSummary,
       strategy,
+      hiddenArches,
+      clarityAndTruth,
       flowAndMediation: {
         status: flowStatus,
         dominantElements,
@@ -388,9 +431,10 @@ export class WangShuaiAnalyzer {
         strengthLevel,
         strategy,
         flowStatus,
-        conflicts.length > 0
+        conflicts.length > 0,
+        { clarity, hasHiddenArch: hiddenArches.length > 0 }
       ),
-      detailedSummary: `${strengthSummary}取用策略「${strategy}」：用神【${yongShen.join('、') || '随运'}】、喜神【${xiShen.join('、') || '无'}】、忌神【${jiShen.join('、') || '无'}】、仇神【${chouShen.join('、') || '无'}】。五行流转状态：${flowStatus}${conflicts.length ? `（${conflicts.map((c) => c.pair).join('、')}）` : ''}。`,
+      detailedSummary: `${strengthSummary}取用策略「${strategy}」：用神【${yongShen.join('、') || '随运'}】、喜神【${xiShen.join('、') || '无'}】、忌神【${jiShen.join('、') || '无'}】、仇神【${chouShen.join('、') || '无'}】。五行流转状态：${flowStatus}（清浊：${clarity}）${conflicts.length ? `（${conflicts.map((c) => c.pair).join('、')}）` : ''}${hiddenArches.length ? `；暗拱：${hiddenArches.map((a) => `${a.pair}${a.kind}${a.archedBranch}`).join('、')}` : ''}。`,
     };
   }
 }

@@ -1,5 +1,6 @@
 import { buildXinPaiWuXingCitations } from './classics-citations';
 import {
+  BRANCH_CLASH_MAP,
   BRANCH_ELEMENT,
   BRANCH_HIDDEN_STEMS,
   CONTROLLED_BY,
@@ -9,6 +10,7 @@ import {
   PILLAR_KEYS,
   STEMS,
   STEM_ELEMENT,
+  STEM_YINYANG,
   branchesClash,
   branchesSixCombine,
   getTenGod,
@@ -455,6 +457,73 @@ export class XinPaiWuXingAnalyzer {
       };
     }
 
+    // 新派《内外环境论》：月柱与时柱六维内外左右环境分析
+    const describePairPolarity = (a: string, b: string): string => {
+      const same = STEM_YINYANG[a] === STEM_YINYANG[b];
+      return same ? '同性作用力大' : '异性作用力较缓';
+    };
+    const neiwaiEnvironment: NonNullable<XinPaiWuXingResult['xinpai']['neiwaiEnvironment']> = [
+      {
+        pillar: '月柱（核心事务／正职与平台）',
+        outerStem: `月干${pillars.month.stem}（${pillars.month.tenGod}·外环境：外在名位／形式状态）`,
+        innerBranch: `月支${pillars.month.branch}（${pillars.month.branchMainTenGod}·内环境：实质质量／实权基础${monthBranchVoid ? '·坐空减力' : ''}）`,
+        leftOuter: `年干${pillars.year.stem}（${pillars.year.tenGod}，${describePairPolarity(pillars.year.stem, pillars.month.stem)}）`,
+        leftInner: `年支${pillars.year.branch}（${pillars.year.branchMainTenGod}）`,
+        rightOuter: `日干${pillars.day.stem}（日元，${describePairPolarity(pillars.day.stem, pillars.month.stem)}）`,
+        rightInner: `日支${pillars.day.branch}（${pillars.day.branchMainTenGod}）`,
+        interpretation: `以月柱${pillars.month.ganzhi}论核心事业与平台：外看月干${pillars.month.stem}(${pillars.month.tenGod})受年干${pillars.year.stem}与日干${pillars.day.stem}之增减力；内看月支${pillars.month.branch}(${pillars.month.branchMainTenGod})受年支${pillars.year.branch}与日支${pillars.day.branch}之实权增减。`,
+      },
+      {
+        pillar: '时柱（偏项事务／新事业与晚运）',
+        outerStem: `时干${pillars.hour.stem}（${pillars.hour.tenGod}·外环境：外在表征／发展方向）`,
+        innerBranch: `时支${pillars.hour.branch}（${pillars.hour.branchMainTenGod}·内环境：实际成果／后劲质量${hourBranchVoid ? '·坐空减力' : ''}）`,
+        leftOuter: `日干${pillars.day.stem}（日元，${describePairPolarity(pillars.day.stem, pillars.hour.stem)}）`,
+        leftInner: `日支${pillars.day.branch}（${pillars.day.branchMainTenGod}）`,
+        rightOuter: `日干${pillars.day.stem}（时干左右环境均以日干为主）`,
+        rightInner: `日支${pillars.day.branch}（时支左右环境均以日支为主）`,
+        interpretation: `以时柱${pillars.hour.ganzhi}论副业、新赛道与中晚年成果：外环境看时干${pillars.hour.stem}(${pillars.hour.tenGod})，内环境看时支${pillars.hour.branch}(${pillars.hour.branchMainTenGod})，岁运同性生克引发应事最速。`,
+      },
+    ];
+
+    // 新派《断流月流日流时的技巧》：以年为本，印比财月为旺、官杀食伤冲月为衰
+    const ELEMENT_PEAK_SEASON_MONTHS: Record<WuXingElement, string> = {
+      木: '寅、卯、辰月（春季木旺）',
+      火: '巳、午、未月（夏季火旺）',
+      土: '辰、戌、丑、未月（四季土旺）',
+      金: '申、酉、戌月（秋季金旺）',
+      水: '亥、子、丑月（冬季水旺）',
+    };
+    let liuyueRuleGuidance: XinPaiWuXingResult['xinpai']['liuyueRuleGuidance'];
+    if (timing.available && timing.liunianStem && timing.liunianBranch) {
+      const lnStemEl = STEM_ELEMENT[timing.liunianStem];
+      const lnBranchEl = BRANCH_ELEMENT[timing.liunianBranch];
+      const stemStrongElements = unique([lnStemEl, GENERATED_BY[lnStemEl], CONTROLS[lnStemEl]]);
+      const stemWeakElements = unique([CONTROLLED_BY[lnStemEl], GENERATES[lnStemEl]]);
+      const clashBranch = BRANCH_CLASH_MAP[timing.liunianBranch] ?? '';
+      const lnIsFav = xinpaiFavElements.includes(lnStemEl) || xinpaiFavElements.includes(lnBranchEl);
+      liuyueRuleGuidance = {
+        available: true,
+        targetYear: timing.targetYear,
+        liunianPillar: timing.liunianPillar,
+        stemStrongElements,
+        stemWeakElements,
+        peakMonthsHint: `流年干${timing.liunianStem}(${lnStemEl})首选本旺居季【${ELEMENT_PEAK_SEASON_MONTHS[lnStemEl]}】，次选印比财五行（${stemStrongElements.join('、')}）且同性力大之流月`,
+        weakMonthsHint: `逢官杀／食伤五行（${stemWeakElements.join('、')}）及冲太岁「${clashBranch}月」为流年干支转衰／变动之月`,
+        ruleSummary: `依新派「断流月以年为本（印比财月为旺、官食冲月为衰，首选本旺居季、次选同性力大）」：${timing.targetYear ?? ''}年${timing.liunianPillar}整体偏${lnIsFav ? '喜用助力' : '忌神承压'}，${lnIsFav ? '在流年旺月应吉最显' : '须在流年旺月严防压力或变动应验，冲月留意突发波折'}。`,
+      };
+    } else {
+      liuyueRuleGuidance = {
+        available: false,
+        targetYear: null,
+        liunianPillar: null,
+        stemStrongElements: [],
+        stemWeakElements: [],
+        peakMonthsHint: '未定位流年，暂不展开流月旺衰推演',
+        weakMonthsHint: '未定位流年',
+        ruleSummary: '断流月以年为本：年干支逢印、比、财月为旺，逢官、食、冲月为衰；首选本旺之居季，次选同性之力大。',
+      };
+    }
+
     const favorableElements = unique(
       combinedMedicine.length ? [...combinedMedicine, ...xinpaiFavElements] : xinpaiFavElements
     );
@@ -463,7 +532,7 @@ export class XinPaiWuXingAnalyzer {
     );
 
     const xinpaiObj: XinPaiWuXingResult['xinpai'] = {
-      subSchool: '李涵辰新派（空亡论・反断论・百神论）',
+      subSchool: '李涵辰新派（空亡论・反断论・百神论・内外环境论）',
       dayKongWang,
       yearKongWang,
       voidHits,
@@ -472,6 +541,8 @@ export class XinPaiWuXingAnalyzer {
       xinpaiStrength,
       strengthReversedFromTraditional: strengthReversed,
       adjacentThreeChars,
+      neiwaiEnvironment,
+      liuyueRuleGuidance,
       baishenSubstitutions,
       realStemsInChart,
       virtualStemsNotInChart,
@@ -497,13 +568,16 @@ export class XinPaiWuXingAnalyzer {
 
     return {
       school: '现代新派／五行派',
-      classics: ['李涵辰新派八字（空亡论・反断论・百神论）', '台湾现代五行派（干支分论・生克流转・病药开方）'],
+      classics: [
+        '李涵辰新派八字（空亡论・反断论・百神论・内外环境论・断流月法）',
+        '台湾现代五行派（干支分论・生克流转・病药开方）',
+      ],
       xinpai: xinpaiObj,
       wuxingPai: wuxingPaiObj,
       favorableElements,
       unfavorableElements,
       classicalCitations: buildXinPaiWuXingCitations(xinpaiObj, wuxingPaiObj),
-      detailedSummary: `【新派】${strengthBasis}；紧贴三字：${adjacentThreeChars.map((a) => `${a.position}${a.char}(${a.role})`).join('、')}。【五行派】${prescriptionSummary}`,
+      detailedSummary: `【新派】${strengthBasis}；紧贴三字：${adjacentThreeChars.map((a) => `${a.position}${a.char}(${a.role})`).join('、')}。${liuyueRuleGuidance.available ? liuyueRuleGuidance.ruleSummary : ''}【五行派】${prescriptionSummary}`,
     };
   }
 }

@@ -11,8 +11,10 @@ import {
   STEM_ELEMENT,
   branchesClash,
   branchesSixCombine,
+  branchesSixHarm,
   getElementForTenGodGroup,
   getTenGod,
+  getTenGodGroupForElement,
   stemsCombine,
   unique,
 } from './shared';
@@ -37,6 +39,12 @@ const SPECIAL_ZHUANWANG_NAME: Record<WuXingElement, string> = {
 const ZAQI_BRANCHES = new Set(['辰', '戌', '丑', '未']);
 const KUIGANG_PILLARS = new Set(['庚辰', '庚戌', '壬辰', '戊戌']);
 const JINSHEN_HOURS = new Set(['乙丑', '己巳', '癸酉']);
+const SHISHEN_QILU_MAP: Record<string, string> = {
+  甲: '丙寅',
+  乙: '丁卯',
+  庚: '壬申',
+  辛: '癸酉',
+};
 const YANG_REN_BRANCH: Record<string, string> = {
   甲: '卯',
   丙: '午',
@@ -167,7 +175,46 @@ export class GeJuAnalyzer {
       }
     }
 
-    // 2. 特殊格与外格检核（化气、专旺、从格、魁罡、金神）
+    // 1b. 月令会合用神变化（《子平真诠·论用神变化》＋《子平正宗》三合/三会变格法则）
+    let patternTransformation: GeJuResult['patternTransformation'];
+    const monthElBase = BRANCH_ELEMENT[monthBranch];
+    const allComboGroups = [...BRANCH_SANHE_GROUPS, ...BRANCH_SANHUI_GROUPS];
+    const matchedMonthGroup = allComboGroups.find(
+      (g) =>
+        g.branches.includes(monthBranch) &&
+        g.result !== monthElBase &&
+        g.branches.every((b) => allBranches.includes(b))
+    );
+    if (matchedMonthGroup) {
+      const toElement = matchedMonthGroup.result;
+      const transparentOfTarget = (['year', 'month', 'hour'] as const)
+        .map((k) => pillars[k])
+        .find((p) => p.stemElement === toElement);
+      const toTenGod = transparentOfTarget
+        ? transparentOfTarget.tenGod
+        : getTenGodGroupForElement(dayElement, toElement);
+      const isGoodTenGod = ['正官', '正财', '偏财', '正印', '食神', '财星', '印枭'].includes(toTenGod);
+      const isBadFrom = ['伤官', '劫财', '比肩', '七杀', '偏印'].includes(ordinaryTenGod);
+      const quality: NonNullable<GeJuResult['patternTransformation']>['quality'] = mainHidden?.transparent
+        ? '变而不失本格'
+        : isBadFrom && isGoodTenGod
+          ? '变之而善'
+          : !isGoodTenGod
+            ? '变之不善'
+            : '变之而善';
+      patternTransformation = {
+        triggered: true,
+        groupLabel: matchedMonthGroup.label,
+        fromTenGod: ordinaryTenGod,
+        toTenGod,
+        toElement,
+        quality,
+        note: `原局地支全见「${matchedMonthGroup.label}」引动月令${monthBranch}化气为${toElement}（${toTenGod}），依《子平真诠·论用神变化》属「${quality}」${transparentOfTarget ? `且天干透${transparentOfTarget.stem}(${transparentOfTarget.tenGod})清引` : ''}`,
+      };
+      companionPatterns.push(`会局变格：${matchedMonthGroup.label}化${toTenGod}`);
+    }
+
+    // 2. 特殊格与外格检核（化气、专旺、从格、魁罡、金神、食神骑禄）
     const specialPatterns: SpecialPatternCandidate[] = [];
 
     // 2a. 五合化气格
@@ -237,7 +284,7 @@ export class GeJuAnalyzer {
       });
     }
 
-    // 2d. 外格兼象（魁罡格、金神格）
+    // 2d. 外格兼象（魁罡格、金神格、食神骑禄）
     if (KUIGANG_PILLARS.has(pillars.day.ganzhi)) {
       specialPatterns.push({
         name: '魁罡格',
@@ -258,10 +305,30 @@ export class GeJuAnalyzer {
         unfavorableElements: ['水'],
       });
     }
+    const qiluTarget = SHISHEN_QILU_MAP[dayStem];
+    if (qiluTarget) {
+      const qiluPillar = (['year', 'month', 'hour'] as const)
+        .map((k) => pillars[k])
+        .find((p) => p.ganzhi === qiluTarget);
+      if (qiluPillar) {
+        const qiluClashed = PILLAR_KEYS.some(
+          (k) => k !== qiluPillar.key && branchesClash(qiluPillar.branch, pillars[k].branch)
+        );
+        const hasXiao = hasVisible('偏印');
+        specialPatterns.push({
+          name: '食神骑禄',
+          category: '外格兼象',
+          status: !qiluClashed && !hasXiao ? '成立' : '兼象',
+          basis: `${dayStem}日见${qiluPillar.label}「${qiluTarget}」构成食神骑禄（甲丙寅／乙丁卯／庚壬申／辛癸酉四干独具），主衣食福禄丰厚；${qiluClashed ? '惜禄支逢冲破象' : hasXiao ? '须防偏印夺食' : '无冲无枭，贵秀可期'}`,
+          favorableElements: [GENERATES[dayElement], CONTROLS[dayElement]],
+          unfavorableElements: [GENERATED_BY[dayElement]],
+        });
+      }
+    }
 
     // 3. 格局成败、破格与救应分析（《子平真诠》与《子平正宗》严格审格体系）
     const primarySpecial = specialPatterns.find((s) => s.category !== '外格兼象' && s.status === '成立');
-    const finalPattern = primarySpecial
+    const finalPattern: GeJuResult['primaryPattern'] = primarySpecial
       ? {
           name: primarySpecial.name,
           tenGodCategory: primarySpecial.category,
@@ -306,7 +373,7 @@ export class GeJuAnalyzer {
           jiTenGods = ['伤官', '七杀'];
           jiElements = unique([elOf('食伤')]);
           xiangExplanation = '正官为吉神宜顺用：喜财星生官、印星护官，形成财官印相生';
-          jiExplanation = '最忌伤官见官破格，次忌七杀混杂官星';
+          jiExplanation = '最忌伤官见官、官杀混杂、食神合官、比劫分福及刑冲破害月官';
           if (hasVisible('正财', '偏财')) chengGeFactors.push('财星透干生官，官星有源（财官双美）');
           if (hasVisible('正印', '偏印')) chengGeFactors.push('印星透干护官，官印相生清贵');
           if (hasVisible('伤官')) {
@@ -319,6 +386,30 @@ export class GeJuAnalyzer {
             if (hasAny('食神', '伤官') || hasAny('比肩', '劫财')) {
               jiuYingFactors.push('局中有食伤或合杀之字，具备去杀留官取清条件');
             }
+          }
+          // 《子平正宗》正官格九怕补审：食神合官、比劫合官分福、地支六害穿官
+          const visibleOfficials = (['year', 'month', 'hour'] as const)
+            .map((k) => pillars[k])
+            .filter((p) => p.tenGod === '正官');
+          for (const off of visibleOfficials) {
+            for (const otherK of ['year', 'month', 'hour'] as const) {
+              if (otherK === off.key) continue;
+              const otherP = pillars[otherK];
+              const combo = stemsCombine(off.stem, otherP.stem);
+              if (combo && otherP.tenGod === '食神') {
+                poGeFactors.push(`正官格见${otherP.label}干${otherP.stem}(食神)与${off.label}干${off.stem}(正官)${combo.label}，属「食神合官」减贵破格`);
+              } else if (combo && (otherP.tenGod === '比肩' || otherP.tenGod === '劫财')) {
+                poGeFactors.push(`正官格见${otherP.label}干${otherP.stem}(${otherP.tenGod})与${off.label}干${off.stem}(正官)${combo.label}，属「比劫合官分福」`);
+              }
+            }
+          }
+          const monthHarmPairs = (['year', 'day', 'hour'] as const)
+            .map((k) => ({ p: pillars[k], harm: branchesSixHarm(monthBranch, pillars[k].branch) }))
+            .filter((x) => Boolean(x.harm));
+          if (monthHarmPairs.length > 0) {
+            poGeFactors.push(
+              `正官月令逢地支相害（${monthHarmPairs.map((x) => `${x.p.label}支${x.p.branch}与月令${monthBranch}${x.harm}`).join('、')}），依《子平正宗》穿克月官损贵气`
+            );
           }
           break;
         }
@@ -563,6 +654,214 @@ export class GeJuAnalyzer {
       }
     }
 
+    // 3c. 天干生克先后与位置阻隔审格（《子平真诠·论生克先后分吉凶》）
+    const positionAndOrderAudit: string[] = [];
+    const orderedStemNodes: Array<{ idx: number; key: PillarKey; label: string; stem: string; tenGod: string }> = [
+      { idx: 0, key: 'year', label: '年干', stem: pillars.year.stem, tenGod: pillars.year.tenGod },
+      { idx: 1, key: 'month', label: '月干', stem: pillars.month.stem, tenGod: pillars.month.tenGod },
+      { idx: 2, key: 'day', label: '日干', stem: pillars.day.stem, tenGod: '日元' },
+      { idx: 3, key: 'hour', label: '时干', stem: pillars.hour.stem, tenGod: pillars.hour.tenGod },
+    ];
+    const findStemNodes = (...gods: string[]) => orderedStemNodes.filter((n) => gods.includes(n.tenGod));
+
+    const wealthNodes = findStemNodes('正财', '偏财');
+    const yinNodes = findStemNodes('正印', '偏印');
+    const guanNodes = findStemNodes('正官');
+    const shangNodes = findStemNodes('伤官');
+    const shiNodes = findStemNodes('食神');
+
+    if (wealthNodes.length > 0 && yinNodes.length > 0) {
+      const hasAdjacentConflict = wealthNodes.some((w) => yinNodes.some((y) => Math.abs(w.idx - y.idx) === 1));
+      if (hasAdjacentConflict) {
+        positionAndOrderAudit.push('财印紧贴于年月干头，依《子平真诠》财印互碍，易损清纯贵气');
+        if (ordinaryTenGod === '正官' || ordinaryTenGod === '正印') {
+          purityFlaws.push('财印紧贴互碍（《子平真诠·论生克先后分吉凶》），减损格局清纯');
+        }
+      } else {
+        positionAndOrderAudit.push('财印分居干头且中有阻隔（两不相碍），合《子平真诠》「财印两清」之贵法');
+        if (ordinaryTenGod === '正官' || ordinaryTenGod === '伤官') {
+          chengGeFactors.push('财印分居两清而不相碍，提高格局清贵层次');
+        }
+      }
+      if (ordinaryTenGod === '正印') {
+        const minW = Math.min(...wealthNodes.map((n) => n.idx));
+        const maxY = Math.max(...yinNodes.map((n) => n.idx));
+        if (minW < maxY) {
+          positionAndOrderAudit.push('印格见财先印后：先见财忌而后有印救，依《子平真诠》主晚境渐顺');
+        } else {
+          positionAndOrderAudit.push('印格见印先财后：财落时干破印，须防中晚年贪财坏印波折');
+        }
+      }
+    }
+
+    if (ordinaryTenGod === '正官' && shangNodes.length > 0) {
+      if (wealthNodes.length > 0) {
+        const minShang = Math.min(...shangNodes.map((n) => n.idx));
+        const maxWealth = Math.max(...wealthNodes.map((n) => n.idx));
+        positionAndOrderAudit.push(
+          minShang < maxWealth
+            ? '官格财伤并透且「伤先财后」：后以财星化伤解救，主先阻后通、晚运有结局'
+            : '官格财伤并透且「财先伤后」：财生官后仍遭时干伤官破局，须防晚运生变'
+        );
+      }
+      if (guanNodes.length > 0) {
+        const shangAdjGuan = shangNodes.some((s) => guanNodes.some((g) => Math.abs(s.idx - g.idx) === 1));
+        positionAndOrderAudit.push(
+          shangAdjGuan
+            ? '伤官与正官紧贴直克，破格压力最直接'
+            : '伤官与正官隔位相望，直克之力较缓'
+        );
+      }
+    }
+
+    if (ordinaryTenGod === '七杀' && wealthNodes.length > 0 && shiNodes.length > 0) {
+      const minW = Math.min(...wealthNodes.map((n) => n.idx));
+      const maxS = Math.max(...shiNodes.map((n) => n.idx));
+      positionAndOrderAudit.push(
+        minW < maxS
+          ? '七杀格财食并透且「财先食后」：财先助煞而后食神制伏，依《子平真诠》可成大贵'
+          : '七杀格财食并透且「食先财后」：时财转食党煞，须防后运泄制失衡'
+      );
+    }
+
+    // 3d. 子格局定名（《子平真诠》＋《子平正宗》细分成局标识）
+    let subPattern = '';
+    let subPatternLuckRule = '';
+    if (primarySpecial) {
+      subPattern = primarySpecial.name;
+      subPatternLuckRule = `特殊格「${primarySpecial.name}」取运以顺势护旺为本，喜行【${xiangElements.join('、')}】乡，切忌【${jiElements.join('、')}】逆破气势。`;
+    } else {
+      switch (ordinaryTenGod) {
+        case '正官':
+          if (hasVisible('伤官') && hasAny('正印', '偏印')) {
+            subPattern = '正官带伤用印救应';
+            subPatternLuckRule = '《子平真诠·论正官取运》：正官带伤食而用印制，运喜官旺印旺之乡，切忌财运坏印（印重叠出者方不碍财）。';
+          } else if (hasVisible('正财', '偏财') && hasVisible('正印', '偏印')) {
+            subPattern = '正官财印双全';
+            subPatternLuckRule = '《子平真诠·论正官取运》：正官用财印，身稍轻助身、官稍轻助官；切忌官露逢合、混煞、重官及地支刑冲。';
+          } else if (hasVisible('正印', '偏印') && !isStrongChart) {
+            subPattern = '正官佩印';
+            subPatternLuckRule = '《子平真诠·论正官取运》：正官佩印，印重者运喜财乡与伤食；若官重身轻而佩印，则以身旺印地为宜。';
+          } else if (hasVisible('正财', '偏财')) {
+            subPattern = '财旺生官';
+            subPatternLuckRule = '《子平真诠·论正官取运》：正官用财，运喜印绶身旺之地，切忌食伤；身旺财轻官弱者仍喜财官运。';
+          } else {
+            subPattern = '正官独清';
+            subPatternLuckRule = '《子平真诠·论正官取运》：官格最尊，喜财生印护、忌伤克煞混与刑冲破害。';
+          }
+          break;
+        case '七杀':
+          if (hasAny('食神') && !hasVisible('偏印')) {
+            subPattern = '食神制杀';
+            subPatternLuckRule = '《子平真诠·论偏官取运》：煞用食制，煞重食轻喜助食、煞轻食重喜助煞、煞食均而身轻喜助身；忌正官混杂与印绶夺食。';
+          } else if (hasAny('正印', '偏印')) {
+            subPattern = '杀印相生';
+            subPatternLuckRule = '《子平真诠·论偏官取运》：煞用印绶，运喜印绶与身旺福地，伤官亦美，最忌财乡破印党煞。';
+          } else if (hasAny('正财', '偏财')) {
+            subPattern = '财滋弱杀';
+            subPatternLuckRule = '《子平真诠·论偏官取运》：煞格用财须辨身杀轻重，财足喜食印帮身，财轻喜财旺露煞。';
+          } else {
+            subPattern = '偏官待制';
+            subPatternLuckRule = '《子平真诠·论偏官取运》：七煞无制宜行食伤制伏或印绶化煞之运。';
+          }
+          break;
+        case '正财':
+        case '偏财':
+          if (hasAny('正官') && !hasVisible('伤官')) {
+            subPattern = '财旺生官';
+            subPatternLuckRule = '《子平真诠·论财取运》：财旺生官，运喜身旺印绶，不利七煞伤官；若生官兼透印则伤官不甚为害。';
+          } else if (hasAny('食神', '伤官')) {
+            subPattern = '财逢食生';
+            subPatternLuckRule = '《子平真诠·论财取运》：财用食生，财食重身轻喜助身，财食轻身重仍喜财食；煞运不忌，官印反晦。';
+          } else if (hasAny('正印', '偏印')) {
+            subPattern = '财格佩印';
+            subPatternLuckRule = '《子平真诠·论财取运》：财格佩印，运喜官乡通关，身弱最喜印旺。';
+          } else {
+            subPattern = `${ordinaryTenGod}本格`;
+            subPatternLuckRule = '《子平真诠·论财取运》：财喜根深护卫，忌比劫夺财、喜食伤化劫或官星卫财。';
+          }
+          break;
+        case '正印':
+          if (hasAny('正官', '七杀') && hasVisible('伤官', '食神')) {
+            subPattern = '官杀生印带伤食泄秀';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：印用官杀兼带伤食，身旺印足者运喜官杀印绶与伤食顺泄，最忌再行旺财破印党杀。';
+          } else if (hasAny('正官')) {
+            subPattern = '官印相生';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：印绶用官，官露印重者财运反吉、伤食亦利；若用官兼带伤食则喜官旺印旺之乡。';
+          } else if (hasAny('七杀')) {
+            subPattern = '杀印相生';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：印用七煞，运喜伤食与身旺美地，一见财乡破印党煞则凶立至。';
+          } else if (hasVisible('伤官', '食神')) {
+            subPattern = '印用伤食泄秀';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：身强印旺用伤食泄秀，运喜伤食与财运，反忌官运克身碍秀（印轻者仍忌见财）。';
+          } else if (hasVisible('正财', '偏财')) {
+            subPattern = '印多用财（防坏印）';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：印绶遇财，运喜劫地护印、官印亦亨，财乡则忌。';
+          } else {
+            subPattern = '正印本格';
+            subPatternLuckRule = '《子平真诠·论印绶取运》：正印喜官杀生源，身印两旺喜食伤泄秀，最忌贪财坏印。';
+          }
+          break;
+        case '偏印':
+          subPattern = hasAny('偏财', '正财') ? '财星制枭' : hasAny('食神') ? '枭神夺食待救' : '偏印格';
+          subPatternLuckRule = '《子平真诠》：偏印凶神逆用，喜财星制枭护食，忌见无财护卫之食神运。';
+          break;
+        case '食神':
+          if (hasAny('七杀') && !hasVisible('正财', '偏财')) {
+            subPattern = '食神制杀';
+            subPatternLuckRule = '《子平真诠·论食神取运》：食神带煞，运喜印绶身旺与食伤，最忌财乡党煞；若食太重煞轻则印运最利。';
+          } else if (hasAny('正财', '偏财')) {
+            subPattern = '食神生财';
+            subPatternLuckRule = '《子平真诠·论食神取运》：食神生财，财重食轻喜财食，财食重身轻喜帮身，官煞之方俱为不美。';
+          } else {
+            subPattern = '食神吐秀';
+            subPatternLuckRule = '《子平真诠·论食神取运》：单用食神有气，行财运则富，切忌偏印夺食。';
+          }
+          break;
+        case '伤官':
+          if ((dayElement === '金' && ['亥', '子', '丑'].includes(monthBranch)) && hasAny('正官')) {
+            subPattern = '金水伤官见官（调候特例）';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：金水伤官用官，运喜财印调候护官，不利食伤再重。';
+          } else if (hasAny('正印', '偏印')) {
+            subPattern = '伤官佩印';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：伤官佩印，运行官煞为宜、印运亦吉、伤食不碍，唯财地破印为凶。';
+          } else if (hasAny('正财', '偏财')) {
+            subPattern = '伤官生财';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：伤官用财，财旺身轻利印比，身强财浅喜财运与伤官。';
+          } else if (hasAny('七杀')) {
+            subPattern = '伤官驾杀';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：伤官带煞，喜印忌财；煞重则喜伤食印旺，逢财为凶。';
+          } else {
+            subPattern = '伤官吐秀';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：伤官伤尽清贵，喜财星化秀或印星制衡。';
+          }
+          break;
+        default: {
+          if (ordinaryName === '阳刃格') {
+            subPattern = hasAny('七杀') ? '阳刃驾杀' : hasAny('正官') ? '阳刃用官' : '阳刃待制';
+            subPatternLuckRule = '《子平真诠·论阳刃取运》：阳刃用官喜助官、忌伤食合官；阳刃用煞，煞轻喜助煞、煞重喜身旺印绶。';
+          } else if (dayElement === '木' && ['寅', '卯'].includes(monthBranch) && hasVisible('食神', '伤官') && !hasVisible('正官', '七杀')) {
+            subPattern = '木火通明';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：春木见火为木火通明，运喜食伤财运，不利见官。';
+          } else if (dayElement === '金' && ['申', '酉'].includes(monthBranch) && hasVisible('食神', '伤官')) {
+            subPattern = '金水相涵';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：秋金遇水为金水相涵，运喜食伤财地，见官调候无碍。';
+          } else if (hasVisible('正官')) {
+            subPattern = '禄劫用官';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫用官，印护者喜财、怕官逢合与混煞；财生者喜印与官星植根，畏伤食相侮。';
+          } else if (hasVisible('正财', '偏财')) {
+            subPattern = hasAny('食神', '伤官') ? '禄劫用财带食伤' : '禄劫用财';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫用财带食伤，财食重喜印绶、财食轻喜助财食，遇官非福。';
+          } else {
+            subPattern = `${ordinaryName}（待透取用）`;
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫本无定用，须依岁运透出之财官食伤定喜忌。';
+          }
+          break;
+        }
+      }
+    }
+    finalPattern.subPattern = subPattern;
+
     // 去重整理各因子列表
     const finalChengGe = unique(chengGeFactors);
     const finalPoGe = unique([...poGeFactors, ...purityFlaws]);
@@ -592,7 +891,48 @@ export class GeJuAnalyzer {
       purityLevel = '次清';
     }
 
-    // 5. 岁运对格局成败之动态影响
+    // 5. 岁运对格局成败之动态影响（含《子平真诠》行运成格变格・支中喜忌逢运透清）
+    const luckPatternChange: string[] = [];
+    const inspectLuckTransform = (label: string, stem: string | null, branch: string | null) => {
+      if (!stem || !branch) return;
+      // 5a. 支中喜忌逢运透清：原局月令藏干未透，而大运／流年天干恰好引透
+      const hiddenHit = monthHiddenStems.find((h) => !h.transparent && h.stem === stem);
+      if (hiddenHit) {
+        luckPatternChange.push(
+          `${label}干「${stem}」引透月令${monthBranch}所藏${hiddenHit.label}（${hiddenHit.tenGod}），属《子平真诠·论支中喜忌逢运透清》之行运透清成格／变格节点`
+        );
+      }
+      // 5b. 岁运地支与原局月令凑成三合／三会局
+      const combinedBranches = unique([...allBranches, branch]);
+      for (const g of allComboGroups) {
+        if (
+          g.branches.includes(monthBranch) &&
+          g.branches.includes(branch) &&
+          !g.branches.every((b) => allBranches.includes(b)) &&
+          g.branches.every((b) => combinedBranches.includes(b))
+        ) {
+          luckPatternChange.push(
+            `${label}支「${branch}」与原局凑成「${g.label}」引动月令变格（《子平真诠·论行运成格变格》）`
+          );
+        }
+      }
+      // 5c. 岁运冲月令提纲或六合解原局刑冲
+      if (branchesClash(branch, monthBranch)) {
+        luckPatternChange.push(`${label}支「${branch}」直冲月令提纲${monthBranch}，主事业框架或环境显着变动`);
+      } else if (hasBranchClashOrPunishment) {
+        const clashedBranches = new Set(clashPairs.flatMap((p) => [p.a.branch, p.b.branch]));
+        for (const cb of clashedBranches) {
+          const solveCombo = branchesSixCombine(branch, cb);
+          if (solveCombo) {
+            luckPatternChange.push(
+              `${label}支「${branch}」与原局受冲支${cb}成「${solveCombo.label}」，具会合解冲救应之效`
+            );
+            break;
+          }
+        }
+      }
+    };
+
     const evalGeJuLuck = (label: string, stem: string | null, branch: string | null): string => {
       if (!stem || !branch) return `${label}未定位`;
       const sGod = getTenGod(dayStem, stem);
@@ -612,36 +952,47 @@ export class GeJuAnalyzer {
       return `${label}${stem}${branch}（天干${sGod}）对主格局呈中性过渡`;
     };
 
-    const timingAssessment = timing.available
+    if (timing.available) {
+      inspectLuckTransform('大运', timing.dayunStem, timing.dayunBranch);
+      inspectLuckTransform(`${timing.targetYear ?? ''}流年`, timing.liunianStem, timing.liunianBranch);
+    }
+
+    const timingAssessment: GeJuResult['timingAssessment'] = timing.available
       ? {
           available: true,
           dayunEffect: evalGeJuLuck('当前大运', timing.dayunStem, timing.dayunBranch),
           liunianEffect: evalGeJuLuck(`${timing.targetYear ?? ''}流年`, timing.liunianStem, timing.liunianBranch),
-          summary: `${evalGeJuLuck('大运', timing.dayunStem, timing.dayunBranch)}；${evalGeJuLuck('流年', timing.liunianStem, timing.liunianBranch)}。`,
+          summary: `${evalGeJuLuck('大运', timing.dayunStem, timing.dayunBranch)}；${evalGeJuLuck('流年', timing.liunianStem, timing.liunianBranch)}。${luckPatternChange.length ? `【行运成格变格】${luckPatternChange.join('；')}。` : ''}`,
+          subPatternLuckRule,
+          luckPatternChange: unique(luckPatternChange),
         }
       : {
           available: false,
           dayunEffect: '未提供岁运定位',
           liunianEffect: '未提供岁运定位',
           summary: '当前未定位具体岁运，仅评估原局格局成败。',
+          subPatternLuckRule,
+          luckPatternChange: [],
         };
 
     const uniqueCompanions = unique(companionPatterns);
     const careerAndHierarchyNote =
       patternStatus === '成格清纯'
-        ? `主格「${finalPattern.name}」${purityLevel}成格、原局安稳无刑冲破损，社会角色清晰，具备较佳的事业框架与层次上升空间。`
+        ? `主格「${finalPattern.name}」（子格：${subPattern}）${purityLevel}成格、原局安稳无刑冲破损，社会角色清晰，具备较佳的事业框架与层次上升空间。`
         : patternStatus === '成格有救应'
-          ? `主格「${finalPattern.name}」虽有${hasBranchClashOrPunishment ? '地支刑冲交战' : '格局瑕疵'}${uniqueCompanions.length ? `，兼见「${uniqueCompanions.join('、')}」` : ''}，不属清纯无瑕之贵格，但原局具备救应机制，属于「破中有救、历练成器」之象——非坐享其成之清贵，而是在变动磨砺与实务整合中建立专业权威与事业地位。`
+          ? `主格「${finalPattern.name}」（子格：${subPattern}）虽有${hasBranchClashOrPunishment ? '地支刑冲交战' : '格局瑕疵'}${uniqueCompanions.length ? `，兼见「${uniqueCompanions.join('、')}」` : ''}，不属清纯无瑕之贵格，但原局具备救应机制，属于「破中有救、历练成器」之象——非坐享其成之清贵，而是在变动磨砺与实务整合中建立专业权威与事业地位。`
           : patternStatus === '成中有瑕'
-            ? `主格「${finalPattern.name}」成败并见，并非纯粹清格，宜在岁运逢相神「${xiangTenGods.slice(0, 3).join('、')}」去病取清时发力。`
-            : `主格「${finalPattern.name}」当前偏弱或破格待救，重在行运补足相神「${xiangElements.join('、')}」以稳固职业与平台。`;
+            ? `主格「${finalPattern.name}」（子格：${subPattern}）成败并见，并非纯粹清格，宜在岁运逢相神「${xiangTenGods.slice(0, 3).join('、')}」去病取清时发力。`
+            : `主格「${finalPattern.name}」（子格：${subPattern}）当前偏弱或破格待救，重在行运补足相神「${xiangElements.join('、')}」以稳固职业与平台。`;
 
     return {
       school: '传统格局派（书房派／子平派）',
-      classics: ['《子平真诠》', '《神峰通考》'],
+      classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》'],
       monthBranch,
       monthHiddenStems,
       primaryPattern: finalPattern,
+      patternTransformation,
+      positionAndOrderAudit,
       companionPatterns: uniqueCompanions,
       specialPatterns,
       patternStatus,
@@ -669,9 +1020,13 @@ export class GeJuAnalyzer {
           basePatternName: ordinaryBaseName,
           isZaQi: isZaQiMonth && !primarySpecial,
           hasBranchClashOrPunishment,
+          hasTransformation: Boolean(patternTransformation?.triggered),
+          hasPositionOrderFinding: positionAndOrderAudit.length > 0,
+          hasLuckChange: luckPatternChange.length > 0,
+          subPattern,
         }
       ),
-      detailedSummary: `依《子平真诠》定为「${finalPattern.name}」（${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,
+      detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,
     };
   }
 }

@@ -330,7 +330,11 @@ export function buildWangShuaiCitations(
   strengthLevel: WangShuaiResult['strengthLevel'],
   strategy: WangShuaiResult['strategy'],
   flowStatus: WangShuaiResult['flowAndMediation']['status'],
-  hasConflicts: boolean
+  hasConflicts: boolean,
+  options: {
+    clarity?: '一清到底' | '澄浊求清' | '半浊半清' | '满盘浊气';
+    hasHiddenArch?: boolean;
+  } = {}
 ): ClassicalCitation[] {
   const stemText = DITIANSUI_TEN_STEMS[dayStem];
   const citations: ClassicalCitation[] = [];
@@ -392,9 +396,9 @@ export function buildWangShuaiCitations(
 
   if (hasConflicts || flowStatus === '两行交战需通关') {
     citations.push({
-      source: '《滴天髓闡微》',
-      chapter: '通關篇',
-      quote: '關內有織女，關外有牛郎；此關若通也，相邀入洞房。',
+      source: '陳素庵《滴天髓輯要》',
+      chapter: '通隔論（通關篇）',
+      quote: '兩意本相通，中間有關隔；此關若通也，到處歡相得。',
       explanation: '當命局出現兩行強旺直接交戰（如金木相戰、水火相激）時，取居間化剋為生之五行作為通關用神，能瞬間化解衝突、轉凶為吉。',
       relevance: '本盤檢出兩行交戰，通關藥神在流年大運中具備關鍵化解力。',
     });
@@ -405,6 +409,31 @@ export function buildWangShuaiCitations(
       quote: '何處起根源，流到何方住；機括此中求，知來亦知去。',
       explanation: '原局五行連續相生、氣勢流通無阻，代表人生能量轉化順暢，只要歲運不截斷流向，多能平穩發揮所長。',
       relevance: '對應本盤「順生流通」之氣勢特徵。',
+    });
+  }
+
+  if (options.clarity) {
+    const isClear = options.clarity === '一清到底' || options.clarity === '澄浊求清';
+    citations.push({
+      source: '陳素庵《滴天髓輯要》',
+      chapter: '清濁論',
+      quote: isClear
+        ? '一清到底有精神，管取平生富貴真；澄濁求清清得去，時來寒谷也生春。'
+        : '滿盤濁氣令人苦，一局清枯也苦人；半濁半清無去取，多成多敗度晨昏。',
+      explanation: isClear
+        ? '五行氣機清純或雖見交戰而得通關化解者，精神貫通、行運得助易顯貴氣。'
+        : '清濁並見而缺去病取清之力時，人生容易起伏反覆，須待歲運掃濁扶清方能突破。',
+      relevance: `本盤依《滴天髓・清濁論》評為「${toTraditional(options.clarity)}」。`,
+    });
+  }
+
+  if (options.hasHiddenArch) {
+    citations.push({
+      source: '《滴天髓》／李銘城《子平命學計量奧秘》',
+      chapter: '暗拱暗會說',
+      quote: '天地包藏神得用，豁達胸襟；暗沖暗會尤為喜。',
+      explanation: '四柱相鄰地支暗拱三合或三會中神時，常現「表面似弱而實藏暗援」之象，評估五行強弱與貴人助力不可忽略暗拱氣機。',
+      relevance: '本盤相鄰地支檢出暗拱／暗夾之支，補充明盤之外的隱性五行能量。',
     });
   }
 
@@ -477,10 +506,15 @@ export function buildGeJuCitations(
     basePatternName?: string;
     isZaQi?: boolean;
     hasBranchClashOrPunishment?: boolean;
+    hasTransformation?: boolean;
+    hasPositionOrderFinding?: boolean;
+    hasLuckChange?: boolean;
+    subPattern?: string;
   } = {}
 ): ClassicalCitation[] {
   const tradPattern = toTraditional(patternName);
   const tradStatus = toTraditional(patternStatus);
+  const tradSub = options.subPattern ? toTraditional(options.subPattern) : '';
 
   const citations: ClassicalCitation[] = [
     {
@@ -488,7 +522,7 @@ export function buildGeJuCitations(
       chapter: '論用神（格局總綱）',
       quote: '八字用神，專求月令，以日干配月令地支，而生剋不同，格局分焉。財官印食，此用神之善而順用之者也；煞傷劫刃，用神之不善而逆用之者也。',
       explanation: '傳統格局派以月令十神立格，核心在於「四吉神順用（生護）、四凶神逆用（制化）」，格局清純與否直接決定社會地位與事業框架。',
-      relevance: `本命立為「${tradPattern}」，據此判別順用／逆用方向與相神喜忌。`,
+      relevance: `本命立為「${tradPattern}」${tradSub ? `（子格：${tradSub}）` : ''}，據此判別順用／逆用方向與相神喜忌。`,
     },
   ];
 
@@ -496,9 +530,19 @@ export function buildGeJuCitations(
     citations.push({
       source: '《子平真詮》',
       chapter: '論雜氣如何取用',
-      quote: '四墓者，沖氣也，何以謂之雜氣？以其所藏者多，用神不一，故謂之雜氣也。透干者先用，不透者取本氣，總忌刑沖破害太過。',
+      quote: '四墓者，沖氣也，何以謂之雜氣？以其所藏者多，用神不一，故謂之雜氣也。透干會支，取其清者用之，雜而不雜也；總忌刑沖破害太過。',
       explanation: '辰戌丑未四季土皆藏三干，氣雜而不專一；若本氣藏而不透又兼見他干混雜或地支刑沖，先天清純度次於四正／四生清透之格，多須借救應或歲運引透方顯貴氣。',
       relevance: `本命生於四墓庫月令，依嚴格審格口徑立為「${tradPattern}」，須兼審清濁與刑沖救應。`,
+    });
+  }
+
+  if (options.hasTransformation) {
+    citations.push({
+      source: '《子平真詮》',
+      chapter: '論用神變化',
+      quote: '用神既主月令矣，然月令所藏不一，而用神遂有變化；因會合而忌化為喜，為變之善者，變而不失本格者尤妙。',
+      explanation: '當月令參與原局三合或三會方局並改變原有五行屬性時，格局隨會合而變化，須兼審化出之神是否清透有情。',
+      relevance: '本盤月令參與原局三合／三會成局，觸發用神變化規則。',
     });
   }
 
@@ -516,9 +560,29 @@ export function buildGeJuCitations(
     citations.push({
       source: '《子平真詮》',
       chapter: '論外格用捨',
-      quote: '八字用神既專主月令，何以又有外格乎？外格者，蓋因氣勢偏專或五合化氣，非常格所能拘，須順其成象而取用。',
+      quote: '八字用神既專主月令，何以又有外格乎？外格者，蓋因月令無用，權而用之，故曰外格也；提綱有用提綱重，有官莫尋格局。',
       explanation: '專旺、從格、化氣等特殊格局重在氣勢純一，不可機械套用常格扶抑，須護其成象、忌逆神破格。',
       relevance: `本盤立為特殊格局「${tradPattern}」，依外格順勢法則裁定。`,
+    });
+  }
+
+  if (options.hasPositionOrderFinding) {
+    citations.push({
+      source: '《子平真詮》',
+      chapter: '論生剋先後分吉凶',
+      quote: '月令用神，配以四柱，固有每字之生剋以分吉凶，然有同此生剋，而先後之間、隔位與否，遂分吉凶者，尤談命之奧也。',
+      explanation: '財印、官傷、財食同見天干時，隔位則兩不相礙、緊貼則直剋損清；忌神在先而救應在時主晚景有成，喜神在先而破格在時須防晚運生變。',
+      relevance: '對應本盤天干阻隔與生剋先後次序審核。',
+    });
+  }
+
+  if (options.hasBranchClashOrPunishment) {
+    citations.push({
+      source: '《子平真詮》',
+      chapter: '論刑沖會合解法',
+      quote: '八字支中，刑沖俱非美事，而三合六合，可以解之；刑沖用神，尤為破格。',
+      explanation: '原局地支見三刑或六沖皆減損格局清純度，若另有六合或三合牽制化解，則由純破轉為「破中有救」。',
+      relevance: '本盤地支檢出刑沖交戰，故嚴格排除「清純無瑕」評級並同步稽核會合解沖機制。',
     });
   }
 
@@ -529,11 +593,21 @@ export function buildGeJuCitations(
     patternStatus === '成中有瑕'
   ) {
     citations.push({
-      source: '《子平真詮》／《神峰通考》',
+      source: '《子平真詮》／《子平正宗》／《神峰通考》',
       chapter: '論用神成敗救應・病藥說',
-      quote: '格局有成有敗，敗中有救，反成大器；有病方為貴，無傷不是奇，格中如去病，財祿兩相隨。',
+      quote: '成中有敗，必是帶忌；敗中有成，全憑救應。有病方為貴，無傷不是奇，格中如去病，財祿兩相隨。',
       explanation: '原局若見地支刑沖交戰、暗財損印或傷食混局，雖不屬清純無瑕之清貴，但只要局中有合絆牽制、通關化生或比劫護格等「去病之藥」，即屬「破中有救、歷練成器」之格局。',
       relevance: `本盤格局評定為「${tradStatus}」，重在原局救應機制與歲運去病發力。`,
+    });
+  }
+
+  if (options.hasLuckChange) {
+    citations.push({
+      source: '《子平真詮》',
+      chapter: '論行運成格變格・論支中喜忌逢運透清',
+      quote: '命之格局，成於八字，然配之以運，亦有成格變格之要權；支中喜忌，靜而待用，運逢透清，則喜忌之驗，於此乃見。',
+      explanation: '大運或流年引透原局月令暗藏之干，或湊成三合三會、沖提綱、解原局刑沖時，往往是人生事業框架轉折與應驗最顯著的關鍵節點。',
+      relevance: '本盤當前歲運觸發行運透清成格／會局變格／解沖變動訊號。',
     });
   }
 
@@ -638,6 +712,24 @@ export function buildXinPaiWuXingCitations(
           .map((a) => `${a.position}${a.char}(${a.tenGod})`)
           .join('、')}。`
       ),
+    });
+  }
+
+  citations.push({
+    source: '李涵辰新派八字體系',
+    chapter: '內外環境論',
+    quote: '天干反映事物之外在形式與存在狀態，謂之外環境；地支反映事物之質量大小與發展趨勢，謂之內環境；同性作用力大，異性作用力緩。',
+    explanation: '新派以一組干支同步觀測事物的「名位表象（天干外環境）」與「實權質量（地支內環境）」，並兼看左右相鄰干支對其增減力。',
+    relevance: '對應本盤月柱與時柱之六維內外環境推演。',
+  });
+
+  if (xinpai.liuyueRuleGuidance?.available) {
+    citations.push({
+      source: '李涵辰新派八字體系',
+      chapter: '斷流月流日流時之技巧',
+      quote: '斷流月以年為本，干對干作用、支對支作用，以旺衰定吉凶；年干支逢印、比、財月為旺，逢官、食、沖月為衰；首選本旺之居季，次選同性之力大。',
+      explanation: '先由大運與流年定該年干支喜忌，再以流年本身為基準定位流月旺衰，流年喜用旺月應吉最顯、忌神旺月須防壓力應驗。',
+      relevance: toTraditional(xinpai.liuyueRuleGuidance.ruleSummary),
     });
   }
 

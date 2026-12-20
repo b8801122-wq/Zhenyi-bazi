@@ -199,6 +199,70 @@ export function branchesSixCombine(a: string, b: string): { result: WuXingElemen
   return null;
 }
 
+export const BRANCH_SIX_HARM_PAIRS: Array<{ pair: [string, string]; label: string }> = [
+  { pair: ['子', '未'], label: '子未相害' },
+  { pair: ['丑', '午'], label: '丑午相害' },
+  { pair: ['寅', '巳'], label: '寅巳相害' },
+  { pair: ['卯', '辰'], label: '卯辰相害' },
+  { pair: ['申', '亥'], label: '申亥相害' },
+  { pair: ['酉', '戌'], label: '酉戌相害' },
+];
+
+export const BRANCH_ARCH_SPECS: Array<{
+  pair: [string, string];
+  arched: string;
+  element: WuXingElement;
+  kind: '三合暗拱' | '三会暗夹';
+}> = [
+  { pair: ['寅', '戌'], arched: '午', element: '火', kind: '三合暗拱' },
+  { pair: ['巳', '丑'], arched: '酉', element: '金', kind: '三合暗拱' },
+  { pair: ['申', '辰'], arched: '子', element: '水', kind: '三合暗拱' },
+  { pair: ['亥', '未'], arched: '卯', element: '木', kind: '三合暗拱' },
+  { pair: ['寅', '辰'], arched: '卯', element: '木', kind: '三会暗夹' },
+  { pair: ['巳', '未'], arched: '午', element: '火', kind: '三会暗夹' },
+  { pair: ['申', '戌'], arched: '酉', element: '金', kind: '三会暗夹' },
+  { pair: ['亥', '丑'], arched: '子', element: '水', kind: '三会暗夹' },
+];
+
+export function branchesSixHarm(a: string, b: string): string | null {
+  for (const item of BRANCH_SIX_HARM_PAIRS) {
+    if ((item.pair[0] === a && item.pair[1] === b) || (item.pair[1] === a && item.pair[0] === b)) {
+      return item.label;
+    }
+  }
+  return null;
+}
+
+export function detectHiddenArches(
+  orderedBranches: Array<{ label: string; branch: string }>
+): Array<{ pair: string; archedBranch: string; archedElement: WuXingElement; kind: '三合暗拱' | '三会暗夹' }> {
+  const allSet = new Set(orderedBranches.map((x) => x.branch));
+  const results: Array<{ pair: string; archedBranch: string; archedElement: WuXingElement; kind: '三合暗拱' | '三会暗夹' }> = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < orderedBranches.length - 1; i++) {
+    const a = orderedBranches[i];
+    const b = orderedBranches[i + 1];
+    for (const spec of BRANCH_ARCH_SPECS) {
+      const match =
+        (spec.pair[0] === a.branch && spec.pair[1] === b.branch) ||
+        (spec.pair[1] === a.branch && spec.pair[0] === b.branch);
+      if (match && !allSet.has(spec.arched)) {
+        const key = `${a.label}${a.branch}-${b.label}${b.branch}-${spec.arched}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            pair: `${a.label}${a.branch}与${b.label}${b.branch}`,
+            archedBranch: spec.arched,
+            archedElement: spec.element,
+            kind: spec.kind,
+          });
+        }
+      }
+    }
+  }
+  return results;
+}
+
 export function branchesClash(a: string, b: string): boolean {
   return BRANCH_CLASH_MAP[a] === b;
 }

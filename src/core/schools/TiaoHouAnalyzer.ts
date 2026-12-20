@@ -228,9 +228,38 @@ export class TiaoHouAnalyzer {
     const primaryStatusText = primaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无特定主药';
     const secondaryStatusText = secondaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无';
 
+    // 梁湘润《穷通宝鉴栏江网评注》总纲：独一用神／双用神／调候不用乙、唯辛日寅月用己特例
+    const key = `${dayStem}${monthBranch}`;
+    const DUYI_MAP: Record<string, string> = {
+      乙巳: '梁湘润《评注》列为「独一用神」：乙日巳月独用癸水调候润局。',
+      乙子: '梁湘润《评注》列为「独一用神」：乙日子月寒木向阳，独用丙火解冻。',
+      乙丑: '梁湘润《评注》列为「独一用神」：乙日丑月湿寒冰封，独用丙火暖局。',
+      辛巳: '梁湘润《评注》列为「独一用神」：辛日巳月火旺熔金，取壬癸水淘洗并重辛金本气。',
+      辛申: '梁湘润《评注》列为「独一用神」：辛日申月金旺秋凉，先重壬水淘洗或丁火锻制。',
+    };
+    let qiongtongStructure: NonNullable<TiaoHouResult['qiongtongStructure']>;
+    if (DUYI_MAP[key]) {
+      qiongtongStructure = { mode: '独一用神', liangNote: DUYI_MAP[key] };
+    } else if (key === '辛寅') {
+      qiongtongStructure = {
+        mode: '双用神·分势/四时配用',
+        liangNote: '梁湘润《评注》特别标明：穷通调候总纲基本不用乙木，用己土为调候用神者全书仅「辛日寅月」为唯一特例（己土生金润局配壬水）。',
+      };
+    } else if (rule.primaryStems.length >= 2 || (rule.primaryStems.length === 1 && rule.secondaryStems.length >= 1)) {
+      qiongtongStructure = {
+        mode: '双用神·分势/四时配用',
+        liangNote: `依梁湘润《评注》「双用神」原理，本组合须以主药【${rule.primaryStems.join('、')}】配辅药【${rule.secondaryStems.join('、') || '无'}】相须为用（分势双用／月令日主双五行并用），单见一字次之、两字皆透方成佳构。`,
+      };
+    } else {
+      qiongtongStructure = {
+        mode: '主次兼用',
+        liangNote: `以主调候【${rule.primaryStems.join('、')}】为第一优先，辅以次药配合岁运平衡寒暖燥湿。`,
+      };
+    }
+
     return {
       school: '调候派（穷通派）',
-      classics: ['《穷通宝鉴》（栏江网）'],
+      classics: ['《穷通宝鉴》（栏江网）', '梁湘润《穷通宝鉴栏江网评注》'],
       dayMaster: dayStem,
       monthBranch,
       season: rule.season,
@@ -243,7 +272,7 @@ export class TiaoHouAnalyzer {
         urgency: rule.urgency,
       },
       qiongtongRule: {
-        key: `${dayStem}${monthBranch}`,
+        key,
         primaryStems: rule.primaryStems,
         secondaryStems: rule.secondaryStems,
         tertiaryStems: rule.tertiaryStems,
@@ -251,6 +280,7 @@ export class TiaoHouAnalyzer {
         principle: rule.principle,
         classicNote: rule.classicNote,
       },
+      qiongtongStructure,
       medicineAudit,
       grade,
       favorableStems,
@@ -259,7 +289,7 @@ export class TiaoHouAnalyzer {
       unfavorableElements,
       timingAssessment,
       classicalCitations: buildTiaoHouCitations(rule, grade, climateSummary),
-      detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,
+      detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}（${qiongtongStructure.mode}）。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,
     };
   }
 }

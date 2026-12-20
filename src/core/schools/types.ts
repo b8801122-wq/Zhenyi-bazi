@@ -92,6 +92,10 @@ export interface TiaoHouResult {
     principle: string;
     classicNote: string;
   };
+  qiongtongStructure?: {
+    mode: '独一用神' | '双用神·分势/四时配用' | '主次兼用';
+    liangNote: string;
+  };
   medicineAudit: TiaoHouStemAudit[];
   grade: '上格·调候得力' | '中上·主药可用' | '中平·藏而待透' | '偏弱·调候受制' | '欠缺·急需岁运调候';
   favorableStems: string[];
@@ -148,6 +152,18 @@ export interface WangShuaiResult {
   strengthLevel: '极旺（专旺候选）' | '身强' | '偏强' | '中和' | '偏弱' | '身弱' | '极弱（从格候选）';
   strengthSummary: string;
   strategy: '扶抑·抑旺' | '扶抑·扶弱' | '顺势·从旺' | '顺势·从弱' | '通关调和' | '平衡随运';
+  hiddenArches?: Array<{
+    pair: string;
+    archedBranch: string;
+    archedElement: WuXingElement;
+    kind: '三合暗拱' | '三会暗夹';
+    roleForDayMaster: string;
+    note: string;
+  }>;
+  clarityAndTruth?: {
+    clarity: '一清到底' | '澄浊求清' | '半浊半清' | '满盘浊气';
+    note: string;
+  };
   flowAndMediation: {
     status: '顺生流通' | '两行交战需通关' | '五行偏枯' | '基本平衡';
     dominantElements: WuXingElement[];
@@ -189,11 +205,22 @@ export interface GeJuResult {
   monthHiddenStems: Array<{ stem: string; label: string; tenGod: string; transparent: boolean }>;
   primaryPattern: {
     name: string;
+    subPattern?: string;
     tenGodCategory: string;
     source: string;
     direction: '顺用（吉神）' | '逆用（凶神）' | '特殊顺势';
     ruleBasis: string;
   };
+  patternTransformation?: {
+    triggered: boolean;
+    groupLabel: string;
+    fromTenGod: string;
+    toTenGod: string;
+    toElement: WuXingElement;
+    quality: '变之而善' | '变之不善' | '变而不失本格';
+    note: string;
+  };
+  positionAndOrderAudit?: string[];
   companionPatterns: string[];
   specialPatterns: SpecialPatternCandidate[];
   patternStatus: '成格清纯' | '成格有救应' | '成中有瑕' | '破格待救' | '杂格/未定';
@@ -217,6 +244,8 @@ export interface GeJuResult {
     summary: string;
     dayunEffect: string;
     liunianEffect: string;
+    subPatternLuckRule?: string;
+    luckPatternChange?: string[];
   };
   classicalCitations: ClassicalCitation[];
   detailedSummary: string;
@@ -238,7 +267,7 @@ export interface XinPaiWuXingResult {
   school: '现代新派／五行派';
   classics: string[];
   xinpai: {
-    subSchool: '李涵辰新派（空亡论・反断论・百神论）';
+    subSchool: '李涵辰新派（空亡论・反断论・百神论・内外环境论）';
     dayKongWang: string[];
     yearKongWang: string[];
     voidHits: string[];
@@ -256,6 +285,26 @@ export interface XinPaiWuXingResult {
       isFloating: boolean;
       reverseNote: string;
     }>;
+    neiwaiEnvironment?: Array<{
+      pillar: string;
+      outerStem: string;
+      innerBranch: string;
+      leftOuter: string;
+      leftInner: string;
+      rightOuter: string;
+      rightInner: string;
+      interpretation: string;
+    }>;
+    liuyueRuleGuidance?: {
+      available: boolean;
+      targetYear: number | null;
+      liunianPillar: string | null;
+      stemStrongElements: WuXingElement[];
+      stemWeakElements: WuXingElement[];
+      peakMonthsHint: string;
+      weakMonthsHint: string;
+      ruleSummary: string;
+    };
     baishenSubstitutions: Array<{
       missingRole: string;
       meaning: string;

@@ -16,7 +16,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-1.0.0';
+const ENGINE_VERSION = 'zhenyi-multischool-2.3.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -83,13 +83,13 @@ export class MultiSchoolJudgmentEngine {
       {
         schoolKey: 'tiaohou',
         schoolName: '调候派（穷通派）',
-        classics: '《穷通宝鉴》（栏江网）',
+        classics: '《穷通宝鉴》（栏江网）・梁湘润《评注》',
         bestFor: '人生顺遂度、贵人运、环境舒适度与寒暖燥湿优先调理',
         headline: `${tiaohou.climateDiagnosis.temperature}・${tiaohou.climateDiagnosis.humidity}｜${tiaohou.grade}`,
         favorableElements: tiaohou.favorableElements,
         unfavorableElements: tiaohou.unfavorableElements,
         keyTakeaways: [
-          `主调候用神天干：【${tiaohou.qiongtongRule.primaryStems.join('、') || '无'}】，辅佐：【${tiaohou.qiongtongRule.secondaryStems.join('、') || '无'}】`,
+          `主调候用神天干：【${tiaohou.qiongtongRule.primaryStems.join('、') || '无'}】，辅佐：【${tiaohou.qiongtongRule.secondaryStems.join('、') || '无'}】${tiaohou.qiongtongStructure ? `（${tiaohou.qiongtongStructure.mode}）` : ''}`,
           `取用口诀：${tiaohou.qiongtongRule.principle}`,
           `急迫度：${tiaohou.climateDiagnosis.urgency}`,
         ],
@@ -98,14 +98,15 @@ export class MultiSchoolJudgmentEngine {
       {
         schoolKey: 'geju',
         schoolName: '传统格局派（书房派／子平派）',
-        classics: '《子平真诠》《神峰通考》',
+        classics: '《子平真诠》《子平正宗》《神峰通考》',
         bestFor: '富贵层次、社会地位、职业定位与事业框架成败',
-        headline: `${geju.primaryPattern.name}｜${geju.patternStatus}（${geju.purityLevel}）`,
+        headline: `${geju.primaryPattern.name}${geju.primaryPattern.subPattern ? `（${geju.primaryPattern.subPattern}）` : ''}｜${geju.patternStatus}（${geju.purityLevel}）`,
         favorableElements: geju.xiangShen.elements,
         unfavorableElements: geju.jiShen.elements,
         keyTakeaways: [
           `立格依据：${geju.primaryPattern.source}（${geju.primaryPattern.direction}）`,
           `相神喜【${geju.xiangShen.tenGods.join('、')}】，忌【${geju.jiShen.tenGods.join('、')}】`,
+          ...(geju.patternTransformation?.triggered ? [`用神变化：${geju.patternTransformation.note}`] : []),
           ...(geju.specialPatterns.length ? [`特殊／外格检核：${geju.specialPatterns.map((s) => `${s.name}(${s.status})`).join('、')}`] : []),
         ],
         classicalCitations: geju.classicalCitations,
@@ -113,7 +114,7 @@ export class MultiSchoolJudgmentEngine {
       {
         schoolKey: 'wangshuai',
         schoolName: '旺衰平衡派（强弱派）',
-        classics: '《滴天髓阐微》韦千里《千里命稿》',
+        classics: '《滴天髓阐微》陈素庵《滴天髓辑要》韦千里《千里命稿》李铭城《子平命学计量奥秘》',
         bestFor: '日主强弱底盘、五行中庸平衡、通关流通与长远大运起伏',
         headline: `${wangshuai.strengthLevel}（自党 ${(wangshuai.quantitative.selfRatio * 100).toFixed(1)}%）｜${wangshuai.strategy}`,
         favorableElements: wangshuaiFav,
@@ -121,20 +122,22 @@ export class MultiSchoolJudgmentEngine {
         keyTakeaways: [
           `三得：${wangshuai.threeGains.deLing.obtained ? '得令' : '失令'}(${wangshuai.seasonalState}) / ${wangshuai.threeGains.deDi.obtained ? '得地' : '失地'}(根分${wangshuai.threeGains.deDi.effectiveRootScore}) / ${wangshuai.threeGains.deShi.obtained ? '得势' : '失势'}`,
           `用神【${wangshuai.fiveGodsRoles.yongShen.join('、')}】、喜神【${wangshuai.fiveGodsRoles.xiShen.join('、') || '无'}】、忌神【${wangshuai.fiveGodsRoles.jiShen.join('、') || '无'}】`,
-          `五行流通：${wangshuai.flowAndMediation.status}`,
+          `五行流通：${wangshuai.flowAndMediation.status}${wangshuai.clarityAndTruth ? `（清浊：${wangshuai.clarityAndTruth.clarity}）` : ''}`,
+          ...(wangshuai.hiddenArches?.length ? [`暗拱暗会：${wangshuai.hiddenArches.map((a) => `${a.pair}${a.kind}${a.archedBranch}(${a.archedElement})`).join('、')}`] : []),
         ],
         classicalCitations: wangshuai.classicalCitations,
       },
       {
         schoolKey: 'xinpai_wuxing',
         schoolName: '现代新派／五行派',
-        classics: '李涵辰新派八字 ＋ 台湾现代五行派',
-        bestFor: '空亡反断预警、日主受克风险排查、干支分论生克流转与实战开药方',
+        classics: '李涵辰新派八字（含内外环境论・断流月法）＋ 台湾现代五行派',
+        bestFor: '空亡反断预警、内外环境六维定位、日主受克风险排查、干支分论生克流转与实战开药方',
         headline: `${xinpaiWuxing.xinpai.xinpaiStrength}${xinpaiWuxing.xinpai.strengthReversedFromTraditional ? '（月空反算反转）' : ''}｜${xinpaiWuxing.wuxingPai.prescription.combinedMedicine.length ? `药神【${xinpaiWuxing.wuxingPai.prescription.combinedMedicine.join('、')}】` : '原局流转无伤'}`,
         favorableElements: xinpaiWuxing.favorableElements,
         unfavorableElements: xinpaiWuxing.unfavorableElements,
         keyTakeaways: [
           xinpaiWuxing.xinpai.strengthBasis,
+          ...(xinpaiWuxing.xinpai.liuyueRuleGuidance?.available ? [xinpaiWuxing.xinpai.liuyueRuleGuidance.ruleSummary] : []),
           xinpaiWuxing.wuxingPai.prescription.summary,
           ...(xinpaiWuxing.wuxingPai.prescription.riskAlerts.slice(0, 2)),
         ],

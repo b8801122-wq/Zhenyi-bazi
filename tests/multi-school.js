@@ -114,19 +114,31 @@ test('GeJu: Strict audit for ZaQi ZhengYin with ShangGuan & branch clash/punishm
   assert.ok(gj.classicalCitations.some((c) => c.chapter.includes('論用神成敗救應')));
 });
 
-test('GeJu: Genuinely pure non-ZaQi chart without clash/punishment still earns 成格清纯', () => {
-  // 戊午 辛酉 甲戌 乙亥：酉月本气辛正官透月干，年干戊偏财生官，四支午酉戌亥无六冲无三刑无伤官七杀混局
+test('GeJu: Genuinely pure non-ZaQi chart without clash/punishment/harm earns 成格清纯, while 酉戌相害 is caught', () => {
+  // 戊午 辛酉 甲寅 乙亥：酉月本气辛正官透月干，年干戊偏财生官，四支午酉寅亥无六冲无三刑无六害无伤官七杀混局
   const res = computePaipan({
     input_mode: 'pillars',
     gender: 'male',
-    direct_pillars: { year: '戊午', month: '辛酉', day: '甲戌', hour: '乙亥' },
+    direct_pillars: { year: '戊午', month: '辛酉', day: '甲寅', hour: '乙亥' },
   });
   assert.equal(res.ok, true);
   const gj = res.data.multi_school_analysis.geju;
   assert.equal(gj.primaryPattern.name, '正官格');
+  assert.equal(gj.primaryPattern.subPattern, '财旺生官');
   assert.equal(gj.patternStatus, '成格清纯');
   assert.ok(gj.purityLevel === '上清' || gj.purityLevel === '清纯');
   assert.equal(gj.poGeFactors.length, 0);
+
+  // 对照：日支换为戌（戊午 辛酉 甲戌 乙亥）即触发《子平正宗》月官逢「酉戌相害」
+  const harmRes = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊午', month: '辛酉', day: '甲戌', hour: '乙亥' },
+  });
+  assert.equal(harmRes.ok, true);
+  const harmGj = harmRes.data.multi_school_analysis.geju;
+  assert.ok(harmGj.poGeFactors.some((x) => x.includes('酉戌相害')));
+  assert.notEqual(harmGj.patternStatus, '成格清纯');
 });
 
 test('WangShuai: Three Gains, quantitative scores, and five-god roles are populated consistently', () => {
@@ -234,6 +246,83 @@ test('Synthesis: Five-school verdict list, voting matrix, application matrix, an
   // 1980-07-16 庚日主，2027 丁未流年 / 戊子大运 -> 大运支子(癸=伤官)、流年支未(己=正印)
   assert.equal(dyBranchNode.tenGod, '伤官');
   assert.equal(lnBranchNode.tenGod, '正印');
+});
+
+test('v2.3.0 Ziping Classics: SanHe pattern transformation (癸生寅月会寅午戌化伤为财) & Xue XiangGong 财印两清', () => {
+  // 《子平真诠·论用神变化》：癸生寅月会午戌化伤为财
+  const t1 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊午', month: '甲寅', day: '癸卯', hour: '壬戌' },
+  });
+  assert.equal(t1.ok, true);
+  const gj1 = t1.data.multi_school_analysis.geju;
+  assert.equal(gj1.patternTransformation?.triggered, true);
+  assert.equal(gj1.patternTransformation?.groupLabel, '寅午戌三合火局');
+  assert.equal(gj1.patternTransformation?.toElement, '火');
+  assert.ok(gj1.classicalCitations.some((c) => c.chapter.includes('論用神變化')));
+
+  // 《子平真诠·论正官》薛相公命：甲申 壬申 乙巳 戊寅（壬印与戊财隔日主乙木，两不相碍）
+  const t2 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '甲申', month: '壬申', day: '乙巳', hour: '戊寅' },
+  });
+  assert.equal(t2.ok, true);
+  const gj2 = t2.data.multi_school_analysis.geju;
+  assert.ok(gj2.positionAndOrderAudit.some((x) => x.includes('财印分居')));
+  assert.ok(gj2.classicalCitations.some((c) => c.chapter.includes('論生剋先後分吉凶')));
+  assert.ok(gj2.timingAssessment.subPatternLuckRule.includes('《子平真诠'));
+});
+
+test('v2.3.0 Classics: ShiShen QiLu (食神骑禄), Hidden Arch (暗拱), Liang QiongTong (独一用神), and Xinpai Neiwai/LiuYue', () => {
+  // 甲日见丙寅时（食神骑禄），且月支戌与日支寅相邻暗拱午火（三合暗拱）
+  const r1 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊申', month: '壬戌', day: '甲寅', hour: '丙寅' },
+  });
+  assert.equal(r1.ok, true);
+  const gj1 = r1.data.multi_school_analysis.geju;
+  const ws1 = r1.data.multi_school_analysis.wangshuai;
+  assert.ok(gj1.specialPatterns.some((s) => s.name === '食神骑禄'));
+  assert.ok(ws1.hiddenArches.some((a) => a.archedBranch === '午' && a.archedElement === '火'));
+  assert.ok(ws1.clarityAndTruth && ws1.clarityAndTruth.clarity.length > 0);
+  assert.ok(ws1.classicalCitations.some((c) => c.chapter.includes('清濁論')));
+  assert.ok(ws1.classicalCitations.some((c) => c.chapter.includes('暗拱暗會說')));
+
+  // 梁湘润《穷通宝鉴栏江网评注》独一用神：乙日巳月
+  const r2 = computePaipan({
+    input_mode: 'pillars',
+    gender: 'female',
+    direct_pillars: { year: '癸酉', month: '丁巳', day: '乙卯', hour: '丙子' },
+  });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.data.multi_school_analysis.tiaohou.qiongtongStructure?.mode, '独一用神');
+
+  // 新派内外环境论 + 断流月流日流时技巧 + 纯正体引文检查
+  const r3 = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(r3.ok, true);
+  const xp = r3.data.multi_school_analysis.xinpai_wuxing.xinpai;
+  const gj3 = r3.data.multi_school_analysis.geju;
+  assert.equal(xp.neiwaiEnvironment.length, 2);
+  assert.equal(xp.liuyueRuleGuidance.available, true);
+  assert.ok(xp.liuyueRuleGuidance.peakMonthsHint.includes('巳、午、未月'));
+  assert.equal(gj3.primaryPattern.subPattern, '官杀生印带伤食泄秀');
+  assert.ok(gj3.timingAssessment.subPatternLuckRule.includes('论印绶取运'));
+  // Ensure ALL citations across ALL 5 schools remain 100% pure Traditional Chinese
+  const allCit = r3.data.multi_school_analysis.synthesis.schoolVerdicts
+    .flatMap((v) => v.classicalCitations)
+    .map((c) => `${c.source}${c.chapter}${c.quote}${c.explanation}${c.relevance}`)
+    .join('');
+  assert.equal(/[运机过虚强决伤杀财阳阴冲断论调穷鉴诠阐诀盘门药护关转顺专从极损败纯贵禄杂气碍]/.test(allCit), false);
 });
 
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);
