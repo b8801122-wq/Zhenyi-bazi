@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.5.0';
+const ENGINE_VERSION = 'zhenyi-multischool-2.5.1';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -185,14 +185,21 @@ export class MultiSchoolJudgmentEngine {
         unfav: wangshuaiUnfav,
       },
       {
-        name: '新派/五行派',
-        weight: 1.0,
-        fav: xinpaiWuxing.favorableElements,
-        unfav: xinpaiWuxing.unfavorableElements,
+        name: '李涵辰新派',
+        weight: 0.6,
+        fav: xinpaiWuxing.xinpai.favorableElements,
+        unfav: xinpaiWuxing.xinpai.unfavorableElements,
+      },
+      {
+        name: '台湾五行派',
+        weight: 0.6,
+        fav: xinpaiWuxing.wuxingPai.prescription.combinedMedicine,
+        unfav: xinpaiWuxing.wuxingPai.prescription.avoidElements,
       },
     ];
 
     for (const spec of votingSpecs) {
+      const favSet = new Set(spec.fav);
       for (const el of spec.fav) {
         if (!votes[el].favorableBy.includes(spec.name)) {
           votes[el].favorableBy.push(spec.name);
@@ -200,6 +207,7 @@ export class MultiSchoolJudgmentEngine {
         }
       }
       for (const el of spec.unfav) {
+        if (favSet.has(el)) continue;
         if (!votes[el].unfavorableBy.includes(spec.name)) {
           votes[el].unfavorableBy.push(spec.name);
           votes[el].netScore = +(votes[el].netScore - spec.weight).toFixed(2);
@@ -216,6 +224,7 @@ export class MultiSchoolJudgmentEngine {
       .sort((a, b) => votes[a].netScore - votes[b].netScore);
 
     const disputedElements: MultiSchoolSynthesis['elementConsensus']['disputedElements'] = [];
+    const wxMedicine = xinpaiWuxing.wuxingPai.prescription.combinedMedicine;
     for (const el of WUXING_LIST) {
       const v = votes[el];
       if (v.favorableBy.length > 0 && v.unfavorableBy.length > 0) {
@@ -224,8 +233,10 @@ export class MultiSchoolJudgmentEngine {
           reconciliation += `调候派取${el}救寒暖燥湿（急迫度：${tiaohou.climateDiagnosis.urgency}），旺衰派则虑其失衡；实务上遇冬夏极端气候须「先调候、后扶抑」，以适量${el}为贵，忌过旺失控。`;
         } else if (v.favorableBy.includes('格局派') && v.unfavorableBy.includes('旺衰派')) {
           reconciliation += `格局派取${el}为相神护格（利事业名位），旺衰派嫌其偏颇（易劳累承压）；属于「贵而辛苦／名利需代价」之象，宜搭配通关或印比养护体力。`;
-        } else if (v.favorableBy.includes('新派/五行派')) {
-          reconciliation += `五行派取${el}作当下流通通关药神，可优先用于化解眼前克伤与流年压力，中长期仍须兼顾格局与旺衰底盘。`;
+        } else if (v.favorableBy.includes('台湾五行派') && wxMedicine.includes(el)) {
+          reconciliation += `台湾五行派取${el}作当下流通通关药神，可优先用于化解眼前克伤与流年压力，中长期仍须兼顾格局与旺衰底盘。`;
+        } else if (v.unfavorableBy.includes('台湾五行派')) {
+          reconciliation += `喜方（${v.favorableBy.join('、')}）着眼长远调候或扶抑，但台湾五行派与忌方（${v.unfavorableBy.join('、')}）警示${el}在原局易引动克伤；实务上短期宜防过度加重${el}${wxMedicine.length ? `，并搭配通关药神「${wxMedicine.join('、')}」化克为生` : ''}。`;
         } else {
           reconciliation += `喜方（${v.favorableBy.join('、')}）与忌方（${v.unfavorableBy.join('、')}）各有侧重，论具体领域时按对应门派取用。`;
         }
@@ -322,7 +333,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.5.0',
+      version: '2.5.1',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,

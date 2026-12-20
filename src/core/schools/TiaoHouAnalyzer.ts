@@ -232,7 +232,7 @@ export class TiaoHouAnalyzer {
           summary: '当前为无岁运定位模式，仅输出原局气候调候结论。',
         };
 
-    const climateSummary = `${dayStem}日主生于${monthBranch}月（${rule.season}），原局气场偏「${temperature}・${humidity}」，${rule.climateProfile}。`;
+    const climateSummary = `${dayStem}日主生于${monthBranch}月・${rule.season}，原局气场偏「${temperature}・${humidity}」，${rule.climateProfile}。`;
     const primaryStatusText = primaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无特定主药';
     const secondaryStatusText = secondaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无';
 

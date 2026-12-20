@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.5.0', `${label}: engine_version must be 2.5.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.5.1', `${label}: engine_version must be 2.5.1`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.5.0');
+  assert.equal(gc.version, '2.5.1');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -101,12 +101,18 @@ function assertChartAntiHallucination(chart, label) {
         assert.equal(c.sourceType, rec.sourceType, `${label}/${c.citationId}: sourceType mismatch`);
       }
 
-      // Pure Traditional Chinese check across citation fields
+      // Pure Traditional Chinese check across citation fields (plus 于/并 in dynamic explanation/relevance)
       const citConcat = `${c.source}${c.chapter}${c.quote}${c.explanation}${c.relevance}${c.applicableConditions}${c.exceptions.join('')}`;
       assert.equal(
         SIMPLIFIED_LEAK_RE.test(citConcat),
         false,
         `${label}/${c.citationId}: simplified character leaked in citation: ${citConcat.match(SIMPLIFIED_LEAK_RE)?.[0]}`
+      );
+      const dynConcat = `${c.explanation}${c.relevance}`;
+      assert.equal(
+        /[于并]/.test(dynConcat),
+        false,
+        `${label}/${c.citationId}: simplified 于/并 leaked in explanation/relevance: ${dynConcat}`
       );
 
       schoolCitIds.add(c.citationId);
@@ -159,6 +165,30 @@ function assertChartAntiHallucination(chart, label) {
   assert.deepEqual(gc.sourceTierSummary, tierCounter, `${label}: sourceTierSummary mismatch`);
   assert.equal(gc.verifiedClaimIds.length, allClaimIds.size, `${label}: verifiedClaimIds count mismatch`);
 
+  // Non-contradictory voting invariant: same school name must NEVER appear in both favorableBy & unfavorableBy
+  const wxMed = ms.xinpai_wuxing.wuxingPai.prescription.combinedMedicine;
+  for (const [el, vote] of Object.entries(ms.synthesis.elementConsensus.votes)) {
+    for (const sName of vote.favorableBy) {
+      assert.equal(
+        vote.unfavorableBy.includes(sName),
+        false,
+        `${label}: school "${sName}" contradicted itself on element ${el}`
+      );
+    }
+  }
+  for (const d of ms.synthesis.elementConsensus.disputedElements) {
+    if (d.reconciliation.includes(`台湾五行派取${d.element}作当下流通通关药神`)) {
+      assert.ok(
+        wxMed.includes(d.element),
+        `${label}: reconciliation falsely claimed WuXingPai takes ${d.element} as medicine (actual=${wxMed.join(',')})`
+      );
+    }
+    assert.ok(
+      eb.schoolConflicts.some((sc) => sc.topic.includes(d.element)),
+      `${label}: disputed element ${d.element} must appear in epistemicBoundaries.schoolConflicts`
+    );
+  }
+
   // Epistemic boundary consistency checks
   const ratio = ms.wangshuai.quantitative.selfRatio;
   if (ratio >= 0.42 && ratio <= 0.58) {
@@ -171,12 +201,6 @@ function assertChartAntiHallucination(chart, label) {
     assert.ok(
       eb.uncertaintyFlags.some((f) => f.code === 'XINPAI_STRENGTH_REVERSAL'),
       `${label}: strength reversal must trigger XINPAI_STRENGTH_REVERSAL`
-    );
-  }
-  for (const d of ms.synthesis.elementConsensus.disputedElements) {
-    assert.ok(
-      eb.schoolConflicts.some((sc) => sc.topic.includes(d.element)),
-      `${label}: disputed element ${d.element} must appear in epistemicBoundaries.schoolConflicts`
     );
   }
 }
