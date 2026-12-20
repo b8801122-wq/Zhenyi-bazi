@@ -261,15 +261,41 @@ export class LocalPaipan {
   private static partsToDate(parts:number[]):Date{return new Date(Date.UTC(parts[0],parts[1]-1,parts[2],parts[3]||0,parts[4]||0,parts[5]||0));}
   private static dateParts(d:Date):number[]{return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()];}
   private static addCalendar(parts:number[],y:number,m:number,d:number,h:number):number[]{const dt=LocalPaipan.partsToDate(parts);dt.setUTCFullYear(dt.getUTCFullYear()+y);dt.setUTCMonth(dt.getUTCMonth()+m);dt.setUTCDate(dt.getUTCDate()+d);dt.setUTCHours(dt.getUTCHours()+h);return LocalPaipan.dateParts(dt);}
+  private static jieQiRowsCache=new Map<number,number[][]>();
+  private static solarTermPartsCache=new Map<string,number[]|null>();
+  private static readonly MAX_JIEQI_CACHE_YEARS=512;
+  private getCached24JieQi(seedYear:number):number[][]{
+    let rows=LocalPaipan.jieQiRowsCache.get(seedYear);
+    if(!rows){
+      rows=this.Get24JieQi(seedYear);
+      if(LocalPaipan.jieQiRowsCache.size>=LocalPaipan.MAX_JIEQI_CACHE_YEARS){
+        const oldestKey=LocalPaipan.jieQiRowsCache.keys().next().value;
+        if(oldestKey!==undefined)LocalPaipan.jieQiRowsCache.delete(oldestKey);
+      }
+      LocalPaipan.jieQiRowsCache.set(seedYear,rows);
+    }
+    return rows;
+  }
   public getSolarTermParts(calendarYear:number,term:string):number[]|null{
+    const cacheKey=`${calendarYear}:${term}`;
+    if(LocalPaipan.solarTermPartsCache.has(cacheKey)){
+      const cached=LocalPaipan.solarTermPartsCache.get(cacheKey);
+      return cached?[...cached]:null;
+    }
+    let found:number[]|null=null;
     for(const seedYear of [calendarYear-1,calendarYear]){
-      const rows=this.Get24JieQi(seedYear);
+      const rows=this.getCached24JieQi(seedYear);
       for(let i=0;i<rows.length;i++){
         const parts=rows[i],name=LocalPaipan.JIEQI_SEQUENCE[i];
-        if(name===term&&parts?.[0]===calendarYear)return parts;
+        if(name===term&&parts?.[0]===calendarYear){found=parts;break;}
       }
+      if(found)break;
     }
-    return null;
+    if(LocalPaipan.solarTermPartsCache.size>=LocalPaipan.MAX_JIEQI_CACHE_YEARS*12){
+      LocalPaipan.solarTermPartsCache.clear();
+    }
+    LocalPaipan.solarTermPartsCache.set(cacheKey,found?[...found]:null);
+    return found?[...found]:null;
   }
 
   public buildBlindJiaoyunEvent(calendarYear:number,nayinElement:number):any{

@@ -5,9 +5,10 @@
   "scripts": {
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.json",
-    "test": "node tests/regression.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js",
+    "test": "node tests/regression.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js && node tests/worker-mcp.js",
     "check": "npm run build && npm test",
     "test:source": "npm run check",
+    "test:worker": "node tests/worker-mcp.js",
     "test:judgment": "node tests/judgment-regression.js",
     "test:judgment:stress": "node tests/judgment-stress.js",
     "test:judgment:source": "node tests/judgment-source-benchmark.js"

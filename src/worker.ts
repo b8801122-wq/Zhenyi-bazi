@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * ZhenYi Bazi Paipan (真一盲派八字排盤) - Cloudflare Workers Native MCP Server
  *
@@ -8,6 +7,7 @@
  * - LocalChartAdapter (./core/LocalChartAdapter)
  *
  * 零外部依賴、無須設定 API Key 或 OAuth，同時提供標準 Streamable HTTP MCP (/mcp) 與 REST API。
+ * 保留完整詳盡排盤與盲派判盤輸出（不精簡欄位），並針對 Gemini Connector 與 Cloudflare Workers 最佳化。
  */
 
 import { computePaipan } from "./api";
@@ -16,18 +16,84 @@ import { LocalChartAdapter } from "./core/LocalChartAdapter";
 
 export interface Env {}
 
+interface JsonRpcRequest {
+  jsonrpc: "2.0";
+  id?: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+interface JsonRpcResponseBody {
+  jsonrpc: "2.0";
+  id: string | number | null;
+  result?: unknown;
+  error?: { code: number; message: string; data?: unknown };
+}
+
+class PayloadTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`請求體超過上限 (${maxBytes} bytes)`);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
+class InvalidJsonError extends Error {
+  constructor() {
+    super("Parse error: Invalid JSON");
+    this.name = "InvalidJsonError";
+  }
+}
+
+class UnknownToolError extends Error {
+  constructor(toolName: string) {
+    super(`Unknown tool: ${toolName}`);
+    this.name = "UnknownToolError";
+  }
+}
+
+const SERVICE_NAME = "zhenyi-bazi-mcp";
+const SERVICE_VERSION = "2.0.3";
+const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
+const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
+const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_BATCH_SIZE = 20;
+
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "*",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
+};
+
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+const DIRECT_PILLARS_SCHEMA = {
+  type: "object",
+  description: "四柱直排時的四柱干支物件（僅 input_mode='pillars' 時使用）",
+  properties: {
+    year: { type: "string", description: "年柱干支，例如 庚申" },
+    month: { type: "string", description: "月柱干支，例如 癸未" },
+    day: { type: "string", description: "日柱干支，例如 丙午" },
+    hour: { type: "string", description: "時柱干支，例如 癸巳" },
+  },
+  required: ["year", "month", "day", "hour"],
 };
 
 const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一盲派八字排盤】依郝金陽一脈盲派口徑排算四柱、真太陽時校正、盲派虛歲起運、年命納音交運、大運干支五年分運、200+神煞、墓庫狀態與第一主功 State Replay 判盤結果。",
+      "【真一盲派八字排盤】依郝金陽一脈盲派口徑排算完整四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整流年、200+神煞、墓庫狀態與第一主功 State Replay 判盤結果。支援日期排盤（birthday + birth_time + gender）或四柱直排（input_mode='pillars' + direct_pillars + gender），並可選填 now 指定歲運重演時點。",
+    annotations: {
+      title: "真一盲派八字完整排盤",
+      ...READ_ONLY_ANNOTATIONS,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -35,13 +101,19 @@ const TOOLS = [
           type: "string",
           description: "命主姓名或命例名稱（選填）",
         },
+        input_mode: {
+          type: "string",
+          enum: ["datetime", "pillars"],
+          default: "datetime",
+          description: "排盤模式：datetime（出生日期時間排盤，預設）或 pillars（四柱干支直排）",
+        },
         birthday: {
           type: "string",
-          description: "出生日期，格式 YYYY-MM-DD（必填），例如 1980-07-16",
+          description: "出生日期，格式 YYYY-MM-DD（亦容錯 YYYY-M-D，日期排盤必填），例如 1980-07-16",
         },
         birth_time: {
           type: "string",
-          description: "出生時間，格式 HH:mm（必填），例如 09:55",
+          description: "出生時間，格式 HH:mm（亦容錯 H:mm 或 HH:mm:ss，日期排盤必填），例如 09:55",
         },
         gender: {
           type: "string",
@@ -65,31 +137,63 @@ const TOOLS = [
         },
         longitude: {
           type: "number",
-          default: 120.45,
-          description: "出生地東經度數（開啟真太陽時必填，預設 120.45 嘉義市；台北約 121.56）",
+          minimum: -180,
+          maximum: 180,
+          description:
+            "出生地經度（東經為正、西經為負，例如台北 121.56、嘉義 120.45、北京 116.40、東京 139.69、紐約 -74.01）。未指定非台灣時區時預設 120.45；若指定非 Asia/Taipei 時區且開啟真太陽時，必須提供當地經度。",
         },
         birth_region: {
           type: "string",
-          description: "出生地展示名稱，例如 台灣嘉義市",
+          description: "出生地展示名稱，例如 台灣嘉義市、日本東京",
         },
         timezone_id: {
           type: "string",
-          default: "Asia/Taipei",
-          description: "IANA 時區 ID，預設 Asia/Taipei（可填 Asia/Shanghai 等）",
+          description:
+            "IANA 時區 ID，未指定時預設 Asia/Taipei（例如 Asia/Shanghai、Asia/Tokyo、America/New_York）",
+        },
+        timezone_offset: {
+          type: "number",
+          minimum: -14,
+          maximum: 14,
+          description: "UTC 時區偏移小時數（未提供 timezone_id 時使用，例如 8、9、-5）",
+        },
+        now: {
+          type: "string",
+          description:
+            "選填 ISO 8601 時間點（例如 2027-03-05T14:05:00Z），用於指定盲派判盤與歲運重演時點；省略則按當前時間",
+        },
+        direct_pillars: DIRECT_PILLARS_SCHEMA,
+        direct_birth_year: {
+          type: "integer",
+          description: "四柱直排時選填西元出生年份（1600-2200），填寫後可推算交運與歲運年份",
+        },
+        direct_qiyun_year: {
+          type: "integer",
+          description: "四柱直排時選填手動盲派起運虛歲（1-10）",
+        },
+        direct_qiyun_month: {
+          type: "integer",
+          description: "四柱直排時選填手動起運補充月份（0-11）",
         },
       },
-      required: ["birthday", "birth_time", "gender"],
+      required: ["gender"],
     },
   },
   {
     name: "zhenyi_bazi_liuyue",
     description:
-      "【真一盲派流月定位】按指定流年年份（1600-2200）與日主天干，依十二節令精確切換時刻與五虎遁生成全年 12 個流月干支。",
+      "【真一盲派流月定位】按指定流年年份（1600-2200）與日主天干，依十二節令精確切換時刻與五虎遁生成全年 12 個流月干支、藏干、十神與納音。",
+    annotations: {
+      title: "真一盲派流月定位",
+      ...READ_ONLY_ANNOTATIONS,
+    },
     inputSchema: {
       type: "object",
       properties: {
         year: {
           type: "integer",
+          minimum: 1600,
+          maximum: 2200,
           description: "西元流年年份，例如 2026 或 2027",
         },
         day_stem: {
@@ -104,32 +208,190 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_judgment",
     description:
-      "【真一盲派第一主功判盤與歲運重演】對已存在的完整命盤 JSON 執行確定性規則判盤（含根氣分層、階段門 stage_gate、反客為主、動態墓庫狀態機與 State Replay）。",
+      "【真一盲派第一主功判盤與歲運重演】執行完整確定性盲派規則判盤（含原局事實、關係語義、根氣分層、階段門 stage_gate、反客為主、動態墓庫狀態機與指定時點 State Replay）。建議直接傳入出生參數（birthday、birth_time、gender、longitude、timezone_id、now）或四柱（input_mode='pillars'、direct_pillars、gender、now），無需手動貼回龐大的 chart JSON；亦向下相容傳入 chart 物件。",
+    annotations: {
+      title: "真一盲派第一主功判盤與歲運重演",
+      ...READ_ONLY_ANNOTATIONS,
+    },
     inputSchema: {
       type: "object",
       properties: {
-        chart: {
-          type: "object",
-          description: "已由 zhenyi_bazi_paipan 取得的完整命盤物件（含 bazi、dayun/da_yun、liunian）",
+        name: {
+          type: "string",
+          description: "命主姓名或命例名稱（選填）",
+        },
+        input_mode: {
+          type: "string",
+          enum: ["datetime", "pillars"],
+          description: "直接排盤判盤模式：datetime（預設）或 pillars（四柱直排）",
+        },
+        birthday: {
+          type: "string",
+          description: "出生日期 YYYY-MM-DD（直接依出生時間判盤時必填）",
+        },
+        birth_time: {
+          type: "string",
+          description: "出生時間 HH:mm（直接依出生時間判盤時必填）",
+        },
+        gender: {
+          type: "string",
+          enum: ["male", "female"],
+          description: "性別：male（男）或 female（女）",
+        },
+        is_lunar: {
+          type: "boolean",
+          default: false,
+          description: "是否按農曆輸入（預設 false）",
+        },
+        is_leap: {
+          type: "boolean",
+          default: false,
+          description: "農曆輸入時是否為閏月（預設 false）",
+        },
+        use_true_solar_time: {
+          type: "boolean",
+          default: true,
+          description: "是否開啟真太陽時校正（預設 true）",
+        },
+        longitude: {
+          type: "number",
+          minimum: -180,
+          maximum: 180,
+          description:
+            "出生地經度（東經為正、西經為負）。未指定非台灣時區時預設 120.45；指定非 Asia/Taipei 時區且開啟真太陽時時必填。",
+        },
+        birth_region: {
+          type: "string",
+          description: "出生地展示名稱（選填）",
+        },
+        timezone_id: {
+          type: "string",
+          description: "IANA 時區 ID，未指定時預設 Asia/Taipei",
+        },
+        timezone_offset: {
+          type: "number",
+          minimum: -14,
+          maximum: 14,
+          description: "UTC 時區偏移小時數（未提供 timezone_id 時使用）",
+        },
+        direct_pillars: DIRECT_PILLARS_SCHEMA,
+        direct_birth_year: {
+          type: "integer",
+          description: "四柱直排時選填西元出生年份（1600-2200）",
+        },
+        direct_qiyun_year: {
+          type: "integer",
+          description: "四柱直排時選填手動起運虛歲（1-10）",
+        },
+        direct_qiyun_month: {
+          type: "integer",
+          description: "四柱直排時選填手動起運補充月份（0-11）",
         },
         now: {
           type: "string",
           description:
             "選填 ISO 8601 時間點（例如 2027-03-05T14:05:00Z），用於指定歲運重演時點；省略則按當前時間",
         },
+        chart: {
+          type: "object",
+          description:
+            "（選填向下相容）已存在的完整命盤物件（含 bazi、da_yun）；若已提供出生日期或四柱參數則無需提供此欄",
+        },
       },
-      required: ["chart"],
     },
   },
 ];
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeDateString(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  const trimmed = raw.trim();
+  const match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(trimmed);
+  if (!match) return trimmed;
+  return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+}
+
+function normalizeTimeString(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  const trimmed = raw.trim();
+  const match = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/.exec(trimmed);
+  if (!match) return trimmed;
+  return `${match[1].padStart(2, "0")}:${match[2].padStart(2, "0")}`;
+}
+
+function parseBoolDefaultTrue(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  const s = String(value).trim().toLowerCase();
+  if (["false", "0", "no", "n"].includes(s)) return false;
+  return true;
+}
+
+function isProvided(value: unknown): boolean {
+  return value !== undefined && value !== null && String(value).trim() !== "";
+}
+
+function buildNormalizedPaipanPayload(input: Record<string, unknown>): Record<string, unknown> {
+  const payload: Record<string, unknown> = { ...input };
+
+  if (payload.birthday !== undefined) {
+    payload.birthday = normalizeDateString(payload.birthday);
+  }
+  if (payload.birth_time !== undefined) {
+    payload.birth_time = normalizeTimeString(payload.birth_time);
+  }
+
+  const rawMode = String(payload.input_mode ?? payload.mode ?? "").trim().toLowerCase();
+  const hasDirectPillars = isPlainObject(payload.direct_pillars) || isPlainObject(payload.pillars);
+  const isPillarsMode =
+    rawMode === "pillars" ||
+    rawMode === "four-pillars" ||
+    rawMode === "sizhu" ||
+    (!isProvided(payload.birthday) && hasDirectPillars);
+
+  if (isPillarsMode) {
+    payload.input_mode = "pillars";
+    return payload;
+  }
+
+  const useTrueSolarTime = parseBoolDefaultTrue(payload.use_true_solar_time);
+  const hasLongitude = isProvided(payload.longitude);
+  const rawTimezoneId = String(payload.timezone_id ?? payload.birth_timezone_id ?? "").trim();
+  const hasTimezoneId = rawTimezoneId.length > 0;
+  const rawTimezoneOffset = payload.timezone_offset ?? payload.birth_timezone_offset;
+  const hasTimezoneOffset = isProvided(rawTimezoneOffset);
+
+  if (!hasTimezoneId && !hasTimezoneOffset) {
+    payload.timezone_id = "Asia/Taipei";
+    if (useTrueSolarTime && !hasLongitude) {
+      payload.longitude = 120.45;
+    }
+  } else if (hasTimezoneId && rawTimezoneId.toLowerCase() === "asia/taipei") {
+    if (useTrueSolarTime && !hasLongitude) {
+      payload.longitude = 120.45;
+    }
+  } else if (useTrueSolarTime && !hasLongitude) {
+    const tzLabel = hasTimezoneId
+      ? rawTimezoneId
+      : `UTC${Number(rawTimezoneOffset) >= 0 ? "+" : ""}${rawTimezoneOffset}`;
+    throw new Error(
+      `已指定時區 ${tzLabel}，開啟真太陽時校正時請一併提供出生地經度 longitude（東經為正、西經為負，例如台北 121.56、北京 116.40、東京 139.69、紐約 -74.01），或將 use_true_solar_time 設為 false`
+    );
+  }
+
+  if (payload.use_true_solar_time === undefined) {
+    payload.use_true_solar_time = true;
+  }
+
+  return payload;
+}
+
 function executePaipan(input: Record<string, unknown>) {
-  const payload = {
-    use_true_solar_time: true,
-    longitude: 120.45,
-    timezone_id: "Asia/Taipei",
-    ...input,
-  };
+  const payload = buildNormalizedPaipanPayload(input);
   const out = computePaipan(payload);
   if (!out || !out.ok) {
     throw new Error(out?.message || "排盤計算失敗，請檢查出生日期、時間與經度參數");
@@ -160,16 +422,42 @@ function executeLiuyue(input: Record<string, unknown>) {
 }
 
 function executeJudgment(input: Record<string, unknown>) {
-  const chart = input?.chart ?? input?.data ?? input;
-  if (!chart || typeof chart !== "object" || Array.isArray(chart) || !chart.bazi) {
-    throw new Error("缺少有效命盤數據（需包含 bazi 物件）");
+  const candidateChart = (input?.chart ?? input?.data ?? input) as Record<string, unknown>;
+  const hasExplicitChart = isPlainObject(candidateChart) && Boolean(candidateChart.bazi);
+
+  if (!hasExplicitChart) {
+    const hasBirthInput =
+      isProvided(input?.birthday) ||
+      isPlainObject(input?.direct_pillars) ||
+      isPlainObject(input?.pillars);
+    if (!hasBirthInput) {
+      throw new Error(
+        "缺少有效命盤數據：請提供出生日期時間（birthday、birth_time、gender）、四柱（direct_pillars、gender）或完整 chart 物件"
+      );
+    }
+    const paipanOut = executePaipan(input);
+    const chart = paipanOut.data;
+    return {
+      ok: true,
+      data: chart.blind_judgment,
+      chart_meta: {
+        input_mode: chart.input_mode,
+        bazi: chart.bazi,
+        day_master: chart.day_master,
+        true_solar_time: chart.true_solar_time,
+        civil_time: chart.civil_time,
+        solar_time_description: chart.solar_time_description,
+        qiyun: chart.qiyun,
+        jiaoyun_desc: chart.jiaoyun?.desc ?? "",
+      },
+    };
   }
 
   const engine = new BlindJudgmentEngine();
   const nowRaw = input?.now ?? input?.at ?? null;
   const options: Record<string, unknown> = {};
 
-  if (nowRaw) {
+  if (isProvided(nowRaw)) {
     const dt = new Date(String(nowRaw));
     if (Number.isNaN(dt.getTime())) {
       throw new Error("歲運定位時間格式無效，請使用 ISO 8601 格式");
@@ -179,8 +467,60 @@ function executeJudgment(input: Record<string, unknown>) {
 
   return {
     ok: true,
-    data: engine.analyze(chart, options),
+    data: engine.analyze(candidateChart, options),
   };
+}
+
+async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BYTES): Promise<unknown> {
+  const contentLengthHeader = request.headers.get("Content-Length");
+  if (contentLengthHeader !== null) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new PayloadTooLargeError(maxBytes);
+    }
+  }
+
+  if (!request.body) {
+    throw new InvalidJsonError();
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      try {
+        await reader.cancel();
+      } catch {
+        // Ignore cancel errors on already-aborted streams
+      }
+      throw new PayloadTooLargeError(maxBytes);
+    }
+    chunks.push(value);
+  }
+
+  if (totalBytes === 0) {
+    throw new InvalidJsonError();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const rawText = new TextDecoder().decode(merged);
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new InvalidJsonError();
+  }
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -194,203 +534,388 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function jsonRpcOk(id: unknown, result: unknown, sessionId?: string): Response {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json; charset=utf-8",
-    ...CORS_HEADERS,
+function makeRpcOk(id: string | number | null, result: unknown): JsonRpcResponseBody {
+  return {
+    jsonrpc: "2.0",
+    id,
+    result,
   };
-  if (sessionId) {
-    headers["Mcp-Session-Id"] = sessionId;
-  }
-  return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: id ?? null,
-      result,
-    }),
-    { status: 200, headers }
-  );
 }
 
-function jsonRpcErr(id: unknown, code: number, message: string, status = 200): Response {
-  return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: id ?? null,
-      error: { code, message },
-    }),
-    {
-      status,
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        ...CORS_HEADERS,
-      },
+function makeRpcErr(id: string | number | null, code: number, message: string): JsonRpcResponseBody {
+  return {
+    jsonrpc: "2.0",
+    id,
+    error: { code, message },
+  };
+}
+
+function negotiateProtocolVersion(requested: unknown): string {
+  if (typeof requested === "string") {
+    const found = (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).find((v) => v === requested);
+    if (found) return found;
+  }
+  return DEFAULT_PROTOCOL_VERSION;
+}
+
+function logStructured(level: "info" | "error", payload: Record<string, unknown>): void {
+  const line = JSON.stringify({
+    service: SERVICE_NAME,
+    version: SERVICE_VERSION,
+    ...payload,
+  });
+  if (level === "error") {
+    console.error(line);
+  } else {
+    console.log(line);
+  }
+}
+
+function handleSingleRpc(rawItem: unknown): { response: JsonRpcResponseBody | null; rpcMethod: string; toolName?: string } {
+  if (!isPlainObject(rawItem)) {
+    return {
+      response: makeRpcErr(null, -32600, "Invalid Request: expected JSON-RPC 2.0 object"),
+      rpcMethod: "invalid",
+    };
+  }
+
+  const jsonrpc = rawItem.jsonrpc;
+  const method = rawItem.method;
+  const hasId = Object.prototype.hasOwnProperty.call(rawItem, "id") && rawItem.id !== undefined;
+  const rawId = rawItem.id;
+  const validId =
+    !hasId || rawId === null || typeof rawId === "string" || typeof rawId === "number";
+
+  if (jsonrpc !== "2.0" || typeof method !== "string" || method.length === 0 || !validId) {
+    return {
+      response: makeRpcErr(
+        validId && hasId ? (rawId as string | number | null) : null,
+        -32600,
+        "Invalid Request: malformed JSON-RPC 2.0 message"
+      ),
+      rpcMethod: typeof method === "string" ? method : "invalid",
+    };
+  }
+
+  const req = rawItem as unknown as JsonRpcRequest;
+  const params = isPlainObject(req.params) ? req.params : {};
+
+  // JSON-RPC Notification (no id, or null id on notifications/*) -> no response body
+  if (!hasId || (rawId === null && method.startsWith("notifications/"))) {
+    return { response: null, rpcMethod: method };
+  }
+
+  const id = rawId as string | number | null;
+
+  if (method === "initialize") {
+    const protocolVersion = negotiateProtocolVersion(params.protocolVersion);
+    return {
+      rpcMethod: method,
+      response: makeRpcOk(id, {
+        protocolVersion,
+        capabilities: {
+          tools: {
+            listChanged: false,
+          },
+        },
+        serverInfo: {
+          name: SERVICE_NAME,
+          version: SERVICE_VERSION,
+        },
+      }),
+    };
+  }
+
+  if (method === "ping") {
+    return { rpcMethod: method, response: makeRpcOk(id, {}) };
+  }
+
+  if (method === "tools/list") {
+    return { rpcMethod: method, response: makeRpcOk(id, { tools: TOOLS }) };
+  }
+
+  if (method === "tools/call") {
+    const toolName = typeof params.name === "string" ? params.name : "";
+    const toolArgs = isPlainObject(params.arguments) ? params.arguments : {};
+
+    if (!toolName) {
+      return {
+        rpcMethod: method,
+        toolName,
+        response: makeRpcErr(id, -32602, "Invalid params: missing tool name"),
+      };
     }
-  );
+
+    try {
+      let resultObj: unknown;
+      if (toolName === "zhenyi_bazi_paipan") {
+        resultObj = executePaipan(toolArgs);
+      } else if (toolName === "zhenyi_bazi_liuyue") {
+        resultObj = executeLiuyue(toolArgs);
+      } else if (toolName === "zhenyi_bazi_judgment") {
+        resultObj = executeJudgment(toolArgs);
+      } else {
+        throw new UnknownToolError(toolName);
+      }
+
+      // 緊湊 JSON 序列化：完整保留 100% 詳盡排盤與判盤欄位，同時消除近半空白膨脹
+      return {
+        rpcMethod: method,
+        toolName,
+        response: makeRpcOk(id, {
+          content: [{ type: "text", text: JSON.stringify(resultObj) }],
+          isError: false,
+        }),
+      };
+    } catch (err) {
+      if (err instanceof UnknownToolError) {
+        return {
+          rpcMethod: method,
+          toolName,
+          response: makeRpcErr(id, -32602, err.message),
+        };
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      logStructured("error", {
+        event: "mcp_tool_error",
+        tool: toolName,
+        error: message,
+      });
+      return {
+        rpcMethod: method,
+        toolName,
+        response: makeRpcOk(id, {
+          content: [{ type: "text", text: `執行真一八字工具失敗: ${message}` }],
+          isError: true,
+        }),
+      };
+    }
+  }
+
+  return {
+    rpcMethod: method,
+    response: makeRpcErr(id, -32601, `Method not found: ${method}`),
+  };
 }
 
 export default {
   async fetch(request: Request, _env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+    const startedAt = Date.now();
+    let pathname = "/";
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
+    try {
+      const url = new URL(request.url);
+      pathname = url.pathname.replace(/\/+$/, "") || "/";
 
-    // 1. 健康檢查端點
-    if (pathname === "/healthz" || pathname === "/") {
-      return jsonResponse({
-        status: "ok",
-        service: "zhenyi-bazi-mcp",
-        version: "2.0.2-standalone",
-        transport: "streamable-http-jsonrpc",
-        tools: ["zhenyi_bazi_paipan", "zhenyi_bazi_liuyue", "zhenyi_bazi_judgment"],
-      });
-    }
-
-    // 2. 保留原生 REST API 相容端點 (/api/paipan, /api/liuyue, /api/judgment, /api.php)
-    if (
-      pathname === "/api/paipan" ||
-      pathname === "/api.php" ||
-      pathname === "/api/liuyue" ||
-      pathname === "/api/judgment"
-    ) {
-      if (request.method !== "POST") {
-        return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405);
-      }
-      let input: Record<string, unknown>;
-      try {
-        input = (await request.json()) as Record<string, unknown>;
-      } catch {
-        return jsonResponse({ ok: false, message: "请求数据格式无效" }, 400);
-      }
-
-      try {
-        if (pathname === "/api/liuyue") {
-          return jsonResponse(executeLiuyue(input), 200);
-        }
-        if (pathname === "/api/judgment") {
-          return jsonResponse(executeJudgment(input), 200);
-        }
-        const out = computePaipan(input);
-        return jsonResponse(out, out?.ok ? 200 : 422);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return jsonResponse({ ok: false, message }, 422);
-      }
-    }
-
-    // 3. Streamable HTTP MCP 主端點 (/mcp)
-    if (pathname === "/mcp" || pathname === "/sse") {
-      if (request.method === "GET") {
-        return new Response("Method Not Allowed", {
-          status: 405,
-          headers: {
-            Allow: "POST, DELETE, OPTIONS",
-            ...CORS_HEADERS,
-          },
-        });
-      }
-
-      if (request.method === "DELETE") {
+      if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: CORS_HEADERS });
       }
 
-      if (request.method !== "POST") {
-        return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+      // 1. 健康檢查端點
+      if (pathname === "/healthz" || pathname === "/") {
+        return jsonResponse({
+          status: "ok",
+          service: SERVICE_NAME,
+          version: `${SERVICE_VERSION}-standalone`,
+          transport: "streamable-http-jsonrpc",
+          protocolVersions: SUPPORTED_PROTOCOL_VERSIONS,
+          mcpEndpoint: `${url.origin}/mcp`,
+          tools: TOOLS.map((t) => t.name),
+        });
       }
 
-      let payload: Record<string, unknown>;
-      try {
-        payload = (await request.json()) as Record<string, unknown>;
-      } catch {
-        return jsonRpcErr(null, -32700, "Parse error: Invalid JSON", 400);
-      }
+      // 2. 原生 REST API 相容端點 (/api/paipan, /api/liuyue, /api/judgment, /api.php)
+      if (
+        pathname === "/api/paipan" ||
+        pathname === "/api.php" ||
+        pathname === "/api/liuyue" ||
+        pathname === "/api/judgment"
+      ) {
+        if (request.method !== "POST") {
+          return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405);
+        }
 
-      const id = payload.id;
-      const method = String(payload.method || "");
-      const params = (payload.params as Record<string, unknown>) || {};
+        let rawBody: unknown;
+        try {
+          rawBody = await readJsonBody(request);
+        } catch (err) {
+          if (err instanceof PayloadTooLargeError) {
+            return jsonResponse({ ok: false, message: err.message }, 413);
+          }
+          return jsonResponse({ ok: false, message: "请求数据格式无效" }, 400);
+        }
 
-      if (id === undefined || (id === null && method.startsWith("notifications/"))) {
-        return new Response(null, { status: 202, headers: CORS_HEADERS });
-      }
-
-      const incomingSessionId = request.headers.get("Mcp-Session-Id");
-      const sessionId = incomingSessionId || crypto.randomUUID();
-
-      if (method === "initialize") {
-        const clientVersion =
-          typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-03-26";
-        return jsonRpcOk(
-          id,
-          {
-            protocolVersion: clientVersion,
-            capabilities: {
-              tools: {
-                listChanged: false,
-              },
-            },
-            serverInfo: {
-              name: "zhenyi-bazi-mcp",
-              version: "2.0.2",
-            },
-          },
-          sessionId
-        );
-      }
-
-      if (method === "ping") {
-        return jsonRpcOk(id, {}, sessionId);
-      }
-
-      if (method === "tools/list") {
-        return jsonRpcOk(id, { tools: TOOLS }, sessionId);
-      }
-
-      if (method === "tools/call") {
-        const toolName = String(params.name || "");
-        const toolArgs = (params.arguments as Record<string, unknown>) || {};
+        if (!isPlainObject(rawBody)) {
+          return jsonResponse({ ok: false, message: "请求数据格式无效" }, 400);
+        }
 
         try {
-          let resultObj: unknown;
-          if (toolName === "zhenyi_bazi_paipan") {
-            resultObj = executePaipan(toolArgs);
-          } else if (toolName === "zhenyi_bazi_liuyue") {
-            resultObj = executeLiuyue(toolArgs);
-          } else if (toolName === "zhenyi_bazi_judgment") {
-            resultObj = executeJudgment(toolArgs);
+          let resp: Response;
+          if (pathname === "/api/liuyue") {
+            resp = jsonResponse(executeLiuyue(rawBody), 200);
+          } else if (pathname === "/api/judgment") {
+            resp = jsonResponse(executeJudgment(rawBody), 200);
           } else {
-            throw new Error(`Unknown tool: ${toolName}`);
+            const out = computePaipan(rawBody);
+            resp = jsonResponse(out, out?.ok ? 200 : 422);
           }
-
-          return jsonRpcOk(
-            id,
-            {
-              content: [{ type: "text", text: JSON.stringify(resultObj, null, 2) }],
-              isError: false,
-            },
-            sessionId
-          );
+          logStructured("info", {
+            event: "rest_request",
+            method: request.method,
+            path: pathname,
+            status: resp.status,
+            durationMs: Date.now() - startedAt,
+          });
+          return resp;
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          return jsonRpcOk(
-            id,
-            {
-              content: [{ type: "text", text: `執行真一八字工具失敗: ${message}` }],
-              isError: true,
-            },
-            sessionId
-          );
+          logStructured("error", {
+            event: "rest_error",
+            method: request.method,
+            path: pathname,
+            error: message,
+            durationMs: Date.now() - startedAt,
+          });
+          return jsonResponse({ ok: false, message }, 422);
         }
       }
 
-      return jsonRpcErr(id, -32601, `Method not found: ${method}`);
-    }
+      // 3. Streamable HTTP MCP 主端點 (/mcp)
+      if (pathname === "/mcp") {
+        if (request.method === "GET") {
+          return new Response("Method Not Allowed: use POST /mcp for Streamable HTTP MCP", {
+            status: 405,
+            headers: {
+              Allow: "POST, DELETE, OPTIONS",
+              "Cache-Control": "no-store",
+              ...CORS_HEADERS,
+            },
+          });
+        }
 
-    return new Response("Not Found. Use /mcp for Streamable HTTP MCP endpoint.", {
-      status: 404,
-      headers: CORS_HEADERS,
-    });
+        if (request.method === "DELETE") {
+          return new Response(null, {
+            status: 204,
+            headers: {
+              "Cache-Control": "no-store",
+              ...CORS_HEADERS,
+            },
+          });
+        }
+
+        if (request.method !== "POST") {
+          return new Response("Method Not Allowed", {
+            status: 405,
+            headers: {
+              Allow: "POST, DELETE, OPTIONS",
+              "Cache-Control": "no-store",
+              ...CORS_HEADERS,
+            },
+          });
+        }
+
+        let parsed: unknown;
+        try {
+          parsed = await readJsonBody(request);
+        } catch (err) {
+          if (err instanceof PayloadTooLargeError) {
+            return jsonResponse(makeRpcErr(null, -32600, err.message), 413);
+          }
+          return jsonResponse(makeRpcErr(null, -32700, "Parse error: Invalid JSON"), 400);
+        }
+
+        // JSON-RPC Batch 支援（相容 MCP 2025-03-26）
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0) {
+            return jsonResponse(makeRpcErr(null, -32600, "Invalid Request: empty batch"), 400);
+          }
+          if (parsed.length > MAX_BATCH_SIZE) {
+            return jsonResponse(
+              makeRpcErr(null, -32600, `Invalid Request: batch size exceeds ${MAX_BATCH_SIZE}`),
+              400
+            );
+          }
+          const responses: JsonRpcResponseBody[] = [];
+          const methods: string[] = [];
+          for (const item of parsed) {
+            const { response, rpcMethod } = handleSingleRpc(item);
+            methods.push(rpcMethod);
+            if (response !== null) responses.push(response);
+          }
+          const status = responses.length === 0 ? 202 : 200;
+          logStructured("info", {
+            event: "mcp_batch",
+            path: pathname,
+            batchSize: parsed.length,
+            methods,
+            status,
+            durationMs: Date.now() - startedAt,
+          });
+          if (responses.length === 0) {
+            return new Response(null, {
+              status: 202,
+              headers: { "Cache-Control": "no-store", ...CORS_HEADERS },
+            });
+          }
+          return jsonResponse(responses, 200);
+        }
+
+        const { response, rpcMethod, toolName } = handleSingleRpc(parsed);
+        const status =
+          response === null
+            ? 202
+            : response.error?.code === -32600
+              ? 400
+              : 200;
+
+        logStructured("info", {
+          event: "mcp_request",
+          path: pathname,
+          rpcMethod,
+          ...(toolName ? { tool: toolName } : {}),
+          status,
+          durationMs: Date.now() - startedAt,
+        });
+
+        if (response === null) {
+          return new Response(null, {
+            status: 202,
+            headers: { "Cache-Control": "no-store", ...CORS_HEADERS },
+          });
+        }
+        return jsonResponse(response, status);
+      }
+
+      if (pathname === "/sse") {
+        return jsonResponse(
+          {
+            error: "Legacy SSE endpoint is not enabled. Use Streamable HTTP via POST /mcp.",
+            mcpEndpoint: `${url.origin}/mcp`,
+          },
+          404
+        );
+      }
+
+      return jsonResponse(
+        {
+          error: "Not Found. Use POST /mcp for Streamable HTTP MCP endpoint.",
+          mcpEndpoint: `${url.origin}/mcp`,
+        },
+        404
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      logStructured("error", {
+        event: "unhandled_exception",
+        method: request.method,
+        path: pathname,
+        error: message,
+        durationMs: Date.now() - startedAt,
+      });
+      if (pathname === "/mcp") {
+        return jsonResponse(makeRpcErr(null, -32603, "Internal server error"), 500);
+      }
+      return jsonResponse({ ok: false, message: "Internal server error" }, 500);
+    }
   },
 };

@@ -185,5 +185,39 @@ export class LocalChartAdapter {
   private parseQiyun(desc:string):any{const val=(re:RegExp)=>Number(re.exec(desc)?.[1]??0);return {year:val(/(\d+)年/),month:val(/(\d+)月/),day:val(/(\d+)天/),hour:val(/(\d+)时/)}};
   private buildJieQiInfo(info:any):any{const names=['小寒','立春','惊蛰','清明','立夏','芒种','小暑','立秋','白露','寒露','立冬','大雪','小寒','立春','惊蛰','清明'],jq=info.jq_table??[],ix=info.jq_ix,jd=info.birth_jd;if(ix===null||ix===undefined||jd===null||jd===undefined||!jq.length||jq[ix]===undefined||jq[ix+1]===undefined)return {prev_jie:null,next_jie:null,jieqi_desc:''};const prev=jq[ix],next=jq[ix+1],pn=names[ix]??'',nn=names[ix+1]??'',pd=this.jdToDateString(prev),nd=this.jdToDateString(next),pdays=jd-prev,ndays=next-jd,pdi=Math.floor(pdays),phi=Math.floor((pdays-pdi)*24),ndi=Math.floor(ndays),nhi=Math.floor((ndays-ndi)*24);return {prev_jie:{name:pn,date:pd},next_jie:{name:nn,date:nd},jieqi_desc:`出生于${pn}后${pdi}天${phi}小时，${nn}前${ndi}天${nhi}小时`};}
   private jdToDateString(jd:number):string{const a=this.paipan.Julian2Solar(jd);if(!a||a.length<6)return '';return `${String(a[0]).padStart(4,'0')}-${String(a[1]).padStart(2,'0')}-${String(a[2]).padStart(2,'0')} ${String(a[3]).padStart(2,'0')}:${String(a[4]).padStart(2,'0')}:${String(a[5]).padStart(2,'0')}`;}
-  computeShenSha(chartData:any,gender=0):any{const b=chartData.bazi??{},input:any={};for(const [cn,en] of Object.entries({'年柱':'year_pillar','月柱':'month_pillar','日柱':'day_pillar','时柱':'hour_pillar'})){const p=(b as any)[en as string]??{};input[cn]={gan:p.heavenly_stem??'',zhi:p.earthly_branch??''};}const matcher=new ShenShaMatcher(),main=matcher.matchAll(input,[],{gender:String(gender)}),dayun:any[]=[],liunian:any[]=[];for(let i=0;i<(chartData.da_yun??[]).length;i++){const step=chartData.da_yun[i],c=Array.from(step.pillar??'');if(c.length<2)continue;const extra:any={'大运':{gan:c[0],zhi:c[1]}},matches=matcher.matchAll(input,extra,{gender:String(gender)}),names:string[]=[];for(const r of matches)for(const m of r.matches??[])if(m.target_pillar==='大运'&&r.name&&!names.includes(r.name))names.push(r.name);dayun.push([step.pillar,names]);const each:any={};for(const ln of step.liu_nian??[]){const lc=Array.from(ln.ganzhi??'');if(lc.length<2)continue;const ex={'大运':{gan:c[0],zhi:c[1]},'流年':{gan:lc[0],zhi:lc[1]}},lm=matcher.matchAll(input,ex,{gender:String(gender)}),nms:string[]=[];for(const r of lm)for(const m of r.matches??[])if(m.target_pillar==='流年'&&r.name&&!nms.includes(r.name))nms.push(r.name);each[Number(ln.year)]=[ln.ganzhi,nms];}liunian[i]=each;}return {main,dayun,liunian};}
+  computeShenSha(chartData:any,gender=0):any{
+    const b=chartData.bazi??{},input:any={};
+    for(const [cn,en] of Object.entries({'年柱':'year_pillar','月柱':'month_pillar','日柱':'day_pillar','时柱':'hour_pillar'})){
+      const p=(b as any)[en as string]??{};
+      input[cn]={gan:p.heavenly_stem??'',zhi:p.earthly_branch??''};
+    }
+    const matcher=new ShenShaMatcher(),genderStr=String(gender);
+    const main=matcher.matchAll(input,{},{gender:genderStr});
+    const basePillars=matcher.normalizePillars(input);
+    const baseList=Object.values(basePillars),baseNames=Object.keys(basePillars);
+    const dayGan=basePillars['日柱']?.gan??null;
+    const dayGanWuxing=dayGan?STEM_ELEMENT[dayGan]??null:null;
+    const dayun:any[]=[],liunian:any[]=[];
+    for(let i=0;i<(chartData.da_yun??[]).length;i++){
+      const step=chartData.da_yun[i],c=Array.from(step.pillar??'');
+      if(c.length<2)continue;
+      const dyPillar=matcher.normalizeSinglePillar('大运',{gan:c[0],zhi:c[1]});
+      const dyPillars={...basePillars,'大运':dyPillar};
+      const dyList=[...baseList,dyPillar],dyNames=[...baseNames,'大运'];
+      const names=matcher.matchTargetPillarNames(dyPillars,dyList,dyNames,dayGanWuxing,'大运',genderStr);
+      dayun.push([step.pillar,names]);
+      const each:any={};
+      for(const ln of step.liu_nian??[]){
+        const lc=Array.from(ln.ganzhi??'');
+        if(lc.length<2)continue;
+        const lnPillar=matcher.normalizeSinglePillar('流年',{gan:lc[0],zhi:lc[1]});
+        const lnPillars={...dyPillars,'流年':lnPillar};
+        const lnList=[...dyList,lnPillar],lnNames=[...dyNames,'流年'];
+        const nms=matcher.matchTargetPillarNames(lnPillars,lnList,lnNames,dayGanWuxing,'流年',genderStr);
+        each[Number(ln.year)]=[ln.ganzhi,nms];
+      }
+      liunian[i]=each;
+    }
+    return {main,dayun,liunian};
+  }
 }

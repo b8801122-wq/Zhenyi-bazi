@@ -48,10 +48,10 @@ function attachShenSha(adapter:LocalChartAdapter,chart:any,gender:'male'|'female
   }
 }
 
-function attachBlindJudgment(chart:any){
+function attachBlindJudgment(chart:any,nowIso?:string){
   try{
     const engine=new BlindJudgmentEngine();
-    chart.blind_judgment=engine.analyze(chart);
+    chart.blind_judgment=nowIso?engine.analyze(chart,{now:nowIso}):engine.analyze(chart);
   }catch(e:any){
     chart.blind_judgment={ok:false,engine_version:'error',message:e?.message??String(e),warnings:['判盘引擎暂未生成结果，基础排盘不受影响。']};
   }
@@ -62,6 +62,14 @@ export function computePaipan(input:any):ApiResponse {
   let gender:'male'|'female'='male';
   try{ gender=parseGender(input.gender); }
   catch(e:any){ return {ok:false,message:e?.message??String(e)}; }
+
+  let nowIso:string|undefined;
+  const nowRaw=input.now??input.at??null;
+  if(nowRaw!==null&&nowRaw!==undefined&&String(nowRaw).trim()!==''){
+    const dt=new Date(String(nowRaw));
+    if(Number.isNaN(dt.getTime()))return {ok:false,message:'岁运定位时间格式无效'};
+    nowIso=dt.toISOString();
+  }
 
   const inputMode=String(input.input_mode??input.mode??'').trim().toLowerCase();
   if(inputMode==='pillars'||inputMode==='four-pillars'||inputMode==='sizhu'){
@@ -80,7 +88,7 @@ export function computePaipan(input:any):ApiResponse {
       };
       const chart=adapter.computeFromPillars(profile);
       attachShenSha(adapter,chart,gender);
-      attachBlindJudgment(chart);
+      attachBlindJudgment(chart,nowIso);
       return {ok:true,data:chart};
     }catch(e:any){return {ok:false,message:e?.message??String(e)};}
   }
@@ -112,7 +120,7 @@ export function computePaipan(input:any):ApiResponse {
     const profile={id:0,name:String(input.name??'').trim(),birthday:date,birth_time:time,gender,is_lunar:isLunar?1:0,is_leap:isLeap?1:0,use_true_solar_time:useTrueSolarTime,birth_longitude:longitude,birth_region:String(input.birth_region??'').trim(),birth_timezone_id:timezoneId,birth_timezone_offset:timezoneOffset};
     const adapter=new LocalChartAdapter(),chart=adapter.compute(profile);
     attachShenSha(adapter,chart,gender);
-    attachBlindJudgment(chart);
+    attachBlindJudgment(chart,nowIso);
     return {ok:true,data:chart};
   }catch(e:any){return {ok:false,message:e?.message??String(e)};}
 }

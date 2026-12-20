@@ -1,5 +1,14 @@
 import eotRows from '../data/eot.json';
 
+const EOT_SECONDS_MAP:Map<string,number>=new Map(
+  (eotRows as any[]).map((row)=>{
+    const [h,m,s]=String(row[1]).split(':').map(Number);
+    return [String(row[0]),(h*3600+m*60+s)*Number(row[2])];
+  })
+);
+const TIMEZONE_FORMATTER_CACHE=new Map<string,Intl.DateTimeFormat>();
+const MAX_TZ_CACHE_SIZE=256;
+
 export interface SolarResult {
   date:string;
   time:string;
@@ -33,12 +42,25 @@ export class TrueSolarTimeCalculator {
   static isValidCivilDate(year:number,month:number,day:number):boolean {
     return Number.isInteger(year)&&Number.isInteger(month)&&Number.isInteger(day)&&year>=1&&year<=9999&&month>=1&&month<=12&&day>=1&&day<=this.daysInMonth(year,month);
   }
+  private static getZoneFormatter(timeZone:string):Intl.DateTimeFormat {
+    let fmt=TIMEZONE_FORMATTER_CACHE.get(timeZone);
+    if(!fmt){
+      fmt=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+      if(TIMEZONE_FORMATTER_CACHE.size>=MAX_TZ_CACHE_SIZE){
+        const oldestKey=TIMEZONE_FORMATTER_CACHE.keys().next().value;
+        if(oldestKey!==undefined)TIMEZONE_FORMATTER_CACHE.delete(oldestKey);
+      }
+      TIMEZONE_FORMATTER_CACHE.set(timeZone,fmt);
+    }
+    return fmt;
+  }
   static isValidTimeZone(timeZone:string):boolean {
     if(!timeZone)return false;
-    try{new Intl.DateTimeFormat('en-US',{timeZone}).format(new Date());return true;}catch{return false;}
+    if(TIMEZONE_FORMATTER_CACHE.has(timeZone))return true;
+    try{this.getZoneFormatter(timeZone);return true;}catch{return false;}
   }
   private static formatInZone(epochMs:number,timeZone:string):number[]{
-    const fmt=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}),parts:any={};
+    const fmt=this.getZoneFormatter(timeZone),parts:any={};
     for(const p of fmt.formatToParts(new Date(epochMs)))if(p.type!=='literal')parts[p.type]=Number(p.value);
     return [parts.year,parts.month,parts.day,parts.hour,parts.minute,parts.second];
   }
@@ -91,5 +113,5 @@ export class TrueSolarTimeCalculator {
       civil_time_candidates:candidates.map(ms=>new Date(ms).toISOString())
     };
   }
-  private static getEotCorrection(month:number,day:number):number {const key=`${month}月${day}日`;const row=(eotRows as any[]).find(r=>r[0]===key);if(!row)return 0;const [h,m,s]=String(row[1]).split(':').map(Number);return (h*3600+m*60+s)*Number(row[2]);}
+  private static getEotCorrection(month:number,day:number):number {return EOT_SECONDS_MAP.get(`${month}月${day}日`)??0;}
 }
