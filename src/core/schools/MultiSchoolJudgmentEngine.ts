@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.5.1';
+const ENGINE_VERSION = 'zhenyi-multischool-2.6.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -273,14 +273,56 @@ export class MultiSchoolJudgmentEngine {
       schoolSignals.push({ school: '现代五行派', signal: xinpaiWuxing.wuxingPai.timingFlow.summary });
     }
 
-    const timingConsensus = {
+    const tradTiming = timing.traditionalPrecisionTiming;
+    let dualTrackComparison: MultiSchoolSynthesis['timingConsensus']['dualTrackComparison'];
+    if (timing.available && tradTiming?.available && tradTiming.divergesFromBlindDayun) {
+      const traditionalSchoolSignals: Array<{ school: string; signal: string }> = [];
+      if (tradTiming.dayunPillar && tradTiming.dayunStem && tradTiming.dayunBranch) {
+        const tradContext: TimingContext = {
+          available: true,
+          targetYear: timing.targetYear,
+          dayunPillar: tradTiming.dayunPillar,
+          dayunStem: tradTiming.dayunStem,
+          dayunBranch: tradTiming.dayunBranch,
+          dayunPhase: `${tradTiming.dayunPillar}运（传统精算）`,
+          activeDayunComponent: null,
+          liunianPillar: timing.liunianPillar,
+          liunianStem: timing.liunianStem,
+          liunianBranch: timing.liunianBranch,
+        };
+        const tradTiaoHou = this.tiaohou.analyze(pillars, tradContext);
+        const tradWangShuai = this.wangshuai.analyze(chart, pillars, tradContext);
+        const tradGeJu = this.geju.analyze(pillars, tradWangShuai, tradContext);
+        const tradXinPai = this.xinpaiWuxing.analyze(pillars, tradWangShuai, tradContext);
+        traditionalSchoolSignals.push(
+          { school: '调候派（传统精算大运）', signal: tradTiaoHou.timingAssessment.summary },
+          { school: '传统格局派（传统精算大运）', signal: tradGeJu.timingAssessment.summary },
+          { school: '旺衰平衡派（传统精算大运）', signal: tradWangShuai.timingAssessment.summary },
+          { school: '现代五行派（传统精算大运）', signal: tradXinPai.wuxingPai.timingFlow.summary }
+        );
+      }
+      dualTrackComparison = {
+        active: true,
+        blindDayunPillar: timing.dayunPillar,
+        traditionalDayunPillar: tradTiming.dayunPillar,
+        blindTrackSummary: `真一盲派（三日一岁＋纳音节气交运）：${timing.targetYear ?? ''}年已处于「${timing.dayunPillar ?? '-'}」大运 × 「${timing.liunianPillar ?? '-'}」流年。`,
+        traditionalTrackSummary: tradTiming.dayunPillar
+          ? `传统子平精算起运（${tradTiming.qiyunSpanText}，首运 ${tradTiming.firstHandoverDate}）：${timing.targetYear ?? ''}年仍处于「${tradTiming.dayunPillar}」大运（${tradTiming.currentRange}）× 「${timing.liunianPillar ?? '-'}」流年，预计 ${tradTiming.nextHandoverDate ?? ''} 交入「${tradTiming.nextDayunPillar ?? timing.dayunPillar ?? ''}」。`
+          : `传统子平精算起运（${tradTiming.qiyunSpanText}）：${timing.targetYear ?? ''}年仍处童限（预计 ${tradTiming.firstHandoverDate} 起运）。`,
+        traditionalSchoolSignals,
+        calibrationAdvice: tradTiming.calibrationHint,
+      };
+    }
+
+    const timingConsensus: MultiSchoolSynthesis['timingConsensus'] = {
       available: timing.available,
       targetYear: timing.targetYear,
       dayunPillar: timing.dayunPillar,
       liunianPillar: timing.liunianPillar,
       schoolSignals,
+      ...(dualTrackComparison ? { dualTrackComparison } : {}),
       overallAdvice: timing.available
-        ? `当前定位 ${timing.targetYear ?? ''} 年（大运 ${timing.dayunPillar ?? '-'} / 流年 ${timing.liunianPillar ?? '-'}），已同步完成五大门派岁运联动推演；实务建议先避五行派受克警讯与新派空亡反断风险，再借高度共识喜神【${consensusFavorable.join('、') || wangshuai.fiveGodsRoles.yongShen.join('、')}】所对应之方位、行业与贵人顺势推进。`
+        ? `当前定位 ${timing.targetYear ?? ''} 年（盲派大运 ${timing.dayunPillar ?? '-'} / 流年 ${timing.liunianPillar ?? '-'}${dualTrackComparison ? `；传统子平精算大运仍在 ${dualTrackComparison.traditionalDayunPillar ?? '童限'}，正值双轨交运过渡窗` : ''}），已完成五大门派岁运联动推演；实务建议先避五行派受克警讯与新派空亡反断风险，再借高度共识喜神【${consensusFavorable.join('、') || wangshuai.fiveGodsRoles.yongShen.join('、')}】顺势推进${dualTrackComparison ? `。${dualTrackComparison.calibrationAdvice}` : '。'}`
         : '当前未指定具体岁运年份（如四柱直排缺年份），仅提供原局五派会诊总论。',
     };
 
@@ -333,7 +375,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.5.1',
+      version: '2.6.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,

@@ -3,6 +3,7 @@ import type {
   SchoolPillarInfo,
   SeasonalState,
   TimingContext,
+  TraditionalPrecisionTiming,
   WuXingElement,
 } from './types';
 
@@ -319,6 +320,115 @@ export function extractPillars(chart: any): Record<PillarKey, SchoolPillarInfo> 
   };
 }
 
+function formatUtcDate(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function computeTraditionalPrecisionTiming(
+  chart: any,
+  blindDayunPillar: string | null,
+  nowIso?: string
+): TraditionalPrecisionTiming | undefined {
+  const ref = chart?.qiyun?.precision_reference;
+  const daYun: any[] = Array.isArray(chart?.da_yun) ? chart.da_yun : [];
+  const rawDate = String(chart?.solar_date || chart?.true_solar_time || '').slice(0, 10);
+  const m = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!ref || !daYun.length || !m) return undefined;
+
+  const birthY = Number(m[1]);
+  const birthM = Number(m[2]);
+  const birthD = Number(m[3]);
+  const addY = Number(ref.year ?? 0);
+  const addM = Number(ref.month ?? 0);
+  const addD = Number(ref.day ?? 0);
+  if (!Number.isFinite(birthY) || !Number.isFinite(addY)) return undefined;
+
+  const firstMs = Date.UTC(birthY + addY, birthM - 1 + addM, birthD + addD);
+  const firstDateObj = new Date(firstMs);
+  const hY = firstDateObj.getUTCFullYear();
+  const hM = firstDateObj.getUTCMonth();
+  const hD = firstDateObj.getUTCDate();
+  const firstHandoverDate = formatUtcDate(firstMs);
+
+  const targetDate = nowIso ? new Date(nowIso) : new Date();
+  const targetMs = Number.isNaN(targetDate.getTime()) ? Date.now() : targetDate.getTime();
+  const qiyunSpanText = `出生後 ${addY} 年 ${addM} 個月${addD > 0 ? ` ${addD} 天` : ''}`;
+
+  let dayunPillar: string | null = null;
+  let currentRange = '';
+  let nextDayunPillar: string | null = null;
+  let nextHandoverDate: string | null = null;
+  let activeIdx = -1;
+
+  if (targetMs < firstMs) {
+    dayunPillar = null;
+    currentRange = `${rawDate} 至 ${firstHandoverDate}（傳統童限，尚未起大運）`;
+    nextDayunPillar = daYun[0]?.pillar ? String(daYun[0].pillar) : null;
+    nextHandoverDate = firstHandoverDate;
+  } else {
+    for (let k = 0; k < daYun.length; k++) {
+      const startMs = Date.UTC(hY + k * 10, hM, hD);
+      const endMs = Date.UTC(hY + (k + 1) * 10, hM, hD);
+      if (targetMs >= startMs && targetMs < endMs) {
+        activeIdx = k;
+        dayunPillar = daYun[k]?.pillar ? String(daYun[k].pillar) : null;
+        currentRange = `${formatUtcDate(startMs)} 至 ${formatUtcDate(endMs)}`;
+        nextDayunPillar = daYun[k + 1]?.pillar ? String(daYun[k + 1].pillar) : null;
+        nextHandoverDate = formatUtcDate(endMs);
+        break;
+      }
+    }
+    if (activeIdx === -1 && daYun.length > 0) {
+      const last = daYun.length - 1;
+      activeIdx = last;
+      const startMs = Date.UTC(hY + last * 10, hM, hD);
+      const endMs = Date.UTC(hY + (last + 1) * 10, hM, hD);
+      dayunPillar = daYun[last]?.pillar ? String(daYun[last].pillar) : null;
+      currentRange = `${formatUtcDate(startMs)} 至 ${formatUtcDate(endMs)}`;
+      nextDayunPillar = null;
+      nextHandoverDate = formatUtcDate(endMs);
+    }
+  }
+
+  const dyChars = dayunPillar ? Array.from(dayunPillar) : [];
+  const divergesFromBlindDayun = Boolean(blindDayunPillar && dayunPillar !== blindDayunPillar);
+
+  let calibrationHint: string;
+  if (divergesFromBlindDayun && dayunPillar) {
+    const blindSameDy = daYun.find((d) => String(d.pillar) === dayunPillar);
+    const blindStartYear = blindSameDy?.start_year ?? null;
+    const tradStartStr = currentRange.split(' 至 ')[0];
+    const blindNextDy = daYun.find((d) => String(d.pillar) === blindDayunPillar);
+    const blindNextStartYear = blindNextDy?.start_year ?? null;
+    calibrationHint =
+      blindStartYear && tradStartStr
+        ? `目前正值兩套交運制度重疊過渡窗：真一盲派於 ${blindNextStartYear ?? '今年'} 年交入「${blindDayunPillar}」，傳統子平精算則在「${dayunPillar}」尾聲（預計 ${nextHandoverDate ?? ''} 交入「${nextDayunPillar ?? blindDayunPillar}」）。建議回測上一步「${dayunPillar}」交接體感（盲派 ${blindStartYear} 年 vs 傳統 ${tradStartStr}），以親身換檔節點定軌。`
+        : `目前處於盲派「${blindDayunPillar}」與傳統精算「${dayunPillar}」交運過渡窗，建議對照十年前換運體感校準。`;
+  } else if (divergesFromBlindDayun && !dayunPillar) {
+    calibrationHint = `真一盲派已交入首運「${blindDayunPillar}」，傳統子平精算仍處童限（預計 ${firstHandoverDate} 起運），兩法處於起運過渡窗。`;
+  } else {
+    calibrationHint = `目前目標時點下，真一盲派納音交運與傳統子平精算起運均指向「${dayunPillar ?? '童限'}」，兩法同步無分歧。`;
+  }
+
+  return {
+    available: true,
+    qiyunSpanText,
+    firstHandoverDate,
+    dayunPillar,
+    dayunStem: dyChars[0] ?? null,
+    dayunBranch: dyChars[1] ?? null,
+    currentRange,
+    nextDayunPillar,
+    nextHandoverDate,
+    divergesFromBlindDayun,
+    calibrationHint,
+  };
+}
+
 export function extractTimingContext(chart: any, nowIso?: string): TimingContext {
   const blindTiming = chart?.blind_judgment?.timing;
   if (blindTiming?.available && (blindTiming.dayun || blindTiming.liunian)) {
@@ -326,6 +436,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
     const lnPillar = blindTiming.liunian?.ganzhi ? String(blindTiming.liunian.ganzhi) : null;
     const dyChars = dyPillar ? Array.from(dyPillar) : [];
     const lnChars = lnPillar ? Array.from(lnPillar) : [];
+    const traditionalPrecisionTiming = computeTraditionalPrecisionTiming(chart, dyPillar, nowIso);
     return {
       available: true,
       targetYear: Number(blindTiming.current_year || blindTiming.liunian?.year || 0) || null,
@@ -340,6 +451,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
       liunianPillar: lnPillar,
       liunianStem: lnChars[0] ?? null,
       liunianBranch: lnChars[1] ?? null,
+      ...(traditionalPrecisionTiming ? { traditionalPrecisionTiming } : {}),
     };
   }
 
@@ -365,12 +477,14 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
   for (const dy of daYun) {
     for (const ln of dy.liu_nian ?? []) {
       if (Number(ln.year) === targetYear) {
-        const dyChars = Array.from(String(dy.pillar ?? ''));
+        const dyPillar = String(dy.pillar ?? '');
+        const dyChars = Array.from(dyPillar);
         const lnChars = Array.from(String(ln.ganzhi ?? ''));
+        const traditionalPrecisionTiming = computeTraditionalPrecisionTiming(chart, dyPillar || null, nowIso);
         return {
           available: true,
           targetYear,
-          dayunPillar: String(dy.pillar ?? ''),
+          dayunPillar: dyPillar,
           dayunStem: dyChars[0] ?? null,
           dayunBranch: dyChars[1] ?? null,
           dayunPhase: String(ln.dayun_phase ?? ''),
@@ -381,6 +495,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
           liunianPillar: String(ln.ganzhi ?? ''),
           liunianStem: lnChars[0] ?? null,
           liunianBranch: lnChars[1] ?? null,
+          ...(traditionalPrecisionTiming ? { traditionalPrecisionTiming } : {}),
         };
       }
     }

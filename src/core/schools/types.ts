@@ -88,6 +88,20 @@ export interface SchoolPillarInfo {
   nayin: string;
 }
 
+export interface TraditionalPrecisionTiming {
+  available: boolean;
+  qiyunSpanText: string;
+  firstHandoverDate: string;
+  dayunPillar: string | null;
+  dayunStem: string | null;
+  dayunBranch: string | null;
+  currentRange: string;
+  nextDayunPillar: string | null;
+  nextHandoverDate: string | null;
+  divergesFromBlindDayun: boolean;
+  calibrationHint: string;
+}
+
 export interface TimingContext {
   available: boolean;
   targetYear: number | null;
@@ -99,6 +113,7 @@ export interface TimingContext {
   liunianPillar: string | null;
   liunianStem: string | null;
   liunianBranch: string | null;
+  traditionalPrecisionTiming?: TraditionalPrecisionTiming;
 }
 
 export interface TiaoHouEntry {
@@ -451,6 +466,15 @@ export interface MultiSchoolSynthesis {
     dayunPillar: string | null;
     liunianPillar: string | null;
     schoolSignals: Array<{ school: string; signal: string }>;
+    dualTrackComparison?: {
+      active: boolean;
+      blindDayunPillar: string | null;
+      traditionalDayunPillar: string | null;
+      blindTrackSummary: string;
+      traditionalTrackSummary: string;
+      traditionalSchoolSignals: Array<{ school: string; signal: string }>;
+      calibrationAdvice: string;
+    };
     overallAdvice: string;
   };
   executiveSummary: string;

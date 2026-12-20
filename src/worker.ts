@@ -53,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.5.1";
+const SERVICE_VERSION = "2.6.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -90,7 +90,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一八字五派合參完整排盤（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】完整排算四柱、真太陽時校正、盲派虛歲起運、年命納音交運、十二步大運干支五年分運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations：verbatim_classic／verbatim_modern_book／school_axiom）、《窮通寶鑑》120格精準分段命中分支（matchedBranchQuotes）及認知邊界（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims 的實盤證據；(2) 僅能逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes，嚴禁憑記憶背誦外部古籍；(3) 必須標明來源分級並同時交代 applicableConditions 與 exceptions 例外但書；(4) 誠實揭露 epistemicBoundaries 中的門派分歧、臨界不確定性與不可推演邊界，禁止虛構盤面字眼或具體災禍事件。",
+      "【真一八字五派合參完整排盤（v2.6.0 五層防幻覺＋雙軌大運對照＋原子證據鏈）】完整排算四柱、真太陽時校正、盲派虛歲起運與納音交運（並於 timing_context.traditionalPrecisionTiming 與 timingConsensus.dualTrackComparison 同步提供傳統子平精算起運雙軌對照）、十二步大運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、《窮通寶鑑》120格精準分段命中分支（matchedBranchQuotes）及認知邊界（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes，嚴禁背誦外部古籍；(3) 標明三級來源與 exceptions 但書；(4) 若處於雙軌交運過渡窗（DAYUN_TRANSITION_WINDOW_DIVERGENCE），必須並列盲派大運與傳統精算大運視角並提供回測校準建議，嚴禁虛構盤面或災禍事件。",
     annotations: {
       title: "真一八字五派合參完整排盤",
       ...READ_ONLY_ANNOTATIONS,
@@ -304,9 +304,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_multi_school",
     description:
-      "【五大門派綜合批命會診（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・神煞・真太陽時・起運交運與十二大運、(2) 五派原子證據鏈（verifiedClaims：每條論斷綁定實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds）、(3) 三級核校典籍引文（classicalCitations：verbatim_classic《窮通寶鑑》120格總論＋命中分支 matchedBranchQuotes＋《子平真詮》《滴天髓輯要》《千里命稿》、verbatim_modern_book《子平正宗》《盲派劉軍》《新派內外環境論與流月技巧》、school_axiom 盲派／新派空亡／五行派法則）、(4) 認知邊界（epistemicBoundaries：門派衝突、臨界值不確定性與不可推演邊界）、(5) groundingContract 封閉世界防幻覺協議。【強制規範】輸出批命時請逐派依 verifiedClaims 論述、僅逐字引用回傳之 quote 與 matchedBranchQuotes、標註三級來源與 exceptions 但書、誠實揭露 epistemicBoundaries，絕不憑記憶補背外部引文、絕不斷章取義、絕不無中生有。",
+      "【五大門派綜合批命會診（v2.6.0 五層防幻覺＋雙軌大運對照＋原子證據鏈）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・神煞・真太陽時・起運交運（含盲派納音交運＋傳統子平精算起運雙軌對照 traditionalPrecisionTiming / dualTrackComparison）與十二大運、(2) 五派原子證據鏈（verifiedClaims）、(3) 三級核校典籍引文（classicalCitations：verbatim_classic／verbatim_modern_book／school_axiom）、(4) 認知邊界（epistemicBoundaries：含大運過渡窗分歧 DAYUN_TRANSITION_WINDOW_DIVERGENCE、門派衝突與不可推演邊界）、(5) groundingContract 封閉世界防幻覺協議。【強制規範】輸出批命時請逐派依 verifiedClaims 論述、僅逐字引用回傳之 quote 與 matchedBranchQuotes、標註三級來源與 exceptions 但書；若觸發 DAYUN_TRANSITION_WINDOW_DIVERGENCE，必須並列盲派大運與傳統精算大運視角並提供十年前換運回測校準建議。",
     annotations: {
-      title: "五大門派綜合批命會診（五層防幻覺＋核校原典）",
+      title: "五大門派綜合批命會診（五層防幻覺＋雙軌大運）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {

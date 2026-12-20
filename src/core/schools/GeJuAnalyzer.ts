@@ -464,16 +464,26 @@ export class GeJuAnalyzer {
           break;
         }
         case '正印': {
-          xiangTenGods = ['正官', '七杀', '比肩'];
-          xiangElements = unique([elOf('官杀'), elOf('比劫')]);
+          const hasVisibleWealth = hasVisible('正财', '偏财');
+          const hasVisibleOutput = hasVisible('食神', '伤官');
+          if (isStrongChart && !hasVisibleWealth) {
+            xiangTenGods = hasVisibleOutput ? ['正官', '七杀', '食神', '伤官'] : ['正官', '七杀', '食神'];
+            xiangElements = unique([elOf('官杀'), elOf('食伤')]);
+            xiangExplanation = hasVisibleOutput
+              ? '正印格身强且天干无财星明克，依《子平真诠》首喜官杀生印、兼喜食伤泄秀吐华；比劫仅于原局或岁运见财攻印时作救应护印之用，非身强时之无条件喜神'
+              : '正印格身强且天干无财星破印，首喜官杀生印清纯、次喜食神泄秀；比劫仅作遇财攻印时之护印救应，身强不宜再重见比劫夺财';
+          } else {
+            xiangTenGods = ['正官', '七杀', '比肩'];
+            xiangElements = unique([elOf('官杀'), elOf('比劫')]);
+            xiangExplanation = '正印为吉神宜顺用：首喜官杀生印（官印相生／杀印相生），逢财破印或身偏弱时喜比劫制财护印';
+          }
           jiTenGods = ['正财', '偏财'];
           jiElements = unique([elOf('财星')]);
-          xiangExplanation = '正印为吉神宜顺用：首喜官杀生印（官印相生／杀印相生），身旺印足方可兼配食伤泄秀';
-          jiExplanation = '最忌财星克印（贪财坏印），亦忌伤官食神无制暗生财星、泄气碍官';
+          jiExplanation = '最忌财星克印（贪财坏印），亦忌身弱印轻时伤官食神无制暗生财星、泄气碍官';
           if (hasAny('正官', '七杀')) chengGeFactors.push('局见官杀生印，贵气有源');
 
           // 1) 天干透财：明克印星
-          if (hasVisible('正财', '偏财')) {
+          if (hasVisibleWealth) {
             poGeFactors.push('财星透干克印，构成贪财坏印之嫌');
             if (hasAny('比肩', '劫财')) jiuYingFactors.push('局中有比劫制财护印');
             else if (hasAny('正官', '七杀')) jiuYingFactors.push('局中有官杀通关，化财生印');

@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.5.1', `${label}: engine_version must be 2.5.1`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.0', `${label}: engine_version must be 2.6.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.5.1');
+  assert.equal(gc.version, '2.6.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -394,4 +394,65 @@ gate('Gate 7: Red-Team Trap 5 & 6 — 食神騎祿逢沖但書 + 甲寅寒木向
   );
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps)`);
+gate('Gate 8: v2.6.0 Dual-track DaYun transition window (blind 戊子 vs traditional 丁亥) & refined strong-DM ZhengYin XiangShen', () => {
+  // 2026-12-21: Blind track = 戊子 (2026-01-20), Traditional Ziping precision = 丁亥 (until ~2027-12) -> MUST diverge!
+  const r2026 = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(r2026.ok, true);
+  assertChartAntiHallucination(r2026.data, 'v260-Chiayi-2026');
+  const ms26 = r2026.data.multi_school_analysis;
+  const tp26 = ms26.timing_context.traditionalPrecisionTiming;
+  assert.ok(tp26 && tp26.available, 'traditionalPrecisionTiming must be populated');
+  assert.equal(ms26.timing_context.dayunPillar, '戊子');
+  assert.equal(tp26.dayunPillar, '丁亥');
+  assert.equal(tp26.divergesFromBlindDayun, true);
+  assert.ok(tp26.firstHandoverDate.startsWith('1987-12'), `Expected 1987-12 handover, got ${tp26.firstHandoverDate}`);
+  assert.ok(tp26.nextHandoverDate.startsWith('2027-12'), `Expected 2027-12 next handover, got ${tp26.nextHandoverDate}`);
+  assert.ok(
+    ms26.synthesis.epistemicBoundaries.uncertaintyFlags.some((f) => f.code === 'DAYUN_TRANSITION_WINDOW_DIVERGENCE'),
+    'Must raise DAYUN_TRANSITION_WINDOW_DIVERGENCE flag'
+  );
+  assert.ok(
+    ms26.synthesis.epistemicBoundaries.schoolConflicts.some((c) => c.topic.includes('大運交運時間點分歧')),
+    'Must surface DaYun transition conflict in epistemicBoundaries.schoolConflicts'
+  );
+  const dtc = ms26.synthesis.timingConsensus.dualTrackComparison;
+  assert.ok(dtc && dtc.active, 'dualTrackComparison must be active');
+  assert.equal(dtc.blindDayunPillar, '戊子');
+  assert.equal(dtc.traditionalDayunPillar, '丁亥');
+  assert.equal(dtc.traditionalSchoolSignals.length, 4);
+  assert.ok(dtc.calibrationAdvice.includes('2016') && dtc.calibrationAdvice.includes('2017-12'));
+
+  // Refined strong-DM ZhengYin XiangShen: 火 (官杀) + 水 (食伤泄秀), NOT unconditional 金 (比劫)
+  assert.deepEqual(ms26.geju.xiangShen.elements, ['火', '水']);
+  assert.ok(ms26.geju.xiangShen.explanation.includes('比劫仅于原局或岁运见财攻印时作救应护印之用'));
+
+  // 2029-06-15: Both Blind track AND Traditional precision track = 戊子 -> MUST converge (no divergence flag!)
+  const r2029 = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2029-06-15T00:00:00Z',
+  });
+  assert.equal(r2029.ok, true);
+  assertChartAntiHallucination(r2029.data, 'v260-Chiayi-2029');
+  const ms29 = r2029.data.multi_school_analysis;
+  assert.equal(ms29.timing_context.dayunPillar, '戊子');
+  assert.equal(ms29.timing_context.traditionalPrecisionTiming.dayunPillar, '戊子');
+  assert.equal(ms29.timing_context.traditionalPrecisionTiming.divergesFromBlindDayun, false);
+  assert.equal(ms29.synthesis.timingConsensus.dualTrackComparison, undefined);
+  assert.equal(
+    ms29.synthesis.epistemicBoundaries.uncertaintyFlags.some((f) => f.code === 'DAYUN_TRANSITION_WINDOW_DIVERGENCE'),
+    false
+  );
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0 dual-track)`);

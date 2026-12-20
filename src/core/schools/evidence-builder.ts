@@ -506,7 +506,34 @@ export function buildEpistemicBoundaries(
     });
   }
 
-  // 7. 未定位歲運（四柱直排缺年份）
+  // 7. 真一盲派納音交運 vs 傳統子平精算起運大運過渡窗分歧
+  const tradTiming = timing.traditionalPrecisionTiming;
+  if (timing.available && tradTiming?.available && tradTiming.divergesFromBlindDayun) {
+    schoolConflicts.push({
+      topic: '大運交運時間點分歧（真一盲派納音交運 vs 傳統子平精算起運）',
+      positions: [
+        {
+          school: '真一盲派（三日一歲餘一捨餘二進＋納音節氣交運）',
+          stance: `當前定位已進入「${timing.dayunPillar ?? '-'}」大運${timing.dayunPhase ? `（${toTraditional(timing.dayunPhase)}）` : ''}`,
+        },
+        {
+          school: `傳統子平精算起運（${tradTiming.qiyunSpanText}，首運 ${tradTiming.firstHandoverDate}）`,
+          stance: tradTiming.dayunPillar
+            ? `當前仍在「${tradTiming.dayunPillar}」大運區間（${tradTiming.currentRange}），預計 ${tradTiming.nextHandoverDate ?? ''} 才交入「${tradTiming.nextDayunPillar ?? timing.dayunPillar ?? ''}」`
+            : `當前仍處童限（${tradTiming.currentRange}），預計 ${tradTiming.firstHandoverDate} 起運`,
+        },
+      ],
+      resolutionNote: tradTiming.calibrationHint,
+    });
+    uncertaintyFlags.push({
+      code: 'DAYUN_TRANSITION_WINDOW_DIVERGENCE',
+      severity: 'high',
+      description: `目標年份（${timing.targetYear ?? ''}）正處於真一盲派大運「${timing.dayunPillar ?? '-'}」與傳統子平精算大運「${tradTiming.dayunPillar ?? '童限'}」之交運過渡重疊窗。`,
+      impact: '兩套交運制度對當前大運背景判斷不同，解讀今年歲運必須並列雙軌視角（見 timingConsensus.dualTrackComparison），並建議以十年前換運實感回測定軌。',
+    });
+  }
+
+  // 8. 未定位歲運（四柱直排缺年份）
   if (!timing.available) {
     uncertaintyFlags.push({
       code: 'TIMING_UNANCHORED',
