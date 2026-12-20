@@ -334,12 +334,37 @@ export class WangShuaiAnalyzer {
       jiShen = [officerElement, wealthElement];
       chouShen = [outputElement];
     } else {
-      strategy = conflicts.some((c) => !c.presentInChart) ? '通关调和' : '平衡随运';
+      const hasUnmediated = conflicts.some((c) => !c.presentInChart);
       const mediators = unique(conflicts.filter((c) => !c.presentInChart).map((c) => c.mediator));
-      yongShen = mediators.length ? mediators : [outputElement, wealthElement];
-      xiShen = mediators.length ? [dayElement] : [resourceElement];
-      jiShen = WUXING_LIST.filter((el) => !yongShen.includes(el) && !xiShen.includes(el)).slice(0, 1);
-      chouShen = [];
+      if (hasUnmediated && mediators.length) {
+        strategy = '通关调和';
+        yongShen = mediators;
+        xiShen = [dayElement];
+        const heavyOpposer = [officerElement, wealthElement, outputElement]
+          .filter((el) => !yongShen.includes(el) && !xiShen.includes(el))
+          .sort((a, b) => wuxingScores[b] - wuxingScores[a])[0];
+        jiShen = heavyOpposer ? [heavyOpposer] : [];
+        chouShen = [];
+      } else if (officerElementScore >= totalScore * 0.24) {
+        // 中和但官杀偏重（如三杀围克、杀印相生）：切忌再取财星生杀坏印，以印化杀、食伤制杀、比劫任杀为用喜
+        strategy = '平衡随运';
+        yongShen = [resourceElement, outputElement];
+        xiShen = [dayElement];
+        jiShen = [wealthElement];
+        chouShen = [officerElement];
+      } else if (selfRatio >= 0.5) {
+        strategy = '平衡随运';
+        yongShen = [outputElement, wealthElement];
+        xiShen = [officerElement];
+        jiShen = [dayElement, resourceElement];
+        chouShen = [];
+      } else {
+        strategy = '平衡随运';
+        yongShen = [resourceElement, dayElement];
+        xiShen = [];
+        jiShen = [officerElement, wealthElement];
+        chouShen = [outputElement];
+      }
     }
 
     // 若存在未通关交战，在正格下把通关神纳入喜用提示

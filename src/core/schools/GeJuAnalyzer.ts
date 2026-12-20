@@ -780,7 +780,14 @@ export class GeJuAnalyzer {
           break;
         case '正财':
         case '偏财':
-          if (hasAny('正官') && !hasVisible('伤官')) {
+          if (
+            !isStrongChart &&
+            hasVisible('正印', '偏印') &&
+            (hasAny('七杀') || wangshuai.quantitative.selfRatio < 0.35)
+          ) {
+            subPattern = '财格佩印';
+            subPatternLuckRule = '《子平真诠·论财取运》：财重身轻或财党七煞而佩印护身化煞，运喜印绶比劫与官乡通关，忌再逢旺财破印党煞。';
+          } else if (hasAny('正官') && !hasVisible('伤官')) {
             subPattern = '财旺生官';
             subPatternLuckRule = '《子平真诠·论财取运》：财旺生官，运喜身旺印绶，不利七煞伤官；若生官兼透印则伤官不甚为害。';
           } else if (hasAny('食神', '伤官')) {

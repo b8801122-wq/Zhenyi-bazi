@@ -465,4 +465,61 @@ test('v2.3.3 Global 5-case matrix (NYC EDT / HK Late-Zi / Sydney AEDT / London G
   assert.equal(n5.data.multi_school_analysis.tiaohou.climateDiagnosis.temperature, '偏寒');
 });
 
+test('v2.3.4 Global 5-case matrix (Singapore / Paris Liqiu UTC+2 / LA / Taipei 1975 DST / New Delhi UTC+5.5)', () => {
+  const pillarsOf = (d) =>
+    [d.bazi.year_pillar, d.bazi.month_pillar, d.bazi.day_pillar, d.bazi.hour_pillar]
+      .map((p) => p.heavenly_stem + p.earthly_branch)
+      .join(' ');
+
+  // R3-1: 新加坡非標準經度 (103.82°E, UTC+8) -> TST 10:43, 己巳 己巳 庚辰 辛巳, 中和帶三七殺嚴忌財木壞印生殺
+  const r1 = computePaipan({ birthday: '1989-05-20', birth_time: '11:45', gender: 'male', longitude: 103.82, timezone_id: 'Asia/Singapore', now: '2026-12-20T08:00:00Z' });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.data.true_solar_time, '1989-05-20 10:43');
+  assert.equal(pillarsOf(r1.data), '己巳 己巳 庚辰 辛巳');
+  assert.equal(r1.data.da_yun[0].pillar, '戊辰');
+  assert.equal(r1.data.multi_school_analysis.geju.primaryPattern.name, '七杀格（偏官格）');
+  assert.equal(r1.data.multi_school_analysis.geju.primaryPattern.subPattern, '杀印相生');
+  assert.deepEqual(r1.data.multi_school_analysis.wangshuai.fiveGodsRoles.yongShen, ['土', '水']);
+  assert.ok(r1.data.multi_school_analysis.wangshuai.fiveGodsRoles.jiShen.includes('木'), 'R3-1 must avoid 木 (财坏印党杀)');
+
+  // R3-2: 法國巴黎 CEST UTC+2 立秋交節 (02:30 CEST = 08:30 UTC+8 > 07:52 UTC+8 立秋) -> 必須判為立秋後甲申月，時柱依巴黎 TST 00:34 為早子時戊子
+  const r2 = computePaipan({ birthday: '1995-08-08', birth_time: '02:30', gender: 'female', longitude: 2.35, timezone_id: 'Europe/Paris', now: '2026-12-20T08:00:00Z' });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.data.true_solar_time, '1995-08-08 00:34');
+  assert.equal(pillarsOf(r2.data), '乙亥 甲申 辛未 戊子');
+  assert.equal(r2.data.da_yun[0].pillar, '乙酉');
+  assert.equal(r2.data.multi_school_analysis.geju.primaryPattern.name, '月劫格');
+  assert.equal(r2.data.multi_school_analysis.wangshuai.strengthLevel, '身强');
+  assert.ok(r2.data.jieqi_desc.startsWith('出生于立秋后0天0小时'), `R3-2 should be right after Liqiu, got ${r2.data.jieqi_desc}`);
+
+  // R3-3: 美國洛杉磯 PST UTC-8 -> TST 16:43, 甲子 丙寅 丙戌 丙申
+  const r3 = computePaipan({ birthday: '1984-02-22', birth_time: '16:50', gender: 'male', longitude: -118.24, timezone_id: 'America/Los_Angeles', now: '2026-12-20T08:00:00Z' });
+  assert.equal(r3.ok, true);
+  assert.equal(r3.data.true_solar_time, '1984-02-22 16:43');
+  assert.equal(pillarsOf(r3.data), '甲子 丙寅 丙戌 丙申');
+  assert.equal(r3.data.da_yun[0].pillar, '丁卯');
+  assert.equal(r3.data.multi_school_analysis.geju.primaryPattern.name, '偏印格（枭神格）');
+  assert.equal(r3.data.multi_school_analysis.wangshuai.strengthLevel, '身强');
+
+  // R3-4: 台灣台北 1975 歷史夏令時 UTC+9 -> TST 07:14, 乙卯 癸未 辛未 壬辰
+  const r4 = computePaipan({ birthday: '1975-07-24', birth_time: '08:15', gender: 'female', longitude: 121.56, timezone_id: 'Asia/Taipei', now: '2026-12-20T08:00:00Z' });
+  assert.equal(r4.ok, true);
+  assert.equal(r4.data.birth_timezone_offset, 9);
+  assert.equal(r4.data.true_solar_time, '1975-07-24 07:14');
+  assert.equal(pillarsOf(r4.data), '乙卯 癸未 辛未 壬辰');
+  assert.equal(r4.data.da_yun[0].pillar, '甲申');
+  assert.equal(r4.data.multi_school_analysis.geju.primaryPattern.name, '杂气偏财格');
+
+  // R3-5: 印度新德里半小時時區 IST UTC+5:30 -> TST 05:14, 辛巳 己亥 己卯 丁卯, 身弱財格見雙七殺與透印須立「财格佩印」
+  const r5 = computePaipan({ birthday: '2001-11-12', birth_time: '05:20', gender: 'male', longitude: 77.21, timezone_id: 'Asia/Kolkata', now: '2026-12-20T08:00:00Z' });
+  assert.equal(r5.ok, true);
+  assert.equal(r5.data.birth_timezone_offset, 5.5);
+  assert.equal(r5.data.true_solar_time, '2001-11-12 05:14');
+  assert.equal(pillarsOf(r5.data), '辛巳 己亥 己卯 丁卯');
+  assert.equal(r5.data.da_yun[0].pillar, '戊戌');
+  assert.equal(r5.data.multi_school_analysis.geju.primaryPattern.name, '正财格');
+  assert.equal(r5.data.multi_school_analysis.geju.primaryPattern.subPattern, '财格佩印');
+  assert.equal(r5.data.multi_school_analysis.wangshuai.strengthLevel, '身弱');
+});
+
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);

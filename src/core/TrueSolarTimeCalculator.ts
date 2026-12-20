@@ -15,6 +15,8 @@ export interface SolarResult {
   offset_seconds:number;
   description:string;
   parts:number[];
+  utc_epoch_ms?:number;
+  beijing_parts?:number[];
   timezone_id?:string;
   utc_offset_minutes?:number;
   civil_time_ambiguous?:boolean;
@@ -102,6 +104,8 @@ export class TrueSolarTimeCalculator {
 
     const eot=this.getEotCorrection(m,d),solarEpochMs=utcEpochMs+(longitude*4*60+eot)*1000,dt=new Date(solarEpochMs);
     const parts=[dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate(),dt.getUTCHours(),dt.getUTCMinutes(),dt.getUTCSeconds()];
+    const bjDt=new Date(utcEpochMs+8*3600*1000);
+    const beijingParts=[bjDt.getUTCFullYear(),bjDt.getUTCMonth()+1,bjDt.getUTCDate(),bjDt.getUTCHours(),bjDt.getUTCMinutes(),bjDt.getUTCSeconds()];
     const civilPseudo=Date.UTC(y,m-1,d,hh,mi,0),offset=Math.round((solarEpochMs-civilPseudo)/1000),absMin=Math.floor(Math.abs(offset)/60),absSec=Math.abs(offset)%60,sign=offset>=0?'+':'-';
     const tzText=timeZoneId?`${timeZoneId}（UTC${offsetMinutes>=0?'+':''}${(offsetMinutes/60).toFixed(offsetMinutes%60===0?0:2)}）`:`UTC${offsetMinutes>=0?'+':''}${(offsetMinutes/60).toFixed(offsetMinutes%60===0?0:2)}`;
     return {
@@ -109,8 +113,25 @@ export class TrueSolarTimeCalculator {
       time:`${this.pad(parts[3])}:${this.pad(parts[4])}`,
       offset_seconds:offset,
       description:`当地民用时间 ${tzText} → 真太阳时${sign}${absMin}分${absSec}秒${ambiguous?'；该民用时刻存在夏令时重复，本系统采用较早一次并标记歧义':''}`,
-      parts,timezone_id:timeZoneId||undefined,utc_offset_minutes:offsetMinutes,civil_time_ambiguous:ambiguous,
+      parts,utc_epoch_ms:utcEpochMs,beijing_parts:beijingParts,timezone_id:timeZoneId||undefined,utc_offset_minutes:offsetMinutes,civil_time_ambiguous:ambiguous,
       civil_time_candidates:candidates.map(ms=>new Date(ms).toISOString())
+    };
+  }
+  static resolveBeijingParts(birthday:string,birthTime:string,timezone:number|string=8):{utc_epoch_ms:number;beijing_parts:number[];utc_offset_minutes:number} {
+    const dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday),tm=/^(\d{2}):(\d{2})$/.exec(birthTime);
+    if(!dm||!tm)throw new Error('出生日期或时间格式无效');
+    const y=+dm[1],m=+dm[2],d=+dm[3],hh=+tm[1],mi=+tm[2];
+    let utcEpochMs:number,offsetMinutes:number;
+    if(typeof timezone==='string'){
+      const z=this.resolveZonedCivilTime(birthday,birthTime,timezone);utcEpochMs=z.utc_epoch_ms;offsetMinutes=z.utc_offset_minutes;
+    }else{
+      offsetMinutes=Math.round((Number.isFinite(timezone)?timezone:8)*60);utcEpochMs=Date.UTC(y,m-1,d,hh,mi,0)-offsetMinutes*60000;
+    }
+    const bjDt=new Date(utcEpochMs+8*3600*1000);
+    return {
+      utc_epoch_ms:utcEpochMs,
+      utc_offset_minutes:offsetMinutes,
+      beijing_parts:[bjDt.getUTCFullYear(),bjDt.getUTCMonth()+1,bjDt.getUTCDate(),bjDt.getUTCHours(),bjDt.getUTCMinutes(),bjDt.getUTCSeconds()]
     };
   }
   private static getEotCorrection(month:number,day:number):number {return EOT_SECONDS_MAP.get(`${month}月${day}日`)??0;}

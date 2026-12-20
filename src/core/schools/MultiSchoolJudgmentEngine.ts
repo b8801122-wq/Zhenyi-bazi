@@ -16,7 +16,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.3.3';
+const ENGINE_VERSION = 'zhenyi-multischool-2.3.4';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();

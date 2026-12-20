@@ -28,7 +28,7 @@
           "year": 7,
           "month": 4,
           "day": 21,
-          "hour": 15
+          "hour": 1
         }
       },
       "jiaoyun": {
@@ -115,12 +115,12 @@
         "hour": 0,
         "virtual_age": true,
         "method": "blind_day_div_3",
-        "source_days": 6,
+        "source_days": 5,
         "precision_reference": {
           "year": 1,
           "month": 9,
-          "day": 21,
-          "hour": 18
+          "day": 10,
+          "hour": 16
         }
       },
       "jiaoyun": {
@@ -186,7 +186,7 @@
         2000,
         2
       ],
-      "jieqi_desc": "出生于大雪后24天0小时，小寒前5天11小时"
+      "jieqi_desc": "出生于大雪后24天2小时，小寒前5天8小时"
     }
   },
   {
@@ -207,22 +207,22 @@
         "甲子"
       ],
       "qiyun": {
-        "year": 9,
+        "year": 8,
         "month": 0,
         "day": 0,
         "hour": 0,
         "virtual_age": true,
         "method": "blind_day_div_3",
-        "source_days": 26,
+        "source_days": 25,
         "precision_reference": {
           "year": 8,
           "month": 4,
-          "day": 10,
-          "hour": 22
+          "day": 6,
+          "hour": 14
         }
       },
       "jiaoyun": {
-        "year": 2008,
+        "year": 2007,
         "month": "",
         "day": "",
         "desc": "土命：芒种后9日辰时交运；五年一交，十年两交（虚数，含节气当日）",
@@ -273,10 +273,10 @@
       },
       "da_yun_first": [
         "乙亥",
-        2008,
-        9
+        2007,
+        8
       ],
-      "jieqi_desc": "出生于大雪后25天2小时，小寒前4天8小时"
+      "jieqi_desc": "出生于大雪后25天2小时，小寒前4天9小时"
     }
   },
   {
@@ -407,8 +407,8 @@
         "precision_reference": {
           "year": 9,
           "month": 10,
-          "day": 21,
-          "hour": 15
+          "day": 20,
+          "hour": 9
         }
       },
       "jiaoyun": {
@@ -470,7 +470,7 @@
         2033,
         10
       ],
-      "jieqi_desc": "出生于立春后0天0小时，惊蛰前29天17小时"
+      "jieqi_desc": "出生于立春后0天1小时，惊蛰前29天16小时"
     }
   },
   {
@@ -503,8 +503,8 @@
         "precision_reference": {
           "year": 3,
           "month": 4,
-          "day": 22,
-          "hour": 9
+          "day": 21,
+          "hour": 7
         }
       },
       "jiaoyun": {
@@ -586,8 +586,8 @@
         "precision_reference": {
           "year": 4,
           "month": 4,
-          "day": 23,
-          "hour": 9
+          "day": 18,
+          "hour": 7
         }
       },
       "jiaoyun": {
@@ -653,7 +653,7 @@
         2023,
         4
       ],
-      "jieqi_desc": "出生于立夏后17天22小时，芒种前13天5小时"
+      "jieqi_desc": "出生于立夏后17天23小时，芒种前13天4小时"
     }
   }
 ]

@@ -30,8 +30,9 @@ export class LocalChartAdapter {
     const timeZoneId=String(profile?.birth_timezone_id??'').trim(),timeZoneOffsetRaw=profile?.birth_timezone_offset;
     const timeBasis:any=timeZoneId||(timeZoneOffsetRaw!==undefined&&timeZoneOffsetRaw!==null&&timeZoneOffsetRaw!==''?Number(timeZoneOffsetRaw):8);
     const solarResult=longitude!==null?TrueSolarTimeCalculator.calculate(solarBirthday,birthTime,longitude,timeBasis):null;
-    const effectiveResult=useTrueSolarTime&&solarResult?solarResult:this.buildCivilTimeResult(solarBirthday,birthTime),[yy,mm,dd,hh,mt]=effectiveResult.parts;
-    const info=this.paipan.GetInfo(gender,yy,mm,dd,hh,mt,0);if(!info||!Object.keys(info).length)throw new Error('本地排盘计算失败: GetInfo返回空');
+    const effectiveResult=useTrueSolarTime&&solarResult?solarResult:this.buildCivilTimeResult(solarBirthday,birthTime,timeBasis),[yy,mm,dd,hh,mt]=effectiveResult.parts;
+    const solarTermParts=effectiveResult.beijing_parts??solarResult?.beijing_parts;
+    const info=this.paipan.GetInfo(gender,yy,mm,dd,hh,mt,0,solarTermParts);if(!info||!Object.keys(info).length)throw new Error('本地排盘计算失败: GetInfo返回空');
     return this.formatResult(info,profile,solarResult,effectiveResult,gender,solarBirthday,useTrueSolarTime);
   }
   computeFromPillars(profile:any):any{
@@ -86,10 +87,11 @@ export class LocalChartAdapter {
     return this.paipan.getBlindJiaoyunRule(nayinElement);
   }
   private useTrueSolarTime(profile:any):boolean{const v=profile?.use_true_solar_time;return !(v===false||v===0||v==='0'||String(v).toLowerCase()==='false');}
-  private buildCivilTimeResult(birthday:string,birthTime:string):any{
+  private buildCivilTimeResult(birthday:string,birthTime:string,timeBasis:number|string=8):any{
     const dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(birthday),tm=/^(\d{2}):(\d{2})$/.exec(birthTime);if(!dm||!tm)throw new Error('出生日期或时间格式无效');
     const parts=[Number(dm[1]),Number(dm[2]),Number(dm[3]),Number(tm[1]),Number(tm[2]),0];
-    return {date:birthday,time:birthTime,offset_seconds:0,description:'未启用真太阳时校正',parts};
+    const resolved=TrueSolarTimeCalculator.resolveBeijingParts(birthday,birthTime,timeBasis);
+    return {date:birthday,time:birthTime,offset_seconds:0,description:'未启用真太阳时校正',parts,utc_epoch_ms:resolved.utc_epoch_ms,beijing_parts:resolved.beijing_parts,utc_offset_minutes:resolved.utc_offset_minutes};
   }
   private resolveSolarBirthday(profile:any):string{
     const birthday=String(profile.birthday??'').trim().split(' ')[0];if(!Number(profile.is_lunar??0))return birthday;

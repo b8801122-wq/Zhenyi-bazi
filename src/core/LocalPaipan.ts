@@ -206,10 +206,15 @@ export class LocalPaipan {
 
   public Get24JieQi(yy:number):number[][]{const out:number[][]=[];let dj=this.GetAdjustedJQ(yy-1,21,23);Object.keys(dj).forEach(ks=>{const k=+ks;if(k>=21&&k<=23)out.push(this.Julian2Solar(dj[k]));});dj=this.GetAdjustedJQ(yy,0,20);Object.keys(dj).forEach(ks=>out.push(this.Julian2Solar(dj[+ks])));return out;}
 
-  public GetGanZhi(yy:number,mm:number,dd:number,hh:number,mt=0,ss=0):[number[],number[],number,number[],number]|[]{
-    const jd=this.Solar2Julian(yy,mm,dd,hh,mt,Math.max(1,ss));if(jd===false)return [];
-    const tg:number[]=[],dz:number[]=[];let jq=this.GetPureJQsinceSpring(yy);if(jd<jq[1]){yy--;jq=this.GetPureJQsinceSpring(yy);}const ygz=this.mod(yy+4712+24,60);tg[0]=ygz%10;dz[0]=ygz%12;let ix=0;for(let j=0;j<=15;j++){if(jq[j]>=jd){ix=j-1;break;}}
-    const tmm=this.mod((yy+4712)*12+(ix-1)+60,60),mgz=(tmm+50)%60;tg[1]=mgz%10;dz[1]=mgz%12;const jda=jd+0.5,thes=(jda-Math.floor(jda))*86400+3600,dayjd=Math.floor(jda)+thes/86400,dgz=this.mod(Math.floor(dayjd+49),60);tg[2]=dgz%10;dz[2]=dgz%12;if(this.zwz&&hh>=23){tg[2]=this.mod(tg[2]-1,10);dz[2]=this.mod(dz[2]-1,12);}const hgz=this.mod(Math.floor(dayjd*12+48),60);tg[3]=hgz%10;dz[3]=hgz%12;return [tg,dz,jd,jq,ix];
+  public GetGanZhi(yy:number,mm:number,dd:number,hh:number,mt=0,ss=0,solarTermParts?:number[]):[number[],number[],number,number[],number]|[]{
+    const dayHourJd=this.Solar2Julian(yy,mm,dd,hh,mt,Math.max(1,ss));if(dayHourJd===false)return [];
+    let termYear=yy,termJd:number=dayHourJd;
+    if(solarTermParts&&solarTermParts.length>=5){
+      const sjd=this.Solar2Julian(solarTermParts[0],solarTermParts[1],solarTermParts[2],solarTermParts[3],solarTermParts[4],Math.max(1,solarTermParts[5]||0));
+      if(sjd!==false){termYear=solarTermParts[0];termJd=sjd;}
+    }
+    const tg:number[]=[],dz:number[]=[];let jq=this.GetPureJQsinceSpring(termYear);if(termJd<jq[1]){termYear--;jq=this.GetPureJQsinceSpring(termYear);}const ygz=this.mod(termYear+4712+24,60);tg[0]=ygz%10;dz[0]=ygz%12;let ix=0;for(let j=0;j<=15;j++){if(jq[j]>=termJd){ix=j-1;break;}}
+    const tmm=this.mod((termYear+4712)*12+(ix-1)+60,60),mgz=(tmm+50)%60;tg[1]=mgz%10;dz[1]=mgz%12;const jda=dayHourJd+0.5,thes=(jda-Math.floor(jda))*86400+3600,dayjd=Math.floor(jda)+thes/86400,dgz=this.mod(Math.floor(dayjd+49),60);tg[2]=dgz%10;dz[2]=dgz%12;if(this.zwz&&hh>=23){tg[2]=this.mod(tg[2]-1,10);dz[2]=this.mod(dz[2]-1,12);}const hgz=this.mod(Math.floor(dayjd*12+48),60);tg[3]=hgz%10;dz[3]=hgz%12;return [tg,dz,termJd,jq,ix];
   }
 
   private GetXiongWang(dayTg:number,dayDz:number):any{let s=dayDz-dayTg-2;if(s<0)s+=12;if(s===12)s=0;let e=s+1;if(e===12)e=0;return {index:[s,e],char:this.cdz[s]+this.cdz[e]};}
@@ -327,12 +332,13 @@ export class LocalPaipan {
   private formatSolarParts(parts:number[]):string{return `${String(parts[0]).padStart(4,'0')}-${String(parts[1]).padStart(2,'0')}-${String(parts[2]).padStart(2,'0')} ${String(parts[3]||0).padStart(2,'0')}:${String(parts[4]||0).padStart(2,'0')}:${String(parts[5]||0).padStart(2,'0')}`;}
   private buildJiaoyunDesc(nayinElement:number):string{return this.getBlindJiaoyunRule(nayinElement).desc;}
 
-  public GetInfo(gd:number,yy:number,mm:number,dd:number,hh:number,mt=0,ss=0):GanZhiInfo{
-    if(![0,1].includes(gd))return {};const gz=this.GetGanZhi(yy,mm,dd,hh,mt,ss);if(gz.length===0)return {};const [tg,dz,jd,jq,ix]=gz as [number[],number[],number,number[],number];const ret:any={sex:gd};const xw=this.GetXiongWang(tg[2],dz[2]),pn=tg[0]%2,big_tg:number[]=[],big_dz:number[]=[];let spanStart:number,spanEnd:number;
+  public GetInfo(gd:number,yy:number,mm:number,dd:number,hh:number,mt=0,ss=0,solarTermParts?:number[]):GanZhiInfo{
+    if(![0,1].includes(gd))return {};const gz=this.GetGanZhi(yy,mm,dd,hh,mt,ss,solarTermParts);if(gz.length===0)return {};const [tg,dz,jd,jq,ix]=gz as [number[],number[],number,number[],number];const ret:any={sex:gd};const xw=this.GetXiongWang(tg[2],dz[2]),pn=tg[0]%2,big_tg:number[]=[],big_dz:number[]=[];let spanStart:number,spanEnd:number;
     if((gd===0&&pn===0)||(gd===1&&pn===1)){spanStart=jd;spanEnd=jq[ix+1];for(let i=1;i<=12;i++){big_tg.push((tg[1]+i)%10);big_dz.push((dz[1]+i)%12);}}
     else{spanStart=jq[ix];spanEnd=jd;for(let i=1;i<=12;i++){big_tg.push((tg[1]+20-i)%10);big_dz.push((dz[1]+24-i)%12);}}
     const precisionQ=this.computeQiyunFromJdRange(spanStart,spanEnd);
-    const blindQ=this.computeBlindQiyun([yy,mm,dd,hh,mt,ss],(gd===0&&pn===0)||(gd===1&&pn===1)?spanEnd:spanStart);
+    const termBirthParts=(solarTermParts&&solarTermParts.length>=5)?solarTermParts:[yy,mm,dd,hh,mt,ss];
+    const blindQ=this.computeBlindQiyun(termBirthParts,(gd===0&&pn===0)||(gd===1&&pn===1)?spanEnd:spanStart);
     ret.tg=tg;ret.dz=dz;ret.bazi=[];ret.sc=this.GetCTPart(hh,mt);ret.dz_cg=[];const gods:any[]=[],dzGod:any[]=[],dzMain:any[]=[],self:any[]=[],ny:any[]=[];
     for(let i=0;i<=3;i++){ret.bazi.push([this.ctg[tg[i]],this.cdz[dz[i]]]);gods[i]=this.GetTenGod(tg[2],tg[i]);const cg=this.dzcg[dz[i]],g:any[]=[],chars:string[]=[];for(const x of cg){g.push(this.GetTenGod(tg[2],x));chars.push(this.ctg[x]);}ret.dz_cg[i]={index:cg,char:chars};dzMain.push(this.GetTenGod(tg[2],this.dztg[dz[i]]));dzGod[i]=g;self[i]=this.getSelfQi(tg[2],dz[i]);ny[i]=this.naYin(tg[i],dz[i]);}
     const dayCs:any[]=[],yearCs:any[]=[],monthCs:any[]=[],hourCs:any[]=[];
