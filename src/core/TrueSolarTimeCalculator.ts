@@ -102,7 +102,7 @@ export class TrueSolarTimeCalculator {
       offsetMinutes=Math.round(timezone*60);utcEpochMs=Date.UTC(y,m-1,d,hh,mi,0)-offsetMinutes*60000;
     }
 
-    const eot=this.getEotCorrection(m,d),solarEpochMs=utcEpochMs+(longitude*4*60+eot)*1000,dt=new Date(solarEpochMs);
+    const eot=this.computeAstronomicalEotSeconds(utcEpochMs),solarEpochMs=utcEpochMs+(longitude*4*60+eot)*1000,dt=new Date(solarEpochMs);
     const parts=[dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate(),dt.getUTCHours(),dt.getUTCMinutes(),dt.getUTCSeconds()];
     const bjDt=new Date(utcEpochMs+8*3600*1000);
     const beijingParts=[bjDt.getUTCFullYear(),bjDt.getUTCMonth()+1,bjDt.getUTCDate(),bjDt.getUTCHours(),bjDt.getUTCMinutes(),bjDt.getUTCSeconds()];
@@ -133,6 +133,22 @@ export class TrueSolarTimeCalculator {
       utc_offset_minutes:offsetMinutes,
       beijing_parts:[bjDt.getUTCFullYear(),bjDt.getUTCMonth()+1,bjDt.getUTCDate(),bjDt.getUTCHours(),bjDt.getUTCMinutes(),bjDt.getUTCSeconds()]
     };
+  }
+  /**
+   * High-precision NOAA / Jean Meeus Equation of Time (in seconds) at exact UTC epoch.
+   * Replaces legacy static lookup table (which had zero-crossing sign flips & typos) with ±3s accuracy across 1900-2100.
+   */
+  static computeAstronomicalEotSeconds(utcEpochMs:number):number {
+    const jd=utcEpochMs/86400000+2440587.5;
+    const T=(jd-2451545.0)/36525.0;
+    const L0=((280.46646+36000.76983*T+0.0003032*T*T)%360+360)%360;
+    const M=(357.52911+35999.05029*T-0.0001537*T*T)*Math.PI/180;
+    const e=0.016708634-0.000042037*T-0.0000001267*T*T;
+    const eps=(23.439291-0.0130042*T)*Math.PI/180;
+    const y=Math.tan(eps/2)**2;
+    const L0r=L0*Math.PI/180;
+    const E=y*Math.sin(2*L0r)-2*e*Math.sin(M)+4*e*y*Math.sin(M)*Math.cos(2*L0r)-0.5*y*y*Math.sin(4*L0r)-1.25*e*e*Math.sin(2*M);
+    return Math.round(E*4*180/Math.PI*60);
   }
   private static getEotCorrection(month:number,day:number):number {return EOT_SECONDS_MAP.get(`${month}月${day}日`)??0;}
 }

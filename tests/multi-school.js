@@ -372,7 +372,7 @@ test('v2.3.2 Cross-site verified 5-case matrix (Chiayi / Beijing Lichun / Tokyo 
     {
       name: 'C4 Chengdu Male 1986 DST+Liqiu',
       args: { birthday: '1986-08-08', birth_time: '11:25', gender: 'male', longitude: 104.07, timezone_id: 'Asia/Shanghai' },
-      tst: '1986-08-08 09:16',
+      tst: '1986-08-08 09:15',
       pillars: '丙寅 丙申 甲申 己巳',
       dayun0: '丁酉',
       strongSide: 'weak',
@@ -424,10 +424,10 @@ test('v2.3.3 Global 5-case matrix (NYC EDT / HK Late-Zi / Sydney AEDT / London G
   assert.equal(n1.data.multi_school_analysis.wangshuai.strengthLevel, '身弱');
   assert.equal(n1.data.multi_school_analysis.wangshuai.clarityAndTruth?.clarity, '澄浊求清');
 
-  // N2: 香港小寒＋真晚子時 23:06 -> 盲派 0點換日＋次日五鼠遁 (戊辰 甲子, zi_hour_variant='night')
+  // N2: 香港小寒＋真晚子時 23:05 -> 盲派 0點換日＋次日五鼠遁 (戊辰 甲子, zi_hour_variant='night')
   const n2 = computePaipan({ birthday: '1978-01-06', birth_time: '23:35', gender: 'male', longitude: 114.17, timezone_id: 'Asia/Hong_Kong', now: '2026-12-20T08:00:00Z' });
   assert.equal(n2.ok, true);
-  assert.equal(n2.data.true_solar_time, '1978-01-06 23:06');
+  assert.equal(n2.data.true_solar_time, '1978-01-06 23:05');
   assert.equal(n2.data.zi_hour_variant, 'night');
   assert.equal([n2.data.bazi.year_pillar, n2.data.bazi.month_pillar, n2.data.bazi.day_pillar, n2.data.bazi.hour_pillar].map((p) => p.heavenly_stem + p.earthly_branch).join(' '), '丁巳 癸丑 戊辰 甲子');
   assert.equal(n2.data.da_yun[0].pillar, '壬子');
@@ -443,20 +443,20 @@ test('v2.3.3 Global 5-case matrix (NYC EDT / HK Late-Zi / Sydney AEDT / London G
   assert.equal(n3.data.multi_school_analysis.wangshuai.strengthLevel, '身弱');
   assert.equal(n3.data.multi_school_analysis.geju.primaryPattern.name, '偏印格（枭神格）');
 
-  // N4: 英國倫敦 GMT UTC+0 冬至 -> TST 06:40, 癸亥 甲子 甲申 丁卯
+  // N4: 英國倫敦 GMT UTC+0 冬至 -> TST 06:41, 癸亥 甲子 甲申 丁卯
   const n4 = computePaipan({ birthday: '1983-12-22', birth_time: '06:40', gender: 'male', longitude: -0.128, timezone_id: 'Europe/London', now: '2026-12-20T08:00:00Z' });
   assert.equal(n4.ok, true);
-  assert.equal(n4.data.true_solar_time, '1983-12-22 06:40');
+  assert.equal(n4.data.true_solar_time, '1983-12-22 06:41');
   assert.equal([n4.data.bazi.year_pillar, n4.data.bazi.month_pillar, n4.data.bazi.day_pillar, n4.data.bazi.hour_pillar].map((p) => p.heavenly_stem + p.earthly_branch).join(' '), '癸亥 甲子 甲申 丁卯');
   assert.equal(n4.data.da_yun[0].pillar, '癸亥');
   assert.equal(n4.data.multi_school_analysis.geju.primaryPattern.name, '正印格');
   assert.equal(n4.data.multi_school_analysis.wangshuai.strengthLevel, '身强');
   assert.equal(n4.data.multi_school_analysis.tiaohou.climateDiagnosis.temperature, '严寒');
 
-  // N5: 台灣高雄秋分 -> TST 19:24, 戊寅 辛酉 癸酉 壬戌; 偏印格見正官生印與傷官泄秀不得掉入雜格未定，且秋分酉月不可誤標嚴寒
+  // N5: 台灣高雄秋分 -> TST 19:23, 戊寅 辛酉 癸酉 壬戌; 偏印格見正官生印與傷官泄秀不得掉入雜格未定，且秋分酉月不可誤標嚴寒
   const n5 = computePaipan({ birthday: '1998-09-23', birth_time: '19:15', gender: 'female', longitude: 120.30, timezone_id: 'Asia/Taipei', now: '2026-12-20T08:00:00Z' });
   assert.equal(n5.ok, true);
-  assert.equal(n5.data.true_solar_time, '1998-09-23 19:24');
+  assert.equal(n5.data.true_solar_time, '1998-09-23 19:23');
   assert.equal([n5.data.bazi.year_pillar, n5.data.bazi.month_pillar, n5.data.bazi.day_pillar, n5.data.bazi.hour_pillar].map((p) => p.heavenly_stem + p.earthly_branch).join(' '), '戊寅 辛酉 癸酉 壬戌');
   assert.equal(n5.data.da_yun[0].pillar, '庚申');
   assert.equal(n5.data.multi_school_analysis.geju.primaryPattern.name, '偏印格（枭神格）');
@@ -482,10 +482,10 @@ test('v2.3.4 Global 5-case matrix (Singapore / Paris Liqiu UTC+2 / LA / Taipei 1
   assert.deepEqual(r1.data.multi_school_analysis.wangshuai.fiveGodsRoles.yongShen, ['土', '水']);
   assert.ok(r1.data.multi_school_analysis.wangshuai.fiveGodsRoles.jiShen.includes('木'), 'R3-1 must avoid 木 (财坏印党杀)');
 
-  // R3-2: 法國巴黎 CEST UTC+2 立秋交節 (02:30 CEST = 08:30 UTC+8 > 07:52 UTC+8 立秋) -> 必須判為立秋後甲申月，時柱依巴黎 TST 00:34 為早子時戊子
+  // R3-2: 法國巴黎 CEST UTC+2 立秋交節 (02:30 CEST = 08:30 UTC+8 > 07:52 UTC+8 立秋) -> 必須判為立秋後甲申月，時柱依巴黎 TST 00:33 為早子時戊子
   const r2 = computePaipan({ birthday: '1995-08-08', birth_time: '02:30', gender: 'female', longitude: 2.35, timezone_id: 'Europe/Paris', now: '2026-12-20T08:00:00Z' });
   assert.equal(r2.ok, true);
-  assert.equal(r2.data.true_solar_time, '1995-08-08 00:34');
+  assert.equal(r2.data.true_solar_time, '1995-08-08 00:33');
   assert.equal(pillarsOf(r2.data), '乙亥 甲申 辛未 戊子');
   assert.equal(r2.data.da_yun[0].pillar, '乙酉');
   assert.equal(r2.data.multi_school_analysis.geju.primaryPattern.name, '月劫格');

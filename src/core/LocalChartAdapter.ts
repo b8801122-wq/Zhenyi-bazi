@@ -32,7 +32,8 @@ export class LocalChartAdapter {
     const solarResult=longitude!==null?TrueSolarTimeCalculator.calculate(solarBirthday,birthTime,longitude,timeBasis):null;
     const effectiveResult=useTrueSolarTime&&solarResult?solarResult:this.buildCivilTimeResult(solarBirthday,birthTime,timeBasis),[yy,mm,dd,hh,mt]=effectiveResult.parts;
     const solarTermParts=effectiveResult.beijing_parts??solarResult?.beijing_parts;
-    const info=this.paipan.GetInfo(gender,yy,mm,dd,hh,mt,0,solarTermParts);if(!info||!Object.keys(info).length)throw new Error('本地排盘计算失败: GetInfo返回空');
+    const civilBirthYear=Number(solarBirthday.slice(0,4))||yy;
+    const info=this.paipan.GetInfo(gender,yy,mm,dd,hh,mt,0,solarTermParts,civilBirthYear);if(!info||!Object.keys(info).length)throw new Error('本地排盘计算失败: GetInfo返回空');
     return this.formatResult(info,profile,solarResult,effectiveResult,gender,solarBirthday,useTrueSolarTime);
   }
   computeFromPillars(profile:any):any{

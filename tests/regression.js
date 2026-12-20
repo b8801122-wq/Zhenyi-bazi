@@ -256,7 +256,7 @@ console.log(`v1.5.0 timing total: ${passed}/${passed}`);
 const nySummer=TrueSolarTimeCalculator.calculate('1990-07-01','12:00',-74.006,'America/New_York');
 assert.equal(nySummer.timezone_id,'America/New_York');
 assert.equal(nySummer.utc_offset_minutes,-240);
-assert.equal(nySummer.time,'10:59');
+assert.equal(nySummer.time,'11:00');
 assert.equal(nySummer.civil_time_ambiguous,false);
 passed++;
 

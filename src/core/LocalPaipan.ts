@@ -332,7 +332,7 @@ export class LocalPaipan {
   private formatSolarParts(parts:number[]):string{return `${String(parts[0]).padStart(4,'0')}-${String(parts[1]).padStart(2,'0')}-${String(parts[2]).padStart(2,'0')} ${String(parts[3]||0).padStart(2,'0')}:${String(parts[4]||0).padStart(2,'0')}:${String(parts[5]||0).padStart(2,'0')}`;}
   private buildJiaoyunDesc(nayinElement:number):string{return this.getBlindJiaoyunRule(nayinElement).desc;}
 
-  public GetInfo(gd:number,yy:number,mm:number,dd:number,hh:number,mt=0,ss=0,solarTermParts?:number[]):GanZhiInfo{
+  public GetInfo(gd:number,yy:number,mm:number,dd:number,hh:number,mt=0,ss=0,solarTermParts?:number[],civilBirthYear?:number):GanZhiInfo{
     if(![0,1].includes(gd))return {};const gz=this.GetGanZhi(yy,mm,dd,hh,mt,ss,solarTermParts);if(gz.length===0)return {};const [tg,dz,jd,jq,ix]=gz as [number[],number[],number,number[],number];const ret:any={sex:gd};const xw=this.GetXiongWang(tg[2],dz[2]),pn=tg[0]%2,big_tg:number[]=[],big_dz:number[]=[];let spanStart:number,spanEnd:number;
     if((gd===0&&pn===0)||(gd===1&&pn===1)){spanStart=jd;spanEnd=jq[ix+1];for(let i=1;i<=12;i++){big_tg.push((tg[1]+i)%10);big_dz.push((dz[1]+i)%12);}}
     else{spanStart=jq[ix];spanEnd=jd;for(let i=1;i<=12;i++){big_tg.push((tg[1]+20-i)%10);big_dz.push((dz[1]+24-i)%12);}}
@@ -345,7 +345,8 @@ export class LocalPaipan {
     for(let i=0;i<=3;i++){dayCs[i]=this.GetCs(tg[2],dz[i]);yearCs[i]=this.GetCs(tg[0],dz[i]);monthCs[i]=this.GetCs(tg[1],dz[i]);hourCs[i]=this.GetCs(tg[3],dz[i]);}
     gods[2]={index:[5,5],char:'元'};ret.na_yin=ny;ret.xw=xw;ret.gong=this.GetGong(tg[0],dz[1],dz[3]);ret.shen_gong=this.GetShenGong(tg[0],dz[1],dz[3]);ret.tai_xi=this.GetTaiXi(tg[2],dz[2]);ret.birth_jd=jd;ret.jq_table=jq;ret.jq_ix=ix;ret.tg_cg_god=gods;ret.dz_main_god=dzMain;ret.dz_cg_god=dzGod;ret.day_cs=dayCs;ret.year_cs=yearCs;ret.month_cs=monthCs;ret.hour_cs=hourCs;ret.self_qi=self;ret.big_tg=big_tg;ret.big_dz=big_dz;
     ret.qiyun_method='blind_day_div_3';ret.qiyun_source_days=blindQ.source_days;ret.qiyun_virtual_age=blindQ.virtual_age;ret.precision_qiyun_ref=precisionQ;ret.start_desc=`${blindQ.virtual_age}虚岁起运（盲派三日一岁，${blindQ.source_days}天折算）`;
-    const startYear=yy+blindQ.virtual_age-1;
+    const baseYear=(civilBirthYear&&Number.isInteger(civilBirthYear))?civilBirthYear:yy;
+    const startYear=baseYear+blindQ.virtual_age-1;
     const nayinElement=Number(ny?.[0]?.[1]);ret.jiaoyun_rule=this.getBlindJiaoyunRule(nayinElement);ret.jiaoyun_desc=this.buildJiaoyunDesc(nayinElement);
     ret.jiaoyun_events=this.buildBlindJiaoyunEvents(startYear,nayinElement,25);
     const firstJiaoyun=ret.jiaoyun_events?.[0]??null;ret.start_time=firstJiaoyun?.event_start_parts??[startYear,1,1,0,0,0];ret.start_time_window_end=firstJiaoyun?.event_end_parts??[];ret.start_event=firstJiaoyun;

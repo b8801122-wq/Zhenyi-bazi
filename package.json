@@ -5,8 +5,9 @@
   "scripts": {
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.json",
-    "test": "node tests/regression.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js && node tests/multi-school.js && node tests/worker-mcp.js",
+    "test": "node tests/regression.js && node tests/paipan-verification.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js && node tests/multi-school.js && node tests/worker-mcp.js",
     "check": "npm run build && npm test",
+    "test:paipan": "node tests/paipan-verification.js",
     "test:source": "npm run check",
     "test:schools": "node tests/multi-school.js",
     "test:worker": "node tests/worker-mcp.js",
