@@ -163,6 +163,18 @@ test('Synthesis: Five-school verdict list, voting matrix, application matrix, an
   assert.equal(syn.timingConsensus.targetYear, 2027);
   assert.ok(syn.timingConsensus.schoolSignals.length >= 4);
   assert.ok(syn.executiveSummary.includes('五派会诊总论'));
+  assert.ok(syn.citationGuidance.includes('classicalCitations'));
+  assert.ok(Array.isArray(syn.blindCitations) && syn.blindCitations.length >= 2);
+  for (const verdict of syn.schoolVerdicts) {
+    assert.ok(Array.isArray(verdict.classicalCitations) && verdict.classicalCitations.length >= 2, `missing citations for ${verdict.schoolKey}`);
+    for (const c of verdict.classicalCitations) {
+      assert.ok(c.source && c.chapter && c.quote && c.explanation && c.relevance);
+    }
+  }
+  // Verify exact DiTianSui Geng Metal verse & QiongTong 6th-month Geng Metal quote for 1980-07-16 chart
+  assert.ok(res.data.multi_school_analysis.wangshuai.classicalCitations.some((c) => c.quote.includes('庚金带煞')));
+  assert.ok(res.data.multi_school_analysis.tiaohou.classicalCitations.some((c) => c.quote.includes('六月庚金')));
+  assert.ok(res.data.multi_school_analysis.geju.classicalCitations.some((c) => c.quote.includes('印绶喜其生身')));
 });
 
 console.log(`\nMulti-school Bazi tests: ${passed}/${passed} passed`);

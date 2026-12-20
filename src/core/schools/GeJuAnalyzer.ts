@@ -1,3 +1,4 @@
+import { buildGeJuCitations } from './classics-citations';
 import {
   BRANCH_ELEMENT,
   BRANCH_SANHE_GROUPS,
@@ -517,6 +518,11 @@ export class GeJuAnalyzer {
       },
       careerAndHierarchyNote,
       timingAssessment,
+      classicalCitations: buildGeJuCitations(
+        finalPattern.name,
+        patternStatus,
+        Boolean(primarySpecial)
+      ),
       detailedSummary: `依《子平真诠》定为「${finalPattern.name}」（${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,
     };
   }

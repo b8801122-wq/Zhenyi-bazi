@@ -1,3 +1,4 @@
+import { buildTiaoHouCitations } from './classics-citations';
 import { lookupQiongTong } from './qiongtong-data';
 import {
   BRANCH_ELEMENT,
@@ -257,6 +258,7 @@ export class TiaoHouAnalyzer {
       favorableElements,
       unfavorableElements,
       timingAssessment,
+      classicalCitations: buildTiaoHouCitations(rule, grade, climateSummary),
       detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,
     };
   }

@@ -2,6 +2,14 @@ export type WuXingElement = '木' | '火' | '土' | '金' | '水';
 export type PillarKey = 'year' | 'month' | 'day' | 'hour';
 export type SeasonalState = '旺' | '相' | '休' | '囚' | '死';
 
+export interface ClassicalCitation {
+  source: string;
+  chapter: string;
+  quote: string;
+  explanation: string;
+  relevance: string;
+}
+
 export interface SchoolPillarInfo {
   key: PillarKey;
   label: string;
@@ -96,6 +104,7 @@ export interface TiaoHouResult {
     dayunEffect: string;
     liunianEffect: string;
   };
+  classicalCitations: ClassicalCitation[];
   detailedSummary: string;
 }
 
@@ -160,6 +169,7 @@ export interface WangShuaiResult {
     dayunEffect: string;
     liunianEffect: string;
   };
+  classicalCitations: ClassicalCitation[];
   detailedSummary: string;
 }
 
@@ -208,6 +218,7 @@ export interface GeJuResult {
     dayunEffect: string;
     liunianEffect: string;
   };
+  classicalCitations: ClassicalCitation[];
   detailedSummary: string;
 }
 
@@ -282,6 +293,7 @@ export interface XinPaiWuXingResult {
   };
   favorableElements: WuXingElement[];
   unfavorableElements: WuXingElement[];
+  classicalCitations: ClassicalCitation[];
   detailedSummary: string;
 }
 
@@ -294,9 +306,12 @@ export interface SchoolVerdictItem {
   favorableElements: WuXingElement[];
   unfavorableElements: WuXingElement[];
   keyTakeaways: string[];
+  classicalCitations: ClassicalCitation[];
 }
 
 export interface MultiSchoolSynthesis {
+  citationGuidance: string;
+  blindCitations: ClassicalCitation[];
   schoolVerdicts: SchoolVerdictItem[];
   elementConsensus: {
     votes: Record<WuXingElement, { favorableBy: string[]; unfavorableBy: string[]; netScore: number }>;

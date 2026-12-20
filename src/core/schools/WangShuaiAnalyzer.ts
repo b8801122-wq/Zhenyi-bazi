@@ -1,3 +1,4 @@
+import { buildWangShuaiCitations } from './classics-citations';
 import {
   BRANCH_ELEMENT,
   CONTROLLED_BY,
@@ -382,6 +383,13 @@ export class WangShuaiAnalyzer {
         tenGodPreference,
       },
       timingAssessment,
+      classicalCitations: buildWangShuaiCitations(
+        dayStem,
+        strengthLevel,
+        strategy,
+        flowStatus,
+        conflicts.length > 0
+      ),
       detailedSummary: `${strengthSummary}取用策略「${strategy}」：用神【${yongShen.join('、') || '随运'}】、喜神【${xiShen.join('、') || '无'}】、忌神【${jiShen.join('、') || '无'}】、仇神【${chouShen.join('、') || '无'}】。五行流转状态：${flowStatus}${conflicts.length ? `（${conflicts.map((c) => c.pair).join('、')}）` : ''}。`,
     };
   }

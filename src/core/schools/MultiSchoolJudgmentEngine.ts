@@ -1,3 +1,4 @@
+import { buildBlindCitations } from './classics-citations';
 import { GeJuAnalyzer } from './GeJuAnalyzer';
 import { TiaoHouAnalyzer } from './TiaoHouAnalyzer';
 import { WangShuaiAnalyzer } from './WangShuaiAnalyzer';
@@ -61,6 +62,7 @@ export class MultiSchoolJudgmentEngine {
 
     const wangshuaiFav = unique([...wangshuai.fiveGodsRoles.yongShen, ...wangshuai.fiveGodsRoles.xiShen]);
     const wangshuaiUnfav = unique([...wangshuai.fiveGodsRoles.jiShen, ...wangshuai.fiveGodsRoles.chouShen]);
+    const blindCitations = buildBlindCitations(chart);
 
     const schoolVerdicts: SchoolVerdictItem[] = [
       {
@@ -76,6 +78,7 @@ export class MultiSchoolJudgmentEngine {
           ...(blind?.presentation?.ownership_label ? [`成果归属：${blind.presentation.ownership_label}`] : []),
           ...(blindTiming ? [`岁运重演：${blindTiming}`] : []),
         ],
+        classicalCitations: blindCitations,
       },
       {
         schoolKey: 'tiaohou',
@@ -90,6 +93,7 @@ export class MultiSchoolJudgmentEngine {
           `取用口诀：${tiaohou.qiongtongRule.principle}`,
           `急迫度：${tiaohou.climateDiagnosis.urgency}`,
         ],
+        classicalCitations: tiaohou.classicalCitations,
       },
       {
         schoolKey: 'geju',
@@ -104,6 +108,7 @@ export class MultiSchoolJudgmentEngine {
           `相神喜【${geju.xiangShen.tenGods.join('、')}】，忌【${geju.jiShen.tenGods.join('、')}】`,
           ...(geju.specialPatterns.length ? [`特殊／外格检核：${geju.specialPatterns.map((s) => `${s.name}(${s.status})`).join('、')}`] : []),
         ],
+        classicalCitations: geju.classicalCitations,
       },
       {
         schoolKey: 'wangshuai',
@@ -118,6 +123,7 @@ export class MultiSchoolJudgmentEngine {
           `用神【${wangshuai.fiveGodsRoles.yongShen.join('、')}】、喜神【${wangshuai.fiveGodsRoles.xiShen.join('、') || '无'}】、忌神【${wangshuai.fiveGodsRoles.jiShen.join('、') || '无'}】`,
           `五行流通：${wangshuai.flowAndMediation.status}`,
         ],
+        classicalCitations: wangshuai.classicalCitations,
       },
       {
         schoolKey: 'xinpai_wuxing',
@@ -132,6 +138,7 @@ export class MultiSchoolJudgmentEngine {
           xinpaiWuxing.wuxingPai.prescription.summary,
           ...(xinpaiWuxing.wuxingPai.prescription.riskAlerts.slice(0, 2)),
         ],
+        classicalCitations: xinpaiWuxing.classicalCitations,
       },
     ];
 
@@ -261,7 +268,12 @@ export class MultiSchoolJudgmentEngine {
       `⑤ 现代新派／五行派：${xinpaiWuxing.xinpai.xinpaiStrength}，${xinpaiWuxing.wuxingPai.prescription.combinedMedicine.length ? `开方药神${xinpaiWuxing.wuxingPai.prescription.combinedMedicine.join('、')}` : '原局流转无伤'}。` +
       `高度共识喜用五行：【${consensusFavorable.join('、') || '视流年动态取用'}】；高度共识忌神五行：【${consensusUnfavorable.join('、') || '无绝对忌行'}】${disputedElements.length ? `；门派分歧五行：${disputedElements.map((d) => d.element).join('、')}（详见冲突调解）` : ''}。`;
 
+    const citationGuidance =
+      '【典籍引用输出指引】本报告已为五大门派各自匹配对应本命盘的典籍原文与白话释义（见各派 classicalCitations 及 synthesis.schoolVerdicts[*].classicalCitations）。呈现批命内容时，请在每一门派段落中直接引用其典籍出处（source・chapter）、原文（quote）并结合白话释义（explanation）与本盘对应点（relevance）详加解说，以强化专业说服力，勿省略典籍引文。';
+
     return {
+      citationGuidance,
+      blindCitations,
       schoolVerdicts,
       elementConsensus: {
         votes,

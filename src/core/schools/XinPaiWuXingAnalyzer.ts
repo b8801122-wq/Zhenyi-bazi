@@ -1,3 +1,4 @@
+import { buildXinPaiWuXingCitations } from './classics-citations';
 import {
   BRANCH_ELEMENT,
   CONTROLLED_BY,
@@ -460,42 +461,47 @@ export class XinPaiWuXingAnalyzer {
       (avoidElements.length ? avoidElements : xinpaiUnfavElements).filter((e) => !combinedMedicine.includes(e))
     );
 
+    const xinpaiObj: XinPaiWuXingResult['xinpai'] = {
+      subSchool: '李涵辰新派（空亡论・反断论・百神论）',
+      dayKongWang,
+      yearKongWang,
+      voidHits,
+      monthBranchVoid,
+      strengthBasis,
+      xinpaiStrength,
+      strengthReversedFromTraditional: strengthReversed,
+      adjacentThreeChars,
+      baishenSubstitutions,
+      realStemsInChart,
+      virtualStemsNotInChart,
+      favorableElements: xinpaiFavElements,
+      unfavorableElements: xinpaiUnfavElements,
+      notes: xinpaiNotes,
+    };
+
+    const wuxingPaiObj: XinPaiWuXingResult['wuxingPai'] = {
+      subSchool: '台湾现代五行派（干支分论・生克流转・病药开方）',
+      natalStemFlow,
+      natalBranchFlow,
+      prescription: {
+        stemMedicine,
+        branchMedicine,
+        combinedMedicine,
+        avoidElements,
+        riskAlerts,
+        summary: prescriptionSummary,
+      },
+      timingFlow,
+    };
+
     return {
       school: '现代新派／五行派',
       classics: ['李涵辰新派八字（空亡论・反断论・百神论）', '台湾现代五行派（干支分论・生克流转・病药开方）'],
-      xinpai: {
-        subSchool: '李涵辰新派（空亡论・反断论・百神论）',
-        dayKongWang,
-        yearKongWang,
-        voidHits,
-        monthBranchVoid,
-        strengthBasis,
-        xinpaiStrength,
-        strengthReversedFromTraditional: strengthReversed,
-        adjacentThreeChars,
-        baishenSubstitutions,
-        realStemsInChart,
-        virtualStemsNotInChart,
-        favorableElements: xinpaiFavElements,
-        unfavorableElements: xinpaiUnfavElements,
-        notes: xinpaiNotes,
-      },
-      wuxingPai: {
-        subSchool: '台湾现代五行派（干支分论・生克流转・病药开方）',
-        natalStemFlow,
-        natalBranchFlow,
-        prescription: {
-          stemMedicine,
-          branchMedicine,
-          combinedMedicine,
-          avoidElements,
-          riskAlerts,
-          summary: prescriptionSummary,
-        },
-        timingFlow,
-      },
+      xinpai: xinpaiObj,
+      wuxingPai: wuxingPaiObj,
       favorableElements,
       unfavorableElements,
+      classicalCitations: buildXinPaiWuXingCitations(xinpaiObj, wuxingPaiObj),
       detailedSummary: `【新派】${strengthBasis}；紧贴三字：${adjacentThreeChars.map((a) => `${a.position}${a.char}(${a.role})`).join('、')}。【五行派】${prescriptionSummary}`,
     };
   }
