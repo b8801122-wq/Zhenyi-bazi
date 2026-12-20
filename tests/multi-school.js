@@ -312,11 +312,23 @@ test('v2.3.0 Classics: ShiShen QiLu (食神骑禄), Hidden Arch (暗拱), Liang 
   assert.equal(r3.ok, true);
   const xp = r3.data.multi_school_analysis.xinpai_wuxing.xinpai;
   const gj3 = r3.data.multi_school_analysis.geju;
+  const ws3 = r3.data.multi_school_analysis.wangshuai;
   assert.equal(xp.neiwaiEnvironment.length, 2);
   assert.equal(xp.liuyueRuleGuidance.available, true);
   assert.ok(xp.liuyueRuleGuidance.peakMonthsHint.includes('巳、午、未月'));
   assert.equal(gj3.primaryPattern.subPattern, '官杀生印带伤食泄秀');
   assert.ok(gj3.timingAssessment.subPatternLuckRule.includes('论印绶取运'));
+  // v2.3.1 校準：原局見寅巳申三刑＋寅申沖但五行順生流通兼巳申合，不得評為「一清到底」，須評「澄濁求清」
+  assert.equal(ws3.clarityAndTruth?.clarity, '澄浊求清');
+  assert.notEqual(ws3.clarityAndTruth?.clarity, '一清到底');
+  // 陽性對照：無刑沖交戰且五行俱全順生流通之盤（戊午 辛酉 甲寅 乙亥）仍可獲評「一清到底」
+  const rPure = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '戊午', month: '辛酉', day: '甲寅', hour: '乙亥' },
+  });
+  assert.equal(rPure.ok, true);
+  assert.equal(rPure.data.multi_school_analysis.wangshuai.clarityAndTruth?.clarity, '一清到底');
   // Ensure ALL citations across ALL 5 schools remain 100% pure Traditional Chinese
   const allCit = r3.data.multi_school_analysis.synthesis.schoolVerdicts
     .flatMap((v) => v.classicalCitations)

@@ -413,16 +413,19 @@ export function buildWangShuaiCitations(
   }
 
   if (options.clarity) {
-    const isClear = options.clarity === '一清到底' || options.clarity === '澄浊求清';
+    const isPureClear = options.clarity === '一清到底';
+    const isClarifying = options.clarity === '澄浊求清';
     citations.push({
       source: '陳素庵《滴天髓輯要》',
       chapter: '清濁論',
-      quote: isClear
+      quote: isPureClear || isClarifying
         ? '一清到底有精神，管取平生富貴真；澄濁求清清得去，時來寒谷也生春。'
         : '滿盤濁氣令人苦，一局清枯也苦人；半濁半清無去取，多成多敗度晨昏。',
-      explanation: isClear
-        ? '五行氣機清純或雖見交戰而得通關化解者，精神貫通、行運得助易顯貴氣。'
-        : '清濁並見而缺去病取清之力時，人生容易起伏反覆，須待歲運掃濁扶清方能突破。',
+      explanation: isPureClear
+        ? '五行順生流通且無地支刑沖交戰，精神貫通、一清到底，行運得助最顯清貴。'
+        : isClarifying
+          ? '原局雖見地支刑沖或五行相戰而帶濁氣，但藉順生流通、通關化生或六合牽制去濁留清，待歲運得時即能「寒谷生春」、歷練成器。'
+          : '清濁並見而缺去病取清之力時，人生容易起伏反覆，須待歲運掃濁扶清方能突破。',
       relevance: `本盤依《滴天髓・清濁論》評為「${toTraditional(options.clarity)}」。`,
     });
   }
