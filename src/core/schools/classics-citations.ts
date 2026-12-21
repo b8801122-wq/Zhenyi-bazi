@@ -391,12 +391,15 @@ export function buildTiaoHouCitations(
     );
   }
 
-  citations.push(
-    resolveCuratedCitation(
-      'liang_qiongtong_duyi',
-      `輔助辨識本組合「${key}」在梁湘潤《評注》中之獨一用神／雙用神取用結構。`
-    )
-  );
+  const LIANG_SPECIAL_KEYS = new Set(['乙巳', '乙子', '乙丑', '辛巳', '辛申', '辛寅']);
+  if (LIANG_SPECIAL_KEYS.has(key)) {
+    citations.push(
+      resolveCuratedCitation(
+        'liang_qiongtong_duyi',
+        `本組合「${key}」正屬梁湘潤《評注》特別標舉之獨一用神／辛日寅月用己特例結構。`
+      )
+    );
+  }
 
   return citations;
 }

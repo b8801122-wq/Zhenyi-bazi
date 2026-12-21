@@ -434,7 +434,7 @@ export class WangShuaiAnalyzer {
         archedElement: arch.archedElement,
         kind: arch.kind,
         roleForDayMaster: roleGroup,
-        note: `${arch.pair}${arch.kind}「${arch.archedBranch}（${arch.archedElement}·${roleGroup}）」，${effect}`,
+        note: `${arch.pair}呈「${arch.kind}」候选（暗指「${arch.archedBranch}（${arch.archedElement}·${roleGroup}）」，惟两字仅具拱夹气势、不成完整三合／三会局，须待原局或岁运填实方显），${effect}`,
       };
     });
 
@@ -443,6 +443,12 @@ export class WangShuaiAnalyzer {
     const hasThreePunishment =
       (branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申')) ||
       (branchSet.has('丑') && branchSet.has('戌') && branchSet.has('未'));
+    const hasZiMaoPunishment = branchSet.has('子') && branchSet.has('卯');
+    const hasSiShenXingHe = branchSet.has('巳') && branchSet.has('申') && !hasThreePunishment;
+    const monthInDayVoid = Boolean(pillars.day.kongWang && pillars.day.kongWang.includes(monthBranch));
+    const hasWeakUnprotectedDM =
+      (strengthLevel === '偏弱' || strengthLevel === '身弱') && supportStems.length === 0 && roots.length <= 1;
+
     let hasBranchClash = false;
     let hasSixHarm = false;
     const clashedBranches = new Set<string>();
@@ -461,7 +467,7 @@ export class WangShuaiAnalyzer {
       }
     }
     const hasBranchClashOrPunishment = hasThreePunishment || hasBranchClash;
-    const hasBranchFriction = hasBranchClashOrPunishment || hasSixHarm;
+    const hasBranchFriction = hasBranchClashOrPunishment || hasZiMaoPunishment || hasSixHarm || hasSiShenXingHe;
     let hasSixComboMitigation = false;
     if (hasBranchFriction) {
       const involved = new Set<string>([
@@ -484,26 +490,40 @@ export class WangShuaiAnalyzer {
     const mediatedCount = conflicts.filter((c) => c.presentInChart).length;
     let clarity: NonNullable<WangShuaiResult['clarityAndTruth']>['clarity'];
     let clarityNote: string;
-    if (flowStatus === '顺生流通' && unmediatedCount === 0 && missingElements.length === 0 && !hasBranchFriction) {
+    if (
+      flowStatus === '顺生流通' &&
+      unmediatedCount === 0 &&
+      missingElements.length === 0 &&
+      !hasBranchFriction &&
+      !monthInDayVoid &&
+      !hasWeakUnprotectedDM
+    ) {
       clarity = '一清到底';
-      clarityNote = '原局五行顺生流通且地支安稳无刑冲破害交战，合《滴天髓·清浊论》「一清到底有精神」之气象。';
+      clarityNote = '原局五行顺生流通且地支安稳无刑冲破害与月令空亡牵制，合《滴天髓·清浊论》「一清到底有精神」之气象。';
+    } else if (monthInDayVoid && hasWeakUnprotectedDM && (hasSiShenXingHe || hasBranchFriction)) {
+      clarity = '半浊半清';
+      clarityNote = `原局虽见五行顺生链，惟月令${monthBranch}落日柱旬空（${pillars.day.kongWang}空）${hasSiShenXingHe ? '兼见「巳申刑合」' : ''}且日主偏弱乏干头比劫印星帮扶，绝非纯粹无瑕之一清到底，属清浊并见（半浊半清）之象，须借岁运填实扶清方稳。`;
     } else if (
       (mediatedCount > 0 && unmediatedCount === 0) ||
-      (hasBranchFriction && unmediatedCount === 0 && (flowStatus === '顺生流通' || hasSixComboMitigation))
+      ((hasBranchFriction || monthInDayVoid || hasWeakUnprotectedDM) &&
+        unmediatedCount === 0 &&
+        (flowStatus === '顺生流通' || hasSixComboMitigation))
     ) {
       clarity = '澄浊求清';
       clarityNote = hasBranchClashOrPunishment
         ? '原局地支虽见刑冲交战（非纯粹无瑕之一清到底），幸得五行顺生流通或六合牵制化解，属《滴天髓·清浊论》「澄浊求清清得去，时来寒谷也生春」之象。'
-        : hasSixHarm
-          ? '原局地支略见六害牵扯（非绝对无瑕之一清到底），幸得五行顺生流通化解，属《滴天髓·清浊论》「澄浊求清」之象。'
-          : '原局虽见两行相战，幸有通关之神化克为生，属《滴天髓》「澄浊求清清得去，时来寒谷也生春」之象。';
+        : hasSiShenXingHe || hasZiMaoPunishment || hasSixHarm
+          ? `原局地支见${hasSiShenXingHe ? '「巳申刑合」' : hasZiMaoPunishment ? '「子卯相刑」' : '六害'}牵扯（非绝对无瑕之一清到底），幸得五行顺生流通化解，属《滴天髓·清浊论》「澄浊求清」之象。`
+          : monthInDayVoid
+            ? `原局月令${monthBranch}落日柱旬空（${pillars.day.kongWang}空），气机略有虚浮（非绝对无瑕之一清到底），幸得五行流通，属「澄浊求清」之象。`
+            : '原局虽见两行相战或身弱泄耗，幸有通关流通机制化克为生，属《滴天髓》「澄浊求清清得去，时来寒谷也生春」之象。';
     } else if (unmediatedCount >= 2 || (unmediatedCount >= 1 && missingElements.length >= 2)) {
       clarity = '满盘浊气';
       clarityNote = '原局多处交战且缺通关之神，气机阻滞偏枯，亟须岁运补足通关药神以扫浊取清。';
     } else {
       clarity = '半浊半清';
       clarityNote = hasBranchFriction
-        ? '原局地支见刑冲或六害交战且流通化解偏弱，属清浊并见之局，须借岁运合解去病方能稳步发挥。'
+        ? '原局地支见刑冲、刑合或六害交战且流通化解偏弱，属清浊并见之局，须借岁运合解去病方能稳步发挥。'
         : '原局清浊并见，须借岁运去病扶清方能稳定发挥；防半浊半清无去取而致起伏。';
     }
     const clarityAndTruth: NonNullable<WangShuaiResult['clarityAndTruth']> = {

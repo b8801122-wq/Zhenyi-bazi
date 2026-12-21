@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.2', `${label}: engine_version must be 2.6.2`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.3', `${label}: engine_version must be 2.6.3`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.6.2');
+  assert.equal(gc.version, '2.6.3');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -546,4 +546,48 @@ gate('Gate 10: v2.6.2 1979-07-09 00:42 civil female (己未 辛未 丁丑 庚子
   assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「未」并未落日空'));
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0/2.6.1/2.6.2)`);
+gate('Gate 11: v2.6.3 2015-09-04 09:48 Chiayi female (乙未 甲申 癸未 丁巳) — calibrated clarity, GeJu void/layered damage, autumn humidity, & Liang gating', () => {
+  const r = computePaipan({
+    birthday: '2015-09-04',
+    birth_time: '09:48',
+    gender: 'female',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'v263-2015-09-04-Chiayi-female');
+  const p = extractPillars(r.data);
+  assert.equal(`${p.year.ganzhi} ${p.month.ganzhi} ${p.day.ganzhi} ${p.hour.ganzhi}`, '乙未 甲申 癸未 丁巳');
+
+  const ms = r.data.multi_school_analysis;
+
+  // 1. 旺衰派清濁：月令申落日空＋巳申刑合＋偏弱乏比劫印星透助，絕不可誤評「一清到底」
+  assert.equal(ms.wangshuai.strengthLevel, '偏弱');
+  assert.notEqual(ms.wangshuai.clarityAndTruth?.clarity, '一清到底');
+  assert.equal(ms.wangshuai.clarityAndTruth?.clarity, '半浊半清');
+  assert.ok(
+    (ms.wangshuai.hiddenArches || []).some((a) => a.archedBranch === '午' && a.note.includes('不成完整三合／三会局')),
+    `hiddenArches note must clarify 兩字不成完整三合／三會局: ${JSON.stringify(ms.wangshuai.hiddenArches)}`
+  );
+
+  // 2. 傳統格局派：偏弱正印格兼月令落日空、巳申刑合、財星與層層食傷透干且無比劫護印，不可過譽為「成格有救应・次清」
+  assert.equal(ms.geju.primaryPattern.name, '正印格');
+  assert.equal(ms.geju.patternStatus, '成中有瑕');
+  assert.equal(ms.geju.purityLevel, '混杂');
+  assert.ok(ms.geju.poGeFactors.some((f) => f.includes('巳申刑合')), 'geju must flag 巳申刑合');
+  assert.ok(ms.geju.poGeFactors.some((f) => f.includes('旬空')), 'geju must flag 月令落日柱旬空');
+
+  // 3. 調候派：初秋申月不可過重評為「極燥」，且不應無關附掛梁湘潤「辛日寅月／獨一用神」特例引文
+  assert.equal(ms.tiaohou.climateDiagnosis.humidity, '偏燥');
+  assert.equal(
+    ms.tiaohou.classicalCitations.some((c) => c.citationId === 'liang_qiongtong_duyi'),
+    false,
+    'liang_qiongtong_duyi should not be attached to irrelevant 癸申 chart'
+  );
+
+  // 4. 新派空亡：月令申落日空（申酉空），依年支未重定為新派身弱
+  assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, true);
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.6.3)`);

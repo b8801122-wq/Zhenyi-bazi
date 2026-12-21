@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.6.2';
+const ENGINE_VERSION = 'zhenyi-multischool-2.6.3';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -375,7 +375,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.6.2',
+      version: '2.6.3',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,

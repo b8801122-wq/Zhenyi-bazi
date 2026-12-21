@@ -78,10 +78,17 @@ export class TiaoHouAnalyzer {
 
     const humDiff = dryScore - wetScore;
     const humidity: TiaoHouResult['climateDiagnosis']['humidity'] =
-      humDiff >= 4.0 ? '极燥' :
-      humDiff >= 1.5 ? '偏燥' :
-      humDiff <= -4.0 ? '寒湿' :
-      humDiff <= -1.5 ? '偏湿' : '中和';
+      ((SUMMER_MONTHS.has(monthBranch) || monthBranch === '戌') && humDiff >= 4.0) ||
+      (!WINTER_MONTHS.has(monthBranch) && humDiff >= 7.0)
+        ? '极燥'
+        : humDiff >= 1.5
+          ? '偏燥'
+          : ((WINTER_MONTHS.has(monthBranch) || monthBranch === '辰') && humDiff <= -4.0) ||
+              (!SUMMER_MONTHS.has(monthBranch) && humDiff <= -7.0)
+            ? '寒湿'
+            : humDiff <= -1.5
+              ? '偏湿'
+              : '中和';
 
     // 2. 逐项检核调候药神与忌神在原局的状态
     const visibleOtherStems = PILLAR_KEYS.filter((k) => k !== 'day').map((k) => ({

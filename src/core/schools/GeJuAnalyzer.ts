@@ -483,10 +483,21 @@ export class GeJuAnalyzer {
           if (hasAny('正官', '七杀')) chengGeFactors.push('局见官杀生印，贵气有源');
 
           // 1) 天干透财：明克印星
+          const visibleShiShang = (['year', 'month', 'hour'] as const)
+            .map((k) => pillars[k])
+            .filter((p) => p.tenGod === '伤官' || p.tenGod === '食神');
+          const hasVisibleBiJie = hasVisible('比肩', '劫财');
+          const isWeakLayeredDamage = !isStrongChart && hasVisibleWealth && visibleShiShang.length >= 2 && !hasVisibleBiJie;
+          let addedGuanShaTongGuan = false;
+
           if (hasVisibleWealth) {
             poGeFactors.push('财星透干克印，构成贪财坏印之嫌');
-            if (hasAny('比肩', '劫财')) jiuYingFactors.push('局中有比劫制财护印');
-            else if (hasAny('正官', '七杀')) jiuYingFactors.push('局中有官杀通关，化财生印');
+            if (hasVisibleBiJie) {
+              jiuYingFactors.push('局中有比劫透干制财护印');
+            } else if (hasAny('正官', '七杀') && !isWeakLayeredDamage) {
+              jiuYingFactors.push('局中有官杀通关，化财生印');
+              addedGuanShaTongGuan = true;
+            }
           }
 
           // 2) 地支财星贴克／暗损月令印星（如日支寅木偏财紧贴克月支未土正印）
@@ -509,18 +520,16 @@ export class GeJuAnalyzer {
               jiuYingFactors.push(
                 `局见${clashingBiJie.map((p) => `${p.label}支${p.branch}(${p.branchMainTenGod})`).join('、')}冲制财星护印，减轻暗财损印之患`
               );
-            } else if (hasAny('比肩', '劫财')) {
+            } else if (hasVisibleBiJie) {
               jiuYingFactors.push('局中有比劫帮身制财护印');
             }
-            if (hasAny('正官', '七杀')) {
+            if (hasAny('正官', '七杀') && !addedGuanShaTongGuan && !isWeakLayeredDamage) {
               jiuYingFactors.push('局中见官杀通关（财生官杀、官杀生印），化解地支财克印，属于破中有救');
+              addedGuanShaTongGuan = true;
             }
           }
 
           // 3) 印格透伤官／食神（依《子平真诠》：身旺可借泄秀但损清纯，身弱则泄气生财损印）
-          const visibleShiShang = (['year', 'month', 'hour'] as const)
-            .map((k) => pillars[k])
-            .filter((p) => p.tenGod === '伤官' || p.tenGod === '食神');
           if (visibleShiShang.length > 0) {
             const ssText = visibleShiShang.map((p) => `${p.label}干${p.stem}(${p.tenGod})`).join('、');
             const hasShangGuan = visibleShiShang.some((p) => p.tenGod === '伤官');
@@ -529,10 +538,14 @@ export class GeJuAnalyzer {
               purityFlaws.push(
                 `印格透${ssText}：身强虽可借其泄秀展才，但依《子平真诠》正印本喜官印纯粹，伤食既泄气又暗生财星且碍官杀，减损格局清纯度`
               );
+            } else if (visibleShiShang.length >= 2 && !hasVisibleBiJie) {
+              poGeFactors.push(
+                `身偏弱而印格透${ssText}（层层伤食泄气生财且天干无比劫护印），依《子平真诠·论印绶》属印浅身轻而用层层伤食之病，明显损正印格清贵`
+              );
             } else {
               poGeFactors.push(`身偏弱而印格透${ssText}，既泄印气又暗生财星，损正印格清用`);
-              if (hasAny('正官', '七杀') || hasAny('比肩', '劫财')) {
-                jiuYingFactors.push('局中有印比或官杀扶护，可缓冲伤食泄气');
+              if (hasVisibleBiJie || hasVisible('正官')) {
+                jiuYingFactors.push('局中有比劫或正官扶护，可局部缓冲伤食泄气');
               }
             }
           }
@@ -662,6 +675,8 @@ export class GeJuAnalyzer {
     }
 
     let hasBranchClashOrPunishment = false;
+    const hasSiShenXingHe = branchSet.has('巳') && branchSet.has('申') && !hasYinSiShen;
+    const monthInDayVoid = Boolean(pillars.day.kongWang && pillars.day.kongWang.includes(monthBranch));
 
     if (hasYinSiShen) {
       hasBranchClashOrPunishment = true;
@@ -675,6 +690,19 @@ export class GeJuAnalyzer {
       hasBranchClashOrPunishment = true;
       purityFlaws.push('原局地支见「子卯相刑」，气机略有牵扯');
     }
+    if (hasSiShenXingHe && (monthBranch === '巳' || monthBranch === '申')) {
+      hasBranchClashOrPunishment = true;
+      poGeFactors.push(`地支见「巳申刑合」（牵动月令${monthBranch}提纲），合中带刑破，损格局清纯`);
+    }
+    if (monthInDayVoid) {
+      if (!isStrongChart || hasVisible('正财', '偏财')) {
+        poGeFactors.push(
+          `月令${monthBranch}落日柱旬空（${pillars.day.kongWang}空），格根气力减损（正印／月令忌见空亡克破，须待岁运填实）`
+        );
+      } else {
+        purityFlaws.push(`月令${monthBranch}落日柱旬空（${pillars.day.kongWang}空），格根略受牵制，逢岁运填实方显全功`);
+      }
+    }
 
     for (const pair of clashPairs) {
       hasBranchClashOrPunishment = true;
@@ -686,7 +714,8 @@ export class GeJuAnalyzer {
       }
     }
 
-    if (hasBranchClashOrPunishment && sixCombos.length > 0) {
+    const hasMajorClashOrThreePunish = hasYinSiShen || hasChouXuWei || clashPairs.length > 0;
+    if (hasMajorClashOrThreePunish && sixCombos.length > 0) {
       const involvedBranches = new Set<string>([
         ...(hasYinSiShen ? ['寅', '巳', '申'] : []),
         ...(hasChouXuWei ? ['丑', '戌', '未'] : []),
@@ -944,9 +973,17 @@ export class GeJuAnalyzer {
       !primarySpecial &&
       ordinaryTenGod === '食神' &&
       (wangshuai.strengthLevel === '身弱' || wangshuai.strengthLevel === '极弱（从格候选）');
+    const isWeakYinLayeredDamage =
+      !primarySpecial &&
+      ordinaryTenGod === '正印' &&
+      !isStrongChart &&
+      hasVisible('正财', '偏财') &&
+      (['year', 'month', 'hour'] as const).filter((k) => pillars[k].tenGod === '伤官' || pillars[k].tenGod === '食神').length >= 2 &&
+      !hasVisible('比肩', '劫财');
     const hasHeavyUnmitigatedFlaw =
       (poGeFactors.length >= 3 && finalJiuYing.length <= 1) ||
       (isSevereWeakShiShen && finalJiuYing.length <= 1) ||
+      isWeakYinLayeredDamage ||
       (clashPairs.length >= 2 && finalJiuYing.length < clashPairs.length);
 
     if (poGeFactors.length === 0 && purityFlaws.length === 0 && finalChengGe.length > 0) {
