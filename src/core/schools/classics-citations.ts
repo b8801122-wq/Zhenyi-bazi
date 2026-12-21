@@ -20,6 +20,9 @@ interface QiongTongBranchPredicate {
   anyStems?: string[];
   absentStems?: string[];
   sanHeElement?: WuXingElement;
+  minStemCount?: { stem: string; count: number };
+  requirePureYin?: boolean;
+  requirePureYang?: boolean;
 }
 
 interface QiongTongBranchSpec {
@@ -220,11 +223,42 @@ function matchQiongTongBranches(
     }
   }
 
+  const YIN_STEMS = new Set(['乙', '丁', '己', '辛', '癸']);
+  const YIN_BRANCHES = new Set(['丑', '卯', '巳', '未', '酉', '亥']);
+  const isPureYin = PILLAR_KEYS.every((k) => YIN_STEMS.has(pillars[k].stem) && YIN_BRANCHES.has(pillars[k].branch));
+  const isPureYang = PILLAR_KEYS.every((k) => !YIN_STEMS.has(pillars[k].stem) && !YIN_BRANCHES.has(pillars[k].branch));
+
+  // 統計各天干於「四柱天干＋地支本氣」之實質強出現次數（不把單一中餘氣誤當作「一派／多」）
+  const strongStemCount = new Map<string, number>();
+  for (const k of PILLAR_KEYS) {
+    const p = pillars[k];
+    strongStemCount.set(p.stem, (strongStemCount.get(p.stem) ?? 0) + 1);
+    const mainHidden = p.hiddenStems[0]?.stem;
+    if (mainHidden) {
+      strongStemCount.set(mainHidden, (strongStemCount.get(mainHidden) ?? 0) + 1);
+    }
+  }
+
   const matched: MatchedBranchQuote[] = [];
   for (const br of qt.branches) {
     const pred = br.predicate;
     const reasons: string[] = [];
     let ok = true;
+
+    if (pred.requirePureYin) {
+      if (!isPureYin) continue;
+      reasons.push('四柱干支皆屬純陰');
+    }
+    if (pred.requirePureYang) {
+      if (!isPureYang) continue;
+      reasons.push('四柱干支皆屬純陽');
+    }
+
+    if (pred.minStemCount) {
+      const cnt = strongStemCount.get(pred.minStemCount.stem) ?? 0;
+      if (cnt < pred.minStemCount.count) continue;
+      reasons.push(`四柱天干與地支本氣共見 ${cnt} 處「${pred.minStemCount.stem}」（達≥${pred.minStemCount.count}成勢門檻）`);
+    }
 
     if (pred.visibleStems?.length) {
       for (const s of pred.visibleStems) {

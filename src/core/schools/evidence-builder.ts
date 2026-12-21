@@ -126,7 +126,12 @@ export function buildGeJuVerifiedClaims(
       : []),
   ];
 
-  const formatGodsWithEl = (gods: string[], allowedEls: string[], noteOnExcluded?: string): string => {
+  const formatGodsWithEl = (
+    gods: string[],
+    allowedEls: string[],
+    noteOnExcluded?: string,
+    xiangEls: string[] = []
+  ): string => {
     const dayEl = pillars.day.stemElement;
     const mapGodEl = (g: string): string => {
       if (g === '比肩' || g === '劫财' || g === '劫財') return dayEl;
@@ -142,7 +147,8 @@ export function buildGeJuVerifiedClaims(
         const el = mapGodEl(g);
         if (!el) return tg;
         if (noteOnExcluded && !allowedEls.includes(el)) {
-          return `${tg}（${el}・${noteOnExcluded}）`;
+          const reason = xiangEls.includes(el) ? '同屬相神五行、唯忌無制奪食或失衡' : noteOnExcluded;
+          return `${tg}（${el}・${reason}）`;
         }
         return `${tg}（${el}）`;
       })
@@ -152,7 +158,7 @@ export function buildGeJuVerifiedClaims(
   const patternAudit = [
     `立格口徑：${toTraditional(geju.primaryPattern.source)}（${toTraditional(geju.primaryPattern.direction)}）`,
     `相神取用：${formatGodsWithEl(geju.xiangShen.tenGods, geju.xiangShen.elements)}`,
-    `格局忌神：${formatGodsWithEl(geju.jiShen.tenGods, geju.jiShen.elements, '同屬格局五行、忌混雜破清')}`,
+    `格局忌神：${formatGodsWithEl(geju.jiShen.tenGods, geju.jiShen.elements, '同屬格局五行、忌混雜破清', geju.xiangShen.elements)}`,
   ];
 
   const statusEvidence: string[] = [
@@ -165,11 +171,13 @@ export function buildGeJuVerifiedClaims(
 
   const statusAudit = [
     `成敗評定：${toTraditional(geju.patternStatus)}（清純度：${toTraditional(geju.purityLevel)}）`,
-    ...(geju.poGeFactors.length > 0 && geju.jiuYingFactors.length > 0
+    ...(geju.patternStatus === '成格有救应'
       ? ['破中有救：存在瑕疵但原局具救應機制，不評清純無瑕']
-      : geju.poGeFactors.length === 0
-        ? ['原局未檢出刑沖破格因子']
-        : ['存在破格瑕疵且原局救應不足，須待歲運去病']),
+      : geju.poGeFactors.length > 0 && geju.jiuYingFactors.length > 0
+        ? ['病重救輕：雖見局部合解，惟原局破格／身弱瑕疵偏重難以全解，須待歲運去病扶助']
+        : geju.poGeFactors.length === 0
+          ? ['原局未檢出刑沖破格因子']
+          : ['存在破格瑕疵且原局救應不足，須待歲運去病']),
   ];
 
   const patternCitIds = pickValidCitationIds(citations, [

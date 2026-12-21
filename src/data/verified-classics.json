@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.6.1",
+  "schemaVersion": "2.6.2",
   "corpusPolicy": {
     "verbatim_classic": "逐字核校公共領域古籍原典原文（《窮通寶鑑》欄江網120格、《子平真詮》上海會文堂版、《滴天髓》原著與原註、《千里命稿》民國原刻本），禁止改寫、拼湊或斷章取義。",
     "verbatim_modern_book": "逐字核校現代命理專著原文（黃大陸《子平正宗》、劉軍《盲派-四柱難點問答》、梁湘潤《窮通寶鑑欄江網評注》、新派《內外環境論》《斷流月技巧》）。",
@@ -66,9 +66,10 @@
         {
           "quote": "或柱中多癸，滋助木神，傷滅丁火，其人奸雄梟險，曹操之徒，言清行濁，笑裡藏刀。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
@@ -126,9 +127,10 @@
         {
           "quote": "或柱中多癸，滋助木神，傷滅丁火，其人奸雄梟險，曹操之徒，言清行濁，笑裡藏刀。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         }
       ],
@@ -520,9 +522,10 @@
         {
           "quote": "或見一派丙丁傷金，不過假道斯文，有壬癸破了丙丁，技藝之流。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -708,9 +711,10 @@
         {
           "quote": "或水多困丙，多戊化癸，皆下格。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],
@@ -752,17 +756,19 @@
         {
           "quote": "或見一派癸水，又有辛金，則作旺看。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
           "quote": "若一派壬水，不特貧賤，而且夭折。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         }
       ],
@@ -799,12 +805,13 @@
         {
           "quote": "或一派癸水，有丁無丙，平常之人。",
           "predicate": {
-            "anyStems": [
-              "丁"
-            ],
             "absentStems": [
               "丙"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "丁",
+              "count": 3
+            }
           }
         },
         {
@@ -855,12 +862,13 @@
         {
           "quote": "或一派癸水，有丁無丙，平常之人。",
           "predicate": {
-            "anyStems": [
-              "丁"
-            ],
             "absentStems": [
               "丙"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "丁",
+              "count": 3
+            }
           }
         },
         {
@@ -925,12 +933,13 @@
         {
           "quote": "或一派癸水，有丁無丙，平常之人。",
           "predicate": {
-            "anyStems": [
-              "丁"
-            ],
             "absentStems": [
               "丙"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "丁",
+              "count": 3
+            }
           }
         },
         {
@@ -1127,9 +1136,10 @@
         {
           "quote": "或支多戊土，又逢天干，作從才看，無比劫方妙，一逢比劫，富屋貧人。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],
@@ -1169,9 +1179,10 @@
         {
           "quote": "支多丙火，運入火鄉，亦主顯達。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
@@ -1262,9 +1273,10 @@
         {
           "quote": "或一派丁火，大奸大詐之徒。",
           "predicate": {
-            "anyStems": [
-              "丁"
-            ]
+            "minStemCount": {
+              "stem": "丁",
+              "count": 3
+            }
           }
         },
         {
@@ -1310,17 +1322,19 @@
         {
           "quote": "或四柱多己，不逢比劫，乃為從才，富比王侯，若見比劫，貧無立錐。",
           "predicate": {
-            "anyStems": [
-              "己"
-            ]
+            "minStemCount": {
+              "stem": "己",
+              "count": 3
+            }
           }
         },
         {
           "quote": "雖或一派戊己，見甲頗有衣祿。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],
@@ -1360,9 +1374,10 @@
         {
           "quote": "或一派庚辛混雜，常人。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         },
         {
@@ -1429,9 +1444,10 @@
         {
           "quote": "或一派壬水，見一戊制，雖不科甲，亦有恩庇。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -1445,9 +1461,10 @@
         {
           "quote": "或一派戊土，亦用壬水，運喜行木，見土不祥。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
@@ -1558,20 +1575,22 @@
         {
           "quote": "或一派庚金，不見比劫，有富無貴。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或丙午日干，四柱多壬，不見戊制，名曰陰刑殺重，光棍之流。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ],
             "absentStems": [
               "戊"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         }
       ],
@@ -1674,9 +1693,10 @@
         {
           "quote": "或天干一派丙火，陽極生陰，干支兩見庚壬，登科及第。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -1721,25 +1741,28 @@
         {
           "quote": "或戊多壬少，亦屬常人。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或多壬，一戊出制，所謂眾殺猖狂，一仁可化，必主顯達，有權職。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
           "quote": "一派辛金，又為棄命從才，奇特之造，雖不科甲，亦得恩榮，但多依親戚而為進身之階。",
           "predicate": {
-            "anyStems": [
-              "辛"
-            ]
+            "minStemCount": {
+              "stem": "辛",
+              "count": 3
+            }
           }
         }
       ],
@@ -1761,9 +1784,10 @@
         {
           "quote": "四柱多丙，一壬高透為奇，定主登科及第。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
@@ -1932,9 +1956,10 @@
         {
           "quote": "或一派壬，則耑用戊土，此人雖不成名，文章邁眾，但名利虛浮。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -1996,12 +2021,13 @@
         {
           "quote": "如見一派己土，不見甲乙，名為假傷官，聰明性傲，名利虛浮。",
           "predicate": {
-            "anyStems": [
-              "己"
-            ],
             "absentStems": [
               "甲"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "己",
+              "count": 3
+            }
           }
         },
         {
@@ -2217,12 +2243,13 @@
         {
           "quote": "或四柱多丙，不見壬癸，奪了丁光，此人貧苦。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ],
             "absentStems": [
               "壬"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -2313,9 +2340,11 @@
         {
           "quote": "或年月日時，皆一派丁未之類，此為純陰，終無大用。",
           "predicate": {
-            "anyStems": [
-              "丁"
-            ]
+            "requirePureYin": true,
+            "minStemCount": {
+              "stem": "丁",
+              "count": 3
+            }
           }
         }
       ],
@@ -2363,9 +2392,10 @@
         {
           "quote": "或一派庚金，名財多身弱，主富屋貧人，妻多主事。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         },
         {
@@ -2379,23 +2409,25 @@
         {
           "quote": "或八月一派辛金，不見庚金，又無比劫，此棄命從財，富而且貴，雖不科甲，亦有異途。",
           "predicate": {
-            "anyStems": [
-              "辛"
-            ],
             "absentStems": [
               "庚"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "辛",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或九月一派戊土，洩丁火之氣，不見甲木，為傷官傷盡，非尋常可比。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ],
             "absentStems": [
               "甲"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],
@@ -2442,9 +2474,10 @@
         {
           "quote": "或一派庚金，名財多身弱，主富屋貧人，妻多主事。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         },
         {
@@ -2498,9 +2531,10 @@
         {
           "quote": "或一派庚金，名財多身弱，主富屋貧人，妻多主事。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         },
         {
@@ -2594,9 +2628,10 @@
         {
           "quote": "十一月丁火，或仲冬水多癸旺，全無比印，此作棄命從殺，亦有異途功名。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         }
       ],
@@ -2685,9 +2720,10 @@
         {
           "quote": "或一派丙火，有甲欠癸，先泰後否。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
@@ -2764,9 +2800,10 @@
         {
           "quote": "或一派丙火，有甲欠癸，先泰後否。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
@@ -2861,9 +2898,10 @@
         {
           "quote": "或丙多甲多，宜以癸庚參用。",
           "predicate": {
-            "anyStems": [
-              "甲"
-            ]
+            "minStemCount": {
+              "stem": "甲",
+              "count": 3
+            }
           }
         },
         {
@@ -3213,17 +3251,19 @@
         {
           "quote": "或一派丙火，加以丙透，運值火土，弱中復強，又一壬透，主清高榮祿。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派壬水，不見比劫，可作從才而論。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -3268,17 +3308,19 @@
         {
           "quote": "或一派丙火，加以丙透，運值火土，弱中復強，又一壬透，主清高榮祿。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派壬水，不見比劫，可作從才而論。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -3347,9 +3389,10 @@
         {
           "quote": "或一派戊土，有甲出制，又主榮顯。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],
@@ -3428,9 +3471,10 @@
         {
           "quote": "或一派乙木，無金制伏，貧而且夭也。",
           "predicate": {
-            "anyStems": [
-              "乙"
-            ]
+            "minStemCount": {
+              "stem": "乙",
+              "count": 3
+            }
           }
         }
       ],
@@ -3479,9 +3523,10 @@
         {
           "quote": "或一派丙火烈土，加以丁火制辛，癸水無根，如七八月之間旱，則苗藁矣，此命孤苦零丁。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -3530,9 +3575,10 @@
         {
           "quote": "或一派丙火烈土，加以丁火制辛，癸水無根，如七八月之間旱，則苗藁矣，此命孤苦零丁。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -3581,9 +3627,10 @@
         {
           "quote": "或一派丙火烈土，加以丁火制辛，癸水無根，如七八月之間旱，則苗藁矣，此命孤苦零丁。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ]
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         }
       ],
@@ -3854,25 +3901,28 @@
         {
           "quote": "或一派癸，不見比劫，此為從才，反主富貴，雖不科甲，恩誥有之。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派戊己，取甲制之，甲透者，富貴。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派辛庚，須用丙火，還須丁火為助。",
           "predicate": {
-            "anyStems": [
-              "辛"
-            ]
+            "minStemCount": {
+              "stem": "辛",
+              "count": 3
+            }
           }
         }
       ],
@@ -3910,25 +3960,28 @@
         {
           "quote": "或一派癸，不見比劫，此為從才，反主富貴，雖不科甲，恩誥有之。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派戊己，取甲制之，甲透者，富貴。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派辛庚，須用丙火，還須丁火為助。",
           "predicate": {
-            "anyStems": [
-              "辛"
-            ]
+            "minStemCount": {
+              "stem": "辛",
+              "count": 3
+            }
           }
         }
       ],
@@ -3966,25 +4019,28 @@
         {
           "quote": "或一派癸，不見比劫，此為從才，反主富貴，雖不科甲，恩誥有之。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派戊己，取甲制之，甲透者，富貴。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或一派辛庚，須用丙火，還須丁火為助。",
           "predicate": {
-            "anyStems": [
-              "辛"
-            ]
+            "minStemCount": {
+              "stem": "辛",
+              "count": 3
+            }
           }
         }
       ],
@@ -4228,12 +4284,13 @@
         {
           "quote": "或一派丙火，名曰假殺為權，須不見壬制者，此人假作清高，並無仁義，刑妻剋子。",
           "predicate": {
-            "anyStems": [
-              "丙"
-            ],
             "absentStems": [
               "壬"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "丙",
+              "count": 3
+            }
           }
         },
         {
@@ -4738,9 +4795,10 @@
         {
           "quote": "或一派壬水汪洋，名金水淘洗太過，不得中和，略有衣食，全無作為。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -5088,9 +5146,10 @@
         {
           "quote": "或一二辛金，一派己土，定為僧道。",
           "predicate": {
-            "anyStems": [
-              "己"
-            ]
+            "minStemCount": {
+              "stem": "己",
+              "count": 3
+            }
           }
         }
       ],
@@ -5203,17 +5262,19 @@
         {
           "quote": "戊多壬少，又主成名。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
           "quote": "或甲多戊少，因藝術而蓄金。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
@@ -5374,9 +5435,10 @@
         {
           "quote": "或支見多戊，又有甲出，名一將當關，群邪自伏，主光明磊落，名重百僚。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         },
         {
@@ -5638,9 +5700,10 @@
         {
           "quote": "或一派己土，此假從殺格，為人奸詐，且主孤貧，得甲乙出制可救。",
           "predicate": {
-            "anyStems": [
-              "己"
-            ]
+            "minStemCount": {
+              "stem": "己",
+              "count": 3
+            }
           }
         },
         {
@@ -5675,9 +5738,10 @@
         {
           "quote": "或四柱多壬，戊又透干，名假殺化權，閬苑之仙。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -5755,9 +5819,10 @@
         {
           "quote": "九月壬水進氣，其性特厚，若一派壬水，見一甲、制戌中之戊，戊又出干，斯用丙火。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -5943,9 +6008,10 @@
         {
           "quote": "或四柱多壬，戊透制之，衣衿可望。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ]
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -6400,12 +6466,13 @@
         {
           "quote": "或一派壬水，不見戊制，名冬水汪洋，奔波到老。",
           "predicate": {
-            "anyStems": [
-              "壬"
-            ],
             "absentStems": [
               "戊"
-            ]
+            ],
+            "minStemCount": {
+              "stem": "壬",
+              "count": 3
+            }
           }
         },
         {
@@ -6419,9 +6486,10 @@
         {
           "quote": "或一派庚辛，得丁出制，主名利雙全。",
           "predicate": {
-            "anyStems": [
-              "庚"
-            ]
+            "minStemCount": {
+              "stem": "庚",
+              "count": 3
+            }
           }
         }
       ],
@@ -6471,9 +6539,10 @@
         {
           "quote": "一派癸水，孤賤之流。",
           "predicate": {
-            "anyStems": [
-              "癸"
-            ]
+            "minStemCount": {
+              "stem": "癸",
+              "count": 3
+            }
           }
         },
         {
@@ -6491,9 +6560,10 @@
         {
           "quote": "或一派戊己，名殺重身輕，非貧即夭。",
           "predicate": {
-            "anyStems": [
-              "戊"
-            ]
+            "minStemCount": {
+              "stem": "戊",
+              "count": 3
+            }
           }
         }
       ],

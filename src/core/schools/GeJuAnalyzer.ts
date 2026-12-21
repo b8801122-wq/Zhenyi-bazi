@@ -559,14 +559,36 @@ export class GeJuAnalyzer {
           break;
         }
         case '食神': {
-          xiangTenGods = ['正财', '偏财', '比肩'];
-          xiangElements = unique([elOf('财星'), elOf('比劫')]);
-          jiTenGods = ['偏印'];
-          jiElements = unique([elOf('印枭')]);
-          xiangExplanation = '食神为吉神宜顺用：最喜食神生财（富贵双全），见杀则喜食神制杀';
-          jiExplanation = '最忌偏印夺食（枭神夺食）';
-          if (hasAny('正财', '偏财')) chengGeFactors.push('食神生财，福禄丰厚');
-          if (hasAny('七杀')) chengGeFactors.push('食神制杀，化险为权');
+          const isSevereWeak = wangshuai.strengthLevel === '身弱' || wangshuai.strengthLevel === '极弱（从格候选）';
+          const isSummerHeat = ['巳', '午', '未'].includes(monthBranch);
+          if (isSevereWeak) {
+            xiangTenGods = ['比肩', '劫财', '正印'];
+            xiangElements = unique([elOf('比劫'), elOf('印枭')]);
+            jiTenGods = ['七杀', '偏印'];
+            jiElements = unique([elOf('官杀')]);
+            xiangExplanation = isSummerHeat
+              ? '食神格本宜顺用生财，惟《子平真诠》明言「用食神必须身旺」；本命身弱难任满盘食伤财杀泄耗，急需比劫、正印扶身任泄（夏月燥热轻用正印兼调候不忌夺食）'
+              : '食神格本宜顺用生财，惟《子平真诠》明言「用食神必须身旺」；本命身弱难任食伤财杀泄耗，先喜比劫、正印扶身任泄，方能承接食神生财之福';
+            jiExplanation = '身弱最忌七杀攻身与财杀过重泄耗，亦忌无制偏印夺食';
+            poGeFactors.push(
+              `身弱而食伤财杀泄耗过重，依《子平真诠》用食神须身旺任泄，当前难任食神生财，急需${elOf('印枭')}${elOf('比劫')}（印比）扶助`
+            );
+            if (hasAny('正财', '偏财')) {
+              chengGeFactors.push('食神生财结构初具，惟身弱须待岁运印比扶身方能任财');
+            }
+            if (hasAny('七杀')) {
+              poGeFactors.push('身弱又见七杀与食神并存，克泄交加增重日主负担');
+            }
+          } else {
+            xiangTenGods = ['正财', '偏财', '比肩'];
+            xiangElements = unique([elOf('财星'), elOf('比劫')]);
+            jiTenGods = ['偏印'];
+            jiElements = unique([elOf('印枭')]);
+            xiangExplanation = '食神为吉神宜顺用：最喜食神生财（富贵双全），见杀则喜食神制杀';
+            jiExplanation = '最忌偏印夺食（枭神夺食）';
+            if (hasAny('正财', '偏财')) chengGeFactors.push('食神生财，福禄丰厚');
+            if (hasAny('七杀')) chengGeFactors.push('食神制杀，化险为权');
+          }
           if (hasVisible('偏印')) {
             poGeFactors.push('偏印透干夺食，损福寿与发挥');
             if (hasAny('正财', '偏财')) jiuYingFactors.push('局中有财星制枭护食救应');
@@ -672,9 +694,16 @@ export class GeJuAnalyzer {
       ]);
       const mitigating = sixCombos.filter((c) => involvedBranches.has(c.a.branch) || involvedBranches.has(c.b.branch));
       if (mitigating.length > 0) {
-        jiuYingFactors.push(
-          `地支见${mitigating.map((m) => `${m.a.label}${m.a.branch}与${m.b.label}${m.b.branch}成「${m.label}」`).join('、')}合绊牵制刑冲之势，构成破中有救、历练成器之象`
-        );
+        const comboText = mitigating.map((m) => `${m.a.label}${m.a.branch}与${m.b.label}${m.b.branch}成「${m.label}」`).join('、');
+        if (clashPairs.length >= 2 && clashPairs.length > mitigating.length) {
+          jiuYingFactors.push(
+            `地支见${comboText}可局部牵制冲势，惟多柱相冲（如双冲提纲）单合难以全解，仍须岁运化解`
+          );
+        } else {
+          jiuYingFactors.push(
+            `地支见${comboText}合绊牵制刑冲之势，构成破中有救、历练成器之象`
+          );
+        }
       }
     }
 
@@ -911,11 +940,24 @@ export class GeJuAnalyzer {
     // 4. 严格综合成败与清纯度评定
     let patternStatus: GeJuResult['patternStatus'];
     let purityLevel: GeJuResult['purityLevel'];
+    const isSevereWeakShiShen =
+      !primarySpecial &&
+      ordinaryTenGod === '食神' &&
+      (wangshuai.strengthLevel === '身弱' || wangshuai.strengthLevel === '极弱（从格候选）');
+    const hasHeavyUnmitigatedFlaw =
+      (poGeFactors.length >= 3 && finalJiuYing.length <= 1) ||
+      (isSevereWeakShiShen && finalJiuYing.length <= 1) ||
+      (clashPairs.length >= 2 && finalJiuYing.length < clashPairs.length);
 
     if (poGeFactors.length === 0 && purityFlaws.length === 0 && finalChengGe.length > 0) {
       patternStatus = '成格清纯';
       purityLevel = finalChengGe.length >= 2 && !isZaQiMonth ? '上清' : '清纯';
-    } else if ((poGeFactors.length > 0 || purityFlaws.length > 0) && finalJiuYing.length > 0 && finalChengGe.length > 0) {
+    } else if (
+      (poGeFactors.length > 0 || purityFlaws.length > 0) &&
+      finalJiuYing.length > 0 &&
+      finalChengGe.length > 0 &&
+      !hasHeavyUnmitigatedFlaw
+    ) {
       patternStatus = '成格有救应';
       purityLevel = '次清';
     } else if ((poGeFactors.length > 0 || purityFlaws.length > 0) && finalChengGe.length > 0) {
@@ -1050,7 +1092,12 @@ export class GeJuAnalyzer {
       }
     );
 
-    const formatTenGodsWithEl = (gods: string[], allowedEls: WuXingElement[], noteOnExcluded?: string): string => {
+    const formatTenGodsWithEl = (
+      gods: string[],
+      allowedEls: WuXingElement[],
+      noteOnExcluded?: string,
+      xiangEls: WuXingElement[] = []
+    ): string => {
       const mapEl = (g: string): WuXingElement | '' => {
         if (g === '比肩' || g === '劫财') return dayElement;
         if (g === '正印' || g === '偏印') return GENERATED_BY[dayElement];
@@ -1064,7 +1111,8 @@ export class GeJuAnalyzer {
           const el = mapEl(g);
           if (!el) return g;
           if (noteOnExcluded && !allowedEls.includes(el)) {
-            return `${g}(${el}・${noteOnExcluded})`;
+            const reason = xiangEls.includes(el) ? '同属相神五行、唯忌无制夺食或失衡' : noteOnExcluded;
+            return `${g}(${el}・${reason})`;
           }
           return `${g}(${el})`;
         })
@@ -1099,7 +1147,7 @@ export class GeJuAnalyzer {
       careerAndHierarchyNote,
       timingAssessment,
       classicalCitations,
-      detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${formatTenGodsWithEl(xiangTenGods, xiangElements)}】，忌【${formatTenGodsWithEl(jiTenGods, jiElements, '同属格局五行、忌混杂')}】。${careerAndHierarchyNote}`,
+      detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${formatTenGodsWithEl(xiangTenGods, xiangElements)}】，忌【${formatTenGodsWithEl(jiTenGods, jiElements, '同属格局五行、忌混杂', xiangElements)}】。${careerAndHierarchyNote}`,
     };
     return {
       ...baseResult,

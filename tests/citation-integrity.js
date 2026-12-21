@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.1', `${label}: engine_version must be 2.6.1`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.2', `${label}: engine_version must be 2.6.2`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.6.1');
+  assert.equal(gc.version, '2.6.2');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -56,6 +56,13 @@ function assertChartAntiHallucination(chart, label) {
   assert.ok(eb.boundaryGuidance && eb.boundaryGuidance.length > 20, `${label}: boundaryGuidance`);
 
   const pillarMap = getActualPillarMap(chart);
+  const YIN_STEMS = new Set(['乙', '丁', '己', '辛', '癸']);
+  const YIN_BRANCHES = new Set(['丑', '卯', '巳', '未', '酉', '亥']);
+  const YANG_STEMS = new Set(['甲', '丙', '戊', '庚', '壬']);
+  const YANG_BRANCHES = new Set(['子', '寅', '辰', '午', '申', '戌']);
+  const allPillarVals = Object.values(pillarMap);
+  const chartIsPureYin = allPillarVals.every((p) => YIN_STEMS.has(p.stem) && YIN_BRANCHES.has(p.branch));
+  const chartIsPureYang = allPillarVals.every((p) => YANG_STEMS.has(p.stem) && YANG_BRANCHES.has(p.branch));
   const verdicts = ms.synthesis.schoolVerdicts;
   assert.equal(verdicts.length, 5, `${label}: must have 5 schoolVerdicts`);
 
@@ -92,6 +99,12 @@ function assertChartAntiHallucination(chart, label) {
           for (const mb of c.matchedBranchQuotes) {
             assert.ok(validQuotes.has(mb.quote), `${label}/${c.citationId}: unknown branch quote ${mb.quote}`);
             assert.ok(mb.matchedCondition.startsWith('原局實盤命中：'), `${label}/${c.citationId}: bad matchedCondition`);
+            if (mb.quote.includes('純陰')) {
+              assert.equal(chartIsPureYin, true, `${label}/${c.citationId}: false 純陰 branch match on non-pure-Yin chart: ${mb.quote}`);
+            }
+            if (mb.quote.includes('純陽')) {
+              assert.equal(chartIsPureYang, true, `${label}/${c.citationId}: false 純陽 branch match on non-pure-Yang chart: ${mb.quote}`);
+            }
           }
         }
       } else {
@@ -489,4 +502,48 @@ gate('Gate 9: v2.6.1 2011-06-14 Chiayi female — zero 午未空 ambiguity, per-
   }
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0/2.6.1)`);
+gate('Gate 10: v2.6.2 1979-07-09 00:42 civil female (己未 辛未 丁丑 庚子) — no false 純陰 branch match & calibrated weak-DM ShiShenGe', () => {
+  const r = computePaipan({
+    birthday: '1979-07-09',
+    birth_time: '00:42',
+    gender: 'female',
+    use_true_solar_time: false,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'v262-1979-07-09-female');
+  const p = extractPillars(r.data);
+  assert.equal(`${p.year.ganzhi} ${p.month.ganzhi} ${p.day.ganzhi} ${p.hour.ganzhi}`, '己未 辛未 丁丑 庚子');
+
+  const ms = r.data.multi_school_analysis;
+
+  // 1. 窮通寶鑑 qt_丁未 不得對非純陰盤誤命中「皆一派丁未之類，此為純陰，終無大用」
+  const qtCit = ms.tiaohou.classicalCitations.find((c) => c.citationId === 'qt_丁未');
+  assert.ok(qtCit, 'qt_丁未 citation must exist');
+  const matched = qtCit.matchedBranchQuotes || [];
+  assert.equal(
+    matched.some((m) => m.quote.includes('純陰') || m.quote.includes('一派丁未')),
+    false,
+    `qt_丁未 falsely matched 純陰/一派丁未 on 己未 辛未 丁丑 庚子: ${JSON.stringify(matched)}`
+  );
+
+  // 2. 傳統格局派：身弱食神格兼雙未沖丑，不可過譽為「成格清纯」或「成格有救应・次清」
+  assert.equal(ms.geju.primaryPattern.name, '杂气食神格');
+  assert.equal(ms.geju.patternStatus, '成中有瑕');
+  assert.equal(ms.geju.purityLevel, '混杂');
+  assert.ok(
+    ms.geju.poGeFactors.some((f) => f.includes('身弱') && f.includes('食神')),
+    `Expected weak-DM ShiShen flaw in poGeFactors: ${JSON.stringify(ms.geju.poGeFactors)}`
+  );
+  assert.ok(
+    ms.geju.xiangShen.elements.includes('火') && ms.geju.xiangShen.elements.includes('木'),
+    `Weak Ding DM ShiShenGe should prioritize 火/木 (印比) in xiangShen: ${JSON.stringify(ms.geju.xiangShen)}`
+  );
+
+  // 3. 新派空亡：月令未並未落日空（日空申酉），年空子丑落於日支丑
+  assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, false);
+  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「未」并未落日空'));
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0/2.6.1/2.6.2)`);
