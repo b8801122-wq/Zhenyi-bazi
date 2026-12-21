@@ -173,6 +173,22 @@ export interface TiaoHouResult {
   unfavorableStems: string[];
   favorableElements: WuXingElement[];
   unfavorableElements: WuXingElement[];
+  jinBuHuanDayun?: {
+    source: string;
+    sourceType: 'verbatim_modern_book';
+    key: string;
+    tiaoHouPreferStems: string[];
+    tiaoHouAvoidStems: string[];
+    favorableDayunBranches: string[];
+    unfavorableDayunBranches: string[];
+    structuralNote: string;
+    currentDayunBranchHit?: {
+      dayunBranch: string;
+      alignment: '喜行地支' | '忌行地支' | '中性地支';
+      note: string;
+    };
+    caveat: string;
+  };
   timingAssessment: {
     available: boolean;
     summary: string;
@@ -327,6 +343,20 @@ export interface GeJuResult {
     explanation: string;
   };
   careerAndHierarchyNote: string;
+  sanMingDayHour?: {
+    source: string;
+    chapter: string;
+    sourceType: 'verbatim_classic';
+    auxiliaryOnly: true;
+    key: string;
+    dayPillar: string;
+    hourPillar: string;
+    generalPoem: string;
+    generalProse: string;
+    dayPillarClause?: string;
+    applicableConditions: string;
+    exceptions: string[];
+  };
   timingAssessment: {
     available: boolean;
     summary: string;

@@ -1,3 +1,4 @@
+import jinBuHuanRaw from '../../data/jinbuhuan-dayun.json';
 import { buildTiaoHouCitations } from './classics-citations';
 import { buildTiaoHouVerifiedClaims } from './evidence-builder';
 import { lookupQiongTong } from './qiongtong-data';
@@ -273,9 +274,56 @@ export class TiaoHouAnalyzer {
     }
 
     const classicalCitations = buildTiaoHouCitations(rule, grade, climateSummary, pillars);
+    const jbhEntry = (jinBuHuanRaw.entries as Record<string, {
+      tiaoHouPreferStems: string[];
+      tiaoHouAvoidStems: string[];
+      favorableDayunBranches: string[];
+      unfavorableDayunBranches: string[];
+      structuralNote: string;
+    }>)[key];
+
+    let jinBuHuanDayun: TiaoHouResult['jinBuHuanDayun'];
+    if (jbhEntry) {
+      let currentDayunBranchHit: NonNullable<TiaoHouResult['jinBuHuanDayun']>['currentDayunBranchHit'];
+      if (timing.available && timing.dayunBranch) {
+        const dyBr = timing.dayunBranch;
+        if (jbhEntry.favorableDayunBranches.includes(dyBr)) {
+          currentDayunBranchHit = {
+            dayunBranch: dyBr,
+            alignment: '喜行地支',
+            note: `當前大運地支「${dyBr}」落於《金不換大運》所列喜行地支（${jbhEntry.favorableDayunBranches.join('、')}），有助氣候調候順遂（輔助參考）。`,
+          };
+        } else if (jbhEntry.unfavorableDayunBranches.includes(dyBr)) {
+          currentDayunBranchHit = {
+            dayunBranch: dyBr,
+            alignment: '忌行地支',
+            note: `當前大運地支「${dyBr}」落於《金不換大運》所列避忌地支（${jbhEntry.unfavorableDayunBranches.join('、')}），宜留意節奏與壓力調適（輔助參考，須合參全局旺衰與格局）。`,
+          };
+        } else {
+          currentDayunBranchHit = {
+            dayunBranch: dyBr,
+            alignment: '中性地支',
+            note: `當前大運地支「${dyBr}」不在《金不換大運》該格主喜／主忌地支清單內，以五派主線合參為準。`,
+          };
+        }
+      }
+      jinBuHuanDayun = {
+        source: jinBuHuanRaw.source,
+        sourceType: 'verbatim_modern_book',
+        key,
+        tiaoHouPreferStems: jbhEntry.tiaoHouPreferStems,
+        tiaoHouAvoidStems: jbhEntry.tiaoHouAvoidStems,
+        favorableDayunBranches: jbhEntry.favorableDayunBranches,
+        unfavorableDayunBranches: jbhEntry.unfavorableDayunBranches,
+        structuralNote: jbhEntry.structuralNote,
+        ...(currentDayunBranchHit ? { currentDayunBranchHit } : {}),
+        caveat: jinBuHuanRaw.caveat,
+      };
+    }
+
     const baseResult: Omit<TiaoHouResult, 'verifiedClaims'> = {
       school: '调候派（穷通派）',
-      classics: ['《穷通宝鉴》（栏江网）', '梁湘润《穷通宝鉴栏江网评注》'],
+      classics: ['《穷通宝鉴》（栏江网）', '梁湘润《穷通宝鉴栏江网评注》', '梁湘润《金不换大运》'],
       dayMaster: dayStem,
       monthBranch,
       season: rule.season,
@@ -303,6 +351,7 @@ export class TiaoHouAnalyzer {
       unfavorableStems,
       favorableElements,
       unfavorableElements,
+      ...(jinBuHuanDayun ? { jinBuHuanDayun } : {}),
       timingAssessment,
       classicalCitations,
       detailedSummary: `${climateSummary}《穷通宝鉴》取用原则：${rule.principle}（${qiongtongStructure.mode}）。原局主调候：${primaryStatusText}；辅佐：${secondaryStatusText}；综合评定「${grade}」。${rule.classicNote}。`,

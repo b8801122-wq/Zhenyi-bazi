@@ -75,6 +75,17 @@ export function buildTiaoHouVerifiedClaims(
   } else {
     medicineAuditConditions.push('原局未命中特定雙透／三合分支，以月令總論與例外但書為主');
   }
+  if (tiaohou.jinBuHuanDayun) {
+    const jbh = tiaohou.jinBuHuanDayun;
+    const favTxt = jbh.favorableDayunBranches.join('、') || '視原局權衡';
+    const unfavTxt = jbh.unfavorableDayunBranches.join('、') || '視原局權衡';
+    const hitTxt = jbh.currentDayunBranchHit
+      ? `；當前大運支「${jbh.currentDayunBranchHit.dayunBranch}」屬【${jbh.currentDayunBranchHit.alignment}】`
+      : '';
+    medicineAuditConditions.push(
+      `梁湘潤《金不換大運》輔助對照（現代專著）：喜行地支【${favTxt}】、忌行地支【${unfavTxt}】${hitTxt}`
+    );
+  }
 
   return [
     {

@@ -1,0 +1,2269 @@
+{
+  "schemaVersion": "2.8.0",
+  "source": "梁湘潤《金不換大運》（《窮通寶鑑》大運地支喜忌體系整理）",
+  "sourceType": "verbatim_modern_book",
+  "caveat": "《金不換大運》按日干×月令整理大運地支喜忌，屬調候派大運輔助參考；原表所載極端警示語已依現代安全規範潔淨，實務須與原局旺衰、格局成敗及五派共識互參，絕不可單憑一字鐵口直斷。",
+  "entries": {
+    "甲子": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "午",
+        "未"
+      ],
+      "structuralNote": "傾向逆行相宜；喜官殺"
+    },
+    "甲丑": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "辛",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "午",
+        "未"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "甲寅": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "午",
+        "未"
+      ],
+      "structuralNote": "傾向逆行相宜；財、殺"
+    },
+    "甲卯": {
+      "tiaoHouPreferStems": [
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "大運順逆皆可權衡"
+    },
+    "甲辰": {
+      "tiaoHouPreferStems": [
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "structuralNote": "正官根深"
+    },
+    "甲巳": {
+      "tiaoHouPreferStems": [
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "午",
+        "未"
+      ],
+      "structuralNote": "根深財官"
+    },
+    "甲午": {
+      "tiaoHouPreferStems": [
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "甲未": {
+      "tiaoHouPreferStems": [
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "乙",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "寅"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "根深財官"
+    },
+    "甲申": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "寅"
+      ],
+      "unfavorableDayunBranches": [
+        "午",
+        "巳"
+      ],
+      "structuralNote": "忌無根殺旺"
+    },
+    "甲酉": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "午"
+      ],
+      "structuralNote": "正官"
+    },
+    "甲戌": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "辰"
+      ],
+      "structuralNote": "傾向順行相宜；財官"
+    },
+    "甲亥": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "午",
+        "未"
+      ],
+      "structuralNote": "傾向順行相宜；七殺"
+    },
+    "乙子": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "戌",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "丑"
+      ],
+      "structuralNote": "忌官殺成局"
+    },
+    "乙丑": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "乙寅": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "丑",
+        "亥",
+        "子"
+      ],
+      "structuralNote": "財官"
+    },
+    "乙卯": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "卯",
+        "子",
+        "亥"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "乙辰": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "戌"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "乙巳": {
+      "tiaoHouPreferStems": [
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "卯",
+        "寅"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "忌無根"
+    },
+    "乙午": {
+      "tiaoHouPreferStems": [
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "辰",
+        "卯",
+        "寅"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "忌身輕"
+    },
+    "乙未": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙",
+        "壬",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉",
+        "子"
+      ],
+      "structuralNote": "官殺"
+    },
+    "乙申": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "未",
+        "午",
+        "巳"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "忌身柔"
+    },
+    "乙酉": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "己",
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "未",
+        "午",
+        "巳"
+      ],
+      "unfavorableDayunBranches": [],
+      "structuralNote": "忌日主失根無依；忌無根"
+    },
+    "乙戌": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "酉",
+        "亥"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "乙亥": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "戊"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "甲"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "辰"
+      ],
+      "structuralNote": "喜官殺"
+    },
+    "丙子": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "申",
+        "酉"
+      ],
+      "structuralNote": "印重"
+    },
+    "丙丑": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "戌"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "structuralNote": "喜印忌根淺"
+    },
+    "丙寅": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "戌"
+      ],
+      "unfavorableDayunBranches": [
+        "卯"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "丙卯": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "己"
+      ],
+      "tiaoHouAvoidStems": [
+        "甲"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "辰"
+      ],
+      "structuralNote": "忌無官"
+    },
+    "丙辰": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "戌",
+        "丑"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午",
+        "亥",
+        "子"
+      ],
+      "structuralNote": "喜戊己"
+    },
+    "丙巳": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "戌"
+      ],
+      "structuralNote": "喜官殺"
+    },
+    "丙午": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "己",
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "亥",
+        "丑"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "喜殺"
+    },
+    "丙未": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "忌殺喜官"
+    },
+    "丙申": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "喜從化"
+    },
+    "丙酉": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "忌比劫"
+    },
+    "丙戌": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子",
+        "辰"
+      ],
+      "structuralNote": "喜殺忌官"
+    },
+    "丙亥": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "丁子": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "己",
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉",
+        "戌"
+      ],
+      "structuralNote": "七殺"
+    },
+    "丁丑": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "己",
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "structuralNote": "大忌土多"
+    },
+    "丁寅": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "己",
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜水忌土多"
+    },
+    "丁卯": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯",
+        "申",
+        "酉"
+      ],
+      "structuralNote": "無官獨殺"
+    },
+    "丁辰": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸",
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未",
+        "戌",
+        "亥"
+      ],
+      "unfavorableDayunBranches": [],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "丁巳": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "丙"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [],
+      "structuralNote": "原表大運地支未單列，調候以庚甲為要、忌丙奪光，須依原局旺衰與庚甲透藏取運"
+    },
+    "丁午": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "癸",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "戌",
+        "未"
+      ],
+      "structuralNote": "忌無水"
+    },
+    "丁未": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "壬",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙",
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "structuralNote": "喜金財"
+    },
+    "丁申": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "身強根深"
+    },
+    "丁酉": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "甲",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "未",
+        "午",
+        "巳"
+      ],
+      "unfavorableDayunBranches": [
+        "戌",
+        "丑"
+      ],
+      "structuralNote": "喜官殺"
+    },
+    "丁戌": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "丁亥": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜官忌殺混"
+    },
+    "戊子": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "辰",
+        "戌"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯",
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜辰戌坐支"
+    },
+    "戊丑": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "庚"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午",
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "戊寅": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "戊卯": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "酉"
+      ],
+      "structuralNote": "喜火"
+    },
+    "戊辰": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "戌"
+      ],
+      "structuralNote": "喜水木財官"
+    },
+    "戊巳": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉",
+        "巳",
+        "午"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "戊午": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "甲",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "戊未": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "戊申": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "庚"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子",
+        "丑"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "戊酉": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子",
+        "卯"
+      ],
+      "structuralNote": "喜身強"
+    },
+    "戊戌": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "辰"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "戊亥": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "酉",
+        "卯",
+        "辰"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "己子": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "未",
+        "戌"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "忌身弱官殺混"
+    },
+    "己丑": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "子",
+        "亥",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "未"
+      ],
+      "structuralNote": "忌比肩"
+    },
+    "己寅": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "丑",
+        "子"
+      ],
+      "structuralNote": "忌身柔"
+    },
+    "己卯": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "寅"
+      ],
+      "structuralNote": "忌官殺會"
+    },
+    "己辰": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "卯",
+        "寅",
+        "丑",
+        "戌"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "己巳": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "丙",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "戊"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "己午": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "己",
+        "庚"
+      ],
+      "favorableDayunBranches": [
+        "未",
+        "申",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "己未": {
+      "tiaoHouPreferStems": [
+        "癸",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "丑"
+      ],
+      "structuralNote": "喜七殺"
+    },
+    "己申": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "甲"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "身強"
+    },
+    "己酉": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "戌"
+      ],
+      "structuralNote": "忌無根"
+    },
+    "己戌": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丙",
+        "癸"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁",
+        "庚"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "戌"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "己亥": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "子",
+        "丑"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "忌無根"
+    },
+    "庚子": {
+      "tiaoHouPreferStems": [
+        "丁",
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "午"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "庚丑": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲",
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "未"
+      ],
+      "structuralNote": "喜木火"
+    },
+    "庚寅": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "卯",
+        "巳",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "子",
+        "丑",
+        "午"
+      ],
+      "structuralNote": "喜透土"
+    },
+    "庚卯": {
+      "tiaoHouPreferStems": [
+        "丁",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "午"
+      ],
+      "structuralNote": "喜身旺"
+    },
+    "庚辰": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "卯",
+        "寅",
+        "亥"
+      ],
+      "unfavorableDayunBranches": [
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "庚巳": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "戊",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉",
+        "亥",
+        "子"
+      ],
+      "unfavorableDayunBranches": [
+        "午"
+      ],
+      "structuralNote": "忌無根，忌缺水燥烈"
+    },
+    "庚午": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰",
+        "巳"
+      ],
+      "unfavorableDayunBranches": [
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "庚未": {
+      "tiaoHouPreferStems": [
+        "丁",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙",
+        "戊",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳"
+      ],
+      "unfavorableDayunBranches": [
+        "戌",
+        "丑"
+      ],
+      "structuralNote": "辰土濕潤可潤未燥但兼雜土氣，視原局燥濕與身強程度權衡"
+    },
+    "庚申": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "酉"
+      ],
+      "structuralNote": "忌過旺"
+    },
+    "庚酉": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申"
+      ],
+      "structuralNote": "喜七殺"
+    },
+    "庚戌": {
+      "tiaoHouPreferStems": [
+        "甲",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "子",
+        "辰"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "庚亥": {
+      "tiaoHouPreferStems": [
+        "丁",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "辰",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "卯",
+        "寅"
+      ],
+      "structuralNote": "喜土"
+    },
+    "辛子": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "喜丙丁"
+    },
+    "辛丑": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "辰",
+        "戌"
+      ],
+      "structuralNote": "喜丁、忌土重過旺"
+    },
+    "辛寅": {
+      "tiaoHouPreferStems": [
+        "己",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "structuralNote": "忌無木疏土"
+    },
+    "辛卯": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "庚"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜支坐土"
+    },
+    "辛辰": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "戌"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "辛巳": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "午",
+        "子",
+        "亥"
+      ],
+      "structuralNote": "忌水多"
+    },
+    "辛午": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜根深"
+    },
+    "辛未": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "庚"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "申"
+      ],
+      "structuralNote": "喜金印"
+    },
+    "辛申": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "酉"
+      ],
+      "structuralNote": "忌支坐酉"
+    },
+    "辛酉": {
+      "tiaoHouPreferStems": [
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "戌",
+        "子"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "辛戌": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "巳",
+        "辰"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "辛亥": {
+      "tiaoHouPreferStems": [
+        "壬",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "子",
+        "丑"
+      ],
+      "structuralNote": "喜丙官"
+    },
+    "壬子": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "丑"
+      ],
+      "structuralNote": "喜財殺"
+    },
+    "壬丑": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "己"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "structuralNote": "喜財"
+    },
+    "壬寅": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "壬卯": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "丙"
+      ],
+      "favorableDayunBranches": [
+        "辰",
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "丑",
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "壬辰": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "甲乙"
+    },
+    "壬巳": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "午"
+      ],
+      "structuralNote": "忌日主無根"
+    },
+    "壬午": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "辛",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "戌",
+        "未"
+      ],
+      "structuralNote": "喜從財"
+    },
+    "壬未": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "辛",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙",
+        "丁"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "卯"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "壬申": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "壬",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "卯"
+      ],
+      "structuralNote": "喜財"
+    },
+    "壬酉": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "卯"
+      ],
+      "structuralNote": "喜殺忌官"
+    },
+    "壬戌": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "壬亥": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛",
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "子",
+        "丑"
+      ],
+      "structuralNote": "喜財出干"
+    },
+    "癸子": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜財官"
+    },
+    "癸丑": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "辛"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜財印"
+    },
+    "癸寅": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "庚"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "申"
+      ],
+      "structuralNote": "忌官殺混"
+    },
+    "癸卯": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "忌官殺混"
+    },
+    "癸辰": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "unfavorableDayunBranches": [
+        "巳",
+        "午"
+      ],
+      "structuralNote": "忌無根"
+    },
+    "癸巳": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "壬"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [
+        "申",
+        "酉"
+      ],
+      "structuralNote": "喜有根忌七殺"
+    },
+    "癸午": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "壬",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁"
+      ],
+      "favorableDayunBranches": [],
+      "unfavorableDayunBranches": [
+        "申"
+      ],
+      "structuralNote": "若無根可參從火財順勢之象；忌日主無根"
+    },
+    "癸未": {
+      "tiaoHouPreferStems": [
+        "庚",
+        "壬",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "辰"
+      ],
+      "unfavorableDayunBranches": [],
+      "structuralNote": "忌刃重與官星混雜"
+    },
+    "癸申": {
+      "tiaoHouPreferStems": [
+        "丁"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "亥",
+        "子",
+        "丑"
+      ],
+      "unfavorableDayunBranches": [
+        "寅"
+      ],
+      "structuralNote": "忌無財局"
+    },
+    "癸酉": {
+      "tiaoHouPreferStems": [
+        "丙",
+        "辛"
+      ],
+      "tiaoHouAvoidStems": [
+        "癸"
+      ],
+      "favorableDayunBranches": [
+        "申",
+        "未",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥",
+        "子"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "癸戌": {
+      "tiaoHouPreferStems": [
+        "辛",
+        "甲"
+      ],
+      "tiaoHouAvoidStems": [
+        "丁",
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "寅",
+        "卯",
+        "巳",
+        "午"
+      ],
+      "unfavorableDayunBranches": [
+        "亥"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    },
+    "癸亥": {
+      "tiaoHouPreferStems": [
+        "丙"
+      ],
+      "tiaoHouAvoidStems": [
+        "乙",
+        "壬"
+      ],
+      "favorableDayunBranches": [
+        "巳",
+        "午",
+        "未"
+      ],
+      "unfavorableDayunBranches": [
+        "卯"
+      ],
+      "structuralNote": "依原局調候藥神透藏與大運地支生剋綜合權衡"
+    }
+  }
+}

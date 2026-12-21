@@ -41,14 +41,36 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.7.0', `${label}: engine_version must be 2.7.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.8.0', `${label}: engine_version must be 2.8.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.7.0');
+  assert.equal(gc.version, '2.8.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
+
+  // v2.8.0 invariants: JinBuHuan DaYun & SanMing DayHour strict safety, Traditional Chinese, & auxiliaryOnly
+  const jbh = ms.tiaohou.jinBuHuanDayun;
+  assert.ok(jbh, `${label}: jinBuHuanDayun missing`);
+  assert.equal(jbh.sourceType, 'verbatim_modern_book');
+  assert.equal(
+    jbh.favorableDayunBranches.some((b) => jbh.unfavorableDayunBranches.includes(b)),
+    false,
+    `${label}: jinBuHuanDayun overlapping fav/unfav branches`
+  );
+  const jbhText = `${jbh.source}${jbh.structuralNote}${jbh.caveat}${jbh.currentDayunBranchHit?.note ?? ''}`;
+  assert.equal(SIMPLIFIED_LEAK_RE.test(jbhText), false, `${label}: simplified leak in jinBuHuanDayun`);
+  assert.equal(/[夭死]|壽損/.test(jbhText), false, `${label}: scare word leaked in jinBuHuanDayun: ${jbhText}`);
+
+  const sm = ms.geju.sanMingDayHour;
+  assert.ok(sm, `${label}: sanMingDayHour missing`);
+  assert.equal(sm.sourceType, 'verbatim_classic');
+  assert.equal(sm.auxiliaryOnly, true);
+  assert.ok(Array.isArray(sm.exceptions) && sm.exceptions.length >= 2);
+  const smText = `${sm.source}${sm.chapter}${sm.generalPoem}${sm.generalProse}${sm.dayPillarClause ?? ''}${sm.applicableConditions}${sm.exceptions.join('')}`;
+  assert.equal(SIMPLIFIED_LEAK_RE.test(smText), false, `${label}: simplified leak in sanMingDayHour`);
+  assert.equal(/(夭|法死|惡死|凶死|刑死|死不全屍|屍不全死|不得善終|難善終|自縊|橫死|#\s*\d+-\d+|\b[12]-\d{2,3}\b)/.test(smText), false, `${label}: unsafe/private text leaked in sanMingDayHour`);
 
   const eb = ms.synthesis.epistemicBoundaries;
   assert.ok(eb, `${label}: epistemicBoundaries missing`);
@@ -590,4 +612,65 @@ gate('Gate 11: v2.6.3 2015-09-04 09:48 Chiayi female (乙未 甲申 癸未 丁�
   assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, true);
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.6.3)`);
+gate('Gate 12: v2.8.0 JinBuHuan 120-entry DaYun table & SanMing 120-entry Day-Hour auxiliary corpus integrity', () => {
+  const jbhCorpus = require('../src/data/jinbuhuan-dayun.json');
+  const smCorpus = require('../src/data/sanming-dayhour.json');
+
+  // 1. JinBuHuan exhaustive 120-entry sweep
+  assert.equal(Object.keys(jbhCorpus.entries).length, 120);
+  assert.equal(jbhCorpus.sourceType, 'verbatim_modern_book');
+  for (const stem of STEMS) {
+    for (const br of BRANCHES) {
+      const k = `${stem}${br}`;
+      const e = jbhCorpus.entries[k];
+      assert.ok(e, `Missing jinbuhuan key ${k}`);
+      assert.equal(
+        e.favorableDayunBranches.some((b) => e.unfavorableDayunBranches.includes(b)),
+        false,
+        `Overlapping fav/unfav branches in ${k}`
+      );
+      assert.equal(/[夭死]|壽損/.test(e.structuralNote), false, `Scare word in jinbuhuan ${k}`);
+      assert.equal(SIMPLIFIED_LEAK_RE.test(e.structuralNote), false, `Simplified leak in jinbuhuan ${k}`);
+    }
+  }
+
+  // 2. SanMing exhaustive 120-entry + dayPillarClauses sweep
+  assert.equal(Object.keys(smCorpus.entries).length, 120);
+  assert.equal(smCorpus.sourceType, 'verbatim_classic');
+  assert.equal(smCorpus.auxiliaryOnly, true);
+  assert.equal(Object.keys(smCorpus.entries['乙日辛巳'].dayPillarClauses).length, 0, '乙日辛巳 must reject cross-hour 庚辰時 garbage');
+
+  let dpTotal = 0;
+  for (const [k, e] of Object.entries(smCorpus.entries)) {
+    assert.ok(e.generalPoem.length > 0 && e.generalProse.length > 0, `Empty general text in ${k}`);
+    const hourGz = k.slice(2, 4);
+    for (const [dp, clause] of Object.entries(e.dayPillarClauses)) {
+      dpTotal++;
+      assert.ok(clause.includes(hourGz), `${k}/${dp} clause must match hour ${hourGz}`);
+    }
+    const concat = `${e.generalPoem}${e.generalProse}${Object.values(e.dayPillarClauses).join('')}`;
+    assert.equal(/(夭|法死|惡死|凶死|刑死|死不全屍|屍不全死|不得善終|難善終|自縊|橫死|#\s*\d+-\d+|\b[12]-\d{2,3}\b)/.test(concat), false, `Unsafe/private leak in SanMing ${k}`);
+    assert.equal(SIMPLIFIED_LEAK_RE.test(concat), false, `Simplified leak in SanMing ${k}`);
+  }
+  assert.ok(dpTotal >= 690, `Expected >=690 validated dayPillarClauses, got ${dpTotal}`);
+
+  // 3. Runtime integration check on 1980-07-16 09:55 Chiayi (庚申 癸未 庚寅 辛巳)
+  const r = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  const ms = r.data.multi_school_analysis;
+  assert.equal(ms.tiaohou.jinBuHuanDayun.key, '庚未');
+  assert.deepEqual(ms.tiaohou.jinBuHuanDayun.favorableDayunBranches, ['寅', '卯', '巳']);
+  assert.deepEqual(ms.tiaohou.jinBuHuanDayun.unfavorableDayunBranches, ['戌', '丑']);
+  assert.equal(ms.tiaohou.jinBuHuanDayun.currentDayunBranchHit.dayunBranch, '子');
+  assert.equal(ms.geju.sanMingDayHour.key, '庚日辛巳');
+  assert.equal(ms.geju.sanMingDayHour.auxiliaryOnly, true);
+  assert.ok(ms.geju.sanMingDayHour.dayPillarClause.startsWith('庚寅日辛巳時'));
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.8.0)`);

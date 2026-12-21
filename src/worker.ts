@@ -53,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.7.0";
+const SERVICE_VERSION = "2.8.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -90,7 +90,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一八字五派合參完整排盤（v2.6.0 五層防幻覺＋雙軌大運對照＋原子證據鏈）】完整排算四柱、真太陽時校正、盲派虛歲起運與納音交運（並於 timing_context.traditionalPrecisionTiming 與 timingConsensus.dualTrackComparison 同步提供傳統子平精算起運雙軌對照）、十二步大運、完整120流年、200+神煞，並一次輸出五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、《窮通寶鑑》120格精準分段命中分支（matchedBranchQuotes）及認知邊界（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的 quote 與 matchedBranchQuotes，嚴禁背誦外部古籍；(3) 標明三級來源與 exceptions 但書；(4) 若處於雙軌交運過渡窗（DAYUN_TRANSITION_WINDOW_DIVERGENCE），必須並列盲派大運與傳統精算大運視角並提供回測校準建議，嚴禁虛構盤面或災禍事件。",
+      "【真一八字五派合參完整排盤（v2.8.0 五層防幻覺＋雙軌大運＋人元司令＋《金不換大運》＋《三命通會》日時查表）】完整排算四柱、真太陽時校正、盲派與傳統子平精算雙軌起運、十二大運、120流年、200+神煞、月令人元司令分野（monthCommander）、梁湘潤《金不換大運》120格地支喜忌（jinBuHuanDayun）、《三命通會》十干坐十二時辰輔助象義（sanMingDayHour，僅供輔助參考不覆蓋全局）、五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）及交節／時辰邊界預警（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的原文，嚴禁背誦外部古籍；(3) 標明三級來源與 exceptions 但書，並將 jinBuHuanDayun 與 sanMingDayHour 嚴格限定為輔助參考；(4) 遇雙軌交運過渡窗或交節／時辰邊界預警時須誠實揭露，嚴禁虛構盤面或恐嚇性災禍斷語。",
     annotations: {
       title: "真一八字五派合參完整排盤",
       ...READ_ONLY_ANNOTATIONS,

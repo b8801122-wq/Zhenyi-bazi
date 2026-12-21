@@ -1,3 +1,4 @@
+import sanMingRaw from '../../data/sanming-dayhour.json';
 import { buildGeJuCitations } from './classics-citations';
 import { buildGeJuVerifiedClaims } from './evidence-builder';
 import {
@@ -1207,9 +1208,34 @@ export class GeJuAnalyzer {
         .join('、');
     };
 
+    const smKey = `${dayStem}日${pillars.hour.ganzhi}`;
+    const smEntry = (sanMingRaw.entries as Record<string, {
+      generalPoem: string;
+      generalProse: string;
+      dayPillarClauses: Record<string, string>;
+    }>)[smKey];
+    const sanMingDayHour: GeJuResult['sanMingDayHour'] = smEntry
+      ? {
+          source: sanMingRaw.source,
+          chapter: sanMingRaw.chapter,
+          sourceType: 'verbatim_classic',
+          auxiliaryOnly: true,
+          key: smKey,
+          dayPillar: pillars.day.ganzhi,
+          hourPillar: pillars.hour.ganzhi,
+          generalPoem: smEntry.generalPoem,
+          generalProse: smEntry.generalProse,
+          ...(smEntry.dayPillarClauses?.[pillars.day.ganzhi]
+            ? { dayPillarClause: smEntry.dayPillarClauses[pillars.day.ganzhi] }
+            : {}),
+          applicableConditions: sanMingRaw.applicableConditions,
+          exceptions: [...sanMingRaw.exceptions],
+        }
+      : undefined;
+
     const baseResult: Omit<GeJuResult, 'verifiedClaims'> = {
       school: '传统格局派（书房派／子平派）',
-      classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》'],
+      classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》', '《三命通会》（论十干坐十二时辰辅助参考）'],
       monthBranch,
       monthHiddenStems,
       monthCommander,
@@ -1234,6 +1260,7 @@ export class GeJuAnalyzer {
         explanation: jiExplanation,
       },
       careerAndHierarchyNote,
+      ...(sanMingDayHour ? { sanMingDayHour } : {}),
       timingAssessment,
       classicalCitations,
       detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${formatTenGodsWithEl(xiangTenGods, xiangElements)}】，忌【${formatTenGodsWithEl(jiTenGods, jiElements, '同属格局五行、忌混杂', xiangElements)}】。${careerAndHierarchyNote}`,

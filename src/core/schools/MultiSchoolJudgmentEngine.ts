@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.7.0';
+const ENGINE_VERSION = 'zhenyi-multischool-2.8.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -375,18 +375,19 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.7.0',
+      version: '2.8.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
       sourceTierSummary,
       mandatoryRules: [
-        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
+        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
         '【原子證據鏈綁定】五大門派之核心論斷須對應 verifiedClaims（每條論斷皆附實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds），不得脫離實盤證據空口論斷。',
-        '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告 classicalCitations 內已提供之 quote 與 matchedBranchQuotes，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
+        '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告 classicalCitations（含 matchedBranchQuotes）、jinBuHuanDayun 與 sanMingDayHour 內已提供之內容，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
         '【三級來源誠實標示】呈現引文時必須依 sourceType 明確區分層級：verbatim_classic 標為「古籍原典原文」、verbatim_modern_book 標為「現代專著原文」、school_axiom 標為「現代流派法則／口訣」，嚴禁將現代流派口訣偽裝為古籍原文。',
+        '【輔助參考限定界線】梁湘潤《金不換大運》（jinBuHuanDayun，現代專著）與《三命通會》十干坐十二時辰（sanMingDayHour，auxiliaryOnly）僅限作為輔助象義與大運地支參考，引用時必須一併交代其 caveat／exceptions 但書，絕不可單憑日時一柱覆蓋全局五派共識。',
         '【反斷章取義但書】凡引用任一典籍條文，必須一併呈現其適用條件（applicableConditions）與關鍵例外／但書（exceptions）；《窮通寶鑑》須先引總論原文（quote），再優先引用本盤實際命中之分支原文（matchedBranchQuotes），並明確交代未命中或忌神但書。',
-        '【認知邊界誠實揭露】必須誠實呈現 epistemicBoundaries 中的門派衝突（schoolConflicts）、臨界不確定性（uncertaintyFlags）與不可推演邊界（nonInferableLimits），不得強行圓說或誇大確定性。',
+        '【認知邊界誠實揭露】必須誠實呈現 epistemicBoundaries 中的門派衝突（schoolConflicts）、臨界不確定性（uncertaintyFlags，含交節／時辰邊界與雙軌交運過渡窗）與不可推演邊界（nonInferableLimits），不得強行圓說或誇大確定性。',
       ],
       prohibitedBehaviors: [
         '禁止憑記憶背誦回傳 JSON 以外的《窮通寶鑑》《子平真詮》《滴天髓》《三命通會》原文或口訣。',
