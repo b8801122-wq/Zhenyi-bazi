@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.3', `${label}: engine_version must be 2.6.3`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.7.0', `${label}: engine_version must be 2.7.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.6.3');
+  assert.equal(gc.version, '2.7.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);

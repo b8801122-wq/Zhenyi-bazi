@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.6.3';
+const ENGINE_VERSION = 'zhenyi-multischool-2.7.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -34,7 +34,7 @@ export class MultiSchoolJudgmentEngine {
 
     const tiaohou = this.tiaohou.analyze(pillars, timing);
     const wangshuai = this.wangshuai.analyze(chart, pillars, timing);
-    const geju = this.geju.analyze(pillars, wangshuai, timing);
+    const geju = this.geju.analyze(pillars, wangshuai, timing, chart);
     const xinpaiWuxing = this.xinpaiWuxing.analyze(pillars, wangshuai, timing);
     const synthesis = this.buildSynthesis(chart, pillars, timing, tiaohou, geju, wangshuai, xinpaiWuxing);
 
@@ -292,7 +292,7 @@ export class MultiSchoolJudgmentEngine {
         };
         const tradTiaoHou = this.tiaohou.analyze(pillars, tradContext);
         const tradWangShuai = this.wangshuai.analyze(chart, pillars, tradContext);
-        const tradGeJu = this.geju.analyze(pillars, tradWangShuai, tradContext);
+        const tradGeJu = this.geju.analyze(pillars, tradWangShuai, tradContext, chart);
         const tradXinPai = this.xinpaiWuxing.analyze(pillars, tradWangShuai, tradContext);
         traditionalSchoolSignals.push(
           { school: '调候派（传统精算大运）', signal: tradTiaoHou.timingAssessment.summary },
@@ -375,7 +375,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.6.3',
+      version: '2.7.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,

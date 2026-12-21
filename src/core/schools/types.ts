@@ -271,11 +271,26 @@ export interface SpecialPatternCandidate {
   unfavorableElements: WuXingElement[];
 }
 
+export interface MonthCommanderInfo {
+  available: boolean;
+  monthBranch: string;
+  jieName: string | null;
+  daysSinceJie: number | null;
+  commanderStem: string | null;
+  commanderElement: WuXingElement | null;
+  commanderTenGod: string | null;
+  phaseLabel: '余气司令' | '中气司令' | '本气司令' | null;
+  transparentInStems: boolean;
+  scheduleText: string;
+  note: string;
+}
+
 export interface GeJuResult {
   school: '传统格局派（书房派／子平派）';
   classics: string[];
   monthBranch: string;
   monthHiddenStems: Array<{ stem: string; label: string; tenGod: string; transparent: boolean }>;
+  monthCommander?: MonthCommanderInfo;
   primaryPattern: {
     name: string;
     subPattern?: string;

@@ -5,9 +5,10 @@
   "scripts": {
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.json",
-    "test": "node tests/regression.js && node tests/paipan-verification.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js && node tests/multi-school.js && node tests/citation-integrity.js && node tests/worker-mcp.js",
+    "test": "node tests/regression.js && node tests/paipan-verification.js && node tests/judgment-regression.js && node tests/judgment-source-benchmark.js && node tests/multi-school.js && node tests/ziping-classics-benchmark.js && node tests/citation-integrity.js && node tests/worker-mcp.js",
     "check": "npm run build && npm test",
     "test:paipan": "node tests/paipan-verification.js",
+    "test:ziping": "node tests/ziping-classics-benchmark.js",
     "test:citations": "node tests/citation-integrity.js",
     "test:source": "npm run check",
     "test:schools": "node tests/multi-school.js",

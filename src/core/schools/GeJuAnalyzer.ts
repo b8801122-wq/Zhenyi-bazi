@@ -13,6 +13,7 @@ import {
   branchesClash,
   branchesSixCombine,
   branchesSixHarm,
+  computeMonthCommander,
   getElementForTenGodGroup,
   getTenGod,
   getTenGodGroupForElement,
@@ -80,7 +81,8 @@ export class GeJuAnalyzer {
   analyze(
     pillars: Record<PillarKey, SchoolPillarInfo>,
     wangshuai: WangShuaiResult,
-    timing: TimingContext
+    timing: TimingContext,
+    chart?: any
   ): GeJuResult {
     const dayStem = pillars.day.stem;
     const dayElement = pillars.day.stemElement;
@@ -88,6 +90,7 @@ export class GeJuAnalyzer {
     const isZaQiMonth = ZAQI_BRANCHES.has(monthBranch);
     const otherStems = [pillars.year.stem, pillars.month.stem, pillars.hour.stem];
     const allBranches = PILLAR_KEYS.map((k) => pillars[k].branch);
+    const monthCommander = computeMonthCommander(chart, pillars);
 
     // 统计透干十神与地支本气十神
     const visibleTenGods = [pillars.year.tenGod, pillars.month.tenGod, pillars.hour.tenGod];
@@ -98,7 +101,7 @@ export class GeJuAnalyzer {
     const hasVisible = (...gods: string[]) => visibleTenGods.some((g) => gods.includes(g));
     const hasAny = (...gods: string[]) => allTenGods.some((g) => gods.includes(g));
 
-    // 1. 月令藏干透干分析（《子平真诠》取格正法，含辰戌丑未杂气辨识）
+    // 1. 月令藏干透干分析（《子平真诠》取格正法，含辰戌丑未杂气辨识与人元司令分野）
     const monthHiddenStems = pillars.month.hiddenStems.map((h) => ({
       stem: h.stem,
       label: h.label,
@@ -130,7 +133,40 @@ export class GeJuAnalyzer {
       (t) => t.tenGod === '比肩' || t.tenGod === '劫财'
     );
 
-    if (mainHidden && (mainHidden.tenGod === '比肩' || mainHidden.tenGod === '劫财')) {
+    const PATTERN_PRIORITY: Record<string, number> = {
+      正官: 1,
+      七杀: 2,
+      正财: 3,
+      偏财: 3,
+      正印: 4,
+      偏印: 4,
+      食神: 5,
+      伤官: 6,
+    };
+
+    const pickBestTransparent = (entries: typeof patternTransparentEntries) => {
+      if (entries.length <= 1) return entries[0];
+      const otherBranches = [pillars.year.branch, pillars.day.branch, pillars.hour.branch];
+      return [...entries].sort((a, b) => {
+        // 1) 司令真神透出最优先
+        const aCmd = monthCommander.available && monthCommander.commanderStem === a.stem ? 0 : 1;
+        const bCmd = monthCommander.available && monthCommander.commanderStem === b.stem ? 0 : 1;
+        if (aCmd !== bCmd) return aCmd - bCmd;
+        // 2) 透干兼有地支同类会支得根次之（如乙正官坐卯会未）
+        const aRoot = otherBranches.some((br) => BRANCH_ELEMENT[br] === STEM_ELEMENT[a.stem]) ? 0 : 1;
+        const bRoot = otherBranches.some((br) => BRANCH_ELEMENT[br] === STEM_ELEMENT[b.stem]) ? 0 : 1;
+        if (aRoot !== bRoot) return aRoot - bRoot;
+        // 3) 《子平真诠》官杀财印食伤立格序位
+        return (PATTERN_PRIORITY[a.tenGod] ?? 9) - (PATTERN_PRIORITY[b.tenGod] ?? 9);
+      })[0];
+    };
+
+    // 1a. 非杂气月本气为比劫（建禄／阳刃／月劫），或杂气月本气比劫且无任何财官印食伤透干
+    if (
+      mainHidden &&
+      (mainHidden.tenGod === '比肩' || mainHidden.tenGod === '劫财') &&
+      (!isZaQiMonth || patternTransparentEntries.length === 0)
+    ) {
       const mapped = tenGodToPatternName(mainHidden.tenGod, dayStem, monthBranch);
       ordinaryBaseName = mapped.name;
       ordinaryName = mapped.name;
@@ -143,7 +179,7 @@ export class GeJuAnalyzer {
           companionPatterns.push(`兼透${t.tenGod}（${t.stem}）`);
         }
       }
-    } else if (mainHidden?.transparent) {
+    } else if (mainHidden?.transparent && mainHidden.tenGod !== '比肩' && mainHidden.tenGod !== '劫财') {
       const mapped = tenGodToPatternName(mainHidden.tenGod, dayStem, monthBranch);
       ordinaryBaseName = mapped.name;
       ordinaryName = withZaQiPrefix(mapped.name, false);
@@ -151,24 +187,39 @@ export class GeJuAnalyzer {
       ordinaryDirection = mapped.direction;
       ordinarySource = isZaQiMonth ? '杂气月令本气透干' : '月令本气透干';
       ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '（杂气四墓库）' : ''}本气${mainHidden.stem}(${mainHidden.tenGod})清透于天干，立「${ordinaryName}」`;
-      for (const t of patternTransparentEntries.slice(1)) {
+      for (const t of patternTransparentEntries) {
         if (t.tenGod !== mainHidden.tenGod) {
           companionPatterns.push(`兼格：${tenGodToPatternName(t.tenGod, dayStem, monthBranch).name}`);
         }
       }
+    } else if (!isZaQiMonth && mainHidden && mainHidden.tenGod === '正官') {
+      // 《子平真诠》正法：非杂气月本气为正官（如乙生申月庚官、己生寅月甲官、丁生亥月壬官），虽不透干仍以本气立正官格，中余气透出之财印作相神
+      const mapped = tenGodToPatternName('正官', dayStem, monthBranch);
+      ordinaryBaseName = mapped.name;
+      ordinaryName = mapped.name;
+      ordinaryTenGod = '正官';
+      ordinaryDirection = mapped.direction;
+      ordinarySource = '月令本气正官当令';
+      const supportText = patternTransparentEntries.map((t) => `${t.stem}(${t.tenGod})`).join('、');
+      ordinaryBasis = `月支${monthBranch}本气${mainHidden.stem}(正官)当令，依《子平真诠》月令本气正官不透亦专立「正官格」${supportText ? `，月令透出之${supportText}作相神配用` : ''}`;
+      for (const t of patternTransparentEntries) {
+        companionPatterns.push(`兼透相神：${t.stem}(${t.tenGod})`);
+      }
     } else if (patternTransparentEntries.length > 0) {
-      const nonBiJie = patternTransparentEntries[0];
+      const nonBiJie = pickBestTransparent(patternTransparentEntries);
       const mapped = tenGodToPatternName(nonBiJie.tenGod, dayStem, monthBranch);
       ordinaryBaseName = mapped.name;
       ordinaryName = withZaQiPrefix(mapped.name, false);
       ordinaryTenGod = nonBiJie.tenGod;
       ordinaryDirection = mapped.direction;
       ordinarySource = isZaQiMonth ? `杂气月令${nonBiJie.label}透干` : `月令${nonBiJie.label}透干`;
-      ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '（杂气四墓库）' : ''}本气未透，由${nonBiJie.label}${nonBiJie.stem}(${nonBiJie.tenGod})透干立「${ordinaryName}」`;
-      if (mainHidden) {
+      ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '（杂气四墓库）' : ''}本气${mainHidden?.tenGod === '比肩' || mainHidden?.tenGod === '劫财' ? '为比劫不立正格，' : '未透，'}由${nonBiJie.label}${nonBiJie.stem}(${nonBiJie.tenGod})透干清显，依《子平真诠》立「${ordinaryName}」`;
+      if (mainHidden && mainHidden.tenGod !== '比肩' && mainHidden.tenGod !== '劫财') {
         companionPatterns.push(`月令本气潜在：${tenGodToPatternName(mainHidden.tenGod, dayStem, monthBranch).name}`);
       }
-      purityFlaws.push(`月令本气未透而借${nonBiJie.label}立格，气势不如本气清透专一`);
+      if (!isZaQiMonth) {
+        purityFlaws.push(`月令本气未透而借${nonBiJie.label}立格，气势不如本气清透专一`);
+      }
     } else {
       const fallbackGod = mainHidden?.tenGod ?? pillars.month.branchMainTenGod;
       const mapped = tenGodToPatternName(fallbackGod, dayStem, monthBranch);
@@ -1161,6 +1212,7 @@ export class GeJuAnalyzer {
       classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》'],
       monthBranch,
       monthHiddenStems,
+      monthCommander,
       primaryPattern: finalPattern,
       patternTransformation,
       positionAndOrderAudit,

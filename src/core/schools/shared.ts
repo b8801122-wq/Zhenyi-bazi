@@ -514,3 +514,218 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
     liunianBranch: null,
   };
 }
+
+/**
+ * 月令人元司令分野表（分日用事，《渊海子平》《三命通会》《子平真诠》通行三十日配额）。
+ * 每个区间按交节后累计天数切分（末段本气覆盖至下一交节）。
+ */
+export interface MonthCommanderSegment {
+  stem: string;
+  days: number;
+  phaseLabel: '余气司令' | '中气司令' | '本气司令';
+}
+
+export const MONTH_COMMANDER_SCHEDULE: Record<
+  string,
+  { jie: string; segments: MonthCommanderSegment[]; scheduleText: string }
+> = {
+  寅: {
+    jie: '立春',
+    segments: [
+      { stem: '戊', days: 7, phaseLabel: '余气司令' },
+      { stem: '丙', days: 7, phaseLabel: '中气司令' },
+      { stem: '甲', days: 16, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '立春后戊土7日、丙火7日、甲木16日',
+  },
+  卯: {
+    jie: '惊蛰',
+    segments: [
+      { stem: '甲', days: 10, phaseLabel: '余气司令' },
+      { stem: '乙', days: 20, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '惊蛰后甲木10日、乙木20日',
+  },
+  辰: {
+    jie: '清明',
+    segments: [
+      { stem: '乙', days: 9, phaseLabel: '余气司令' },
+      { stem: '癸', days: 3, phaseLabel: '中气司令' },
+      { stem: '戊', days: 18, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '清明后乙木9日、癸水3日、戊土18日',
+  },
+  巳: {
+    jie: '立夏',
+    segments: [
+      { stem: '戊', days: 5, phaseLabel: '余气司令' },
+      { stem: '庚', days: 9, phaseLabel: '中气司令' },
+      { stem: '丙', days: 16, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '立夏后戊土5日、庚金9日、丙火16日',
+  },
+  午: {
+    jie: '芒种',
+    segments: [
+      { stem: '丙', days: 10, phaseLabel: '余气司令' },
+      { stem: '己', days: 9, phaseLabel: '中气司令' },
+      { stem: '丁', days: 11, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '芒种后丙火10日、己土9日、丁火11日',
+  },
+  未: {
+    jie: '小暑',
+    segments: [
+      { stem: '丁', days: 9, phaseLabel: '余气司令' },
+      { stem: '乙', days: 3, phaseLabel: '中气司令' },
+      { stem: '己', days: 18, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '小暑后丁火9日、乙木3日、己土18日',
+  },
+  申: {
+    jie: '立秋',
+    segments: [
+      { stem: '戊', days: 10, phaseLabel: '余气司令' },
+      { stem: '壬', days: 3, phaseLabel: '中气司令' },
+      { stem: '庚', days: 17, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '立秋后戊土10日、壬水3日、庚金17日',
+  },
+  酉: {
+    jie: '白露',
+    segments: [
+      { stem: '庚', days: 10, phaseLabel: '余气司令' },
+      { stem: '辛', days: 20, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '白露后庚金10日、辛金20日',
+  },
+  戌: {
+    jie: '寒露',
+    segments: [
+      { stem: '辛', days: 9, phaseLabel: '余气司令' },
+      { stem: '丁', days: 3, phaseLabel: '中气司令' },
+      { stem: '戊', days: 18, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '寒露后辛金9日、丁火3日、戊土18日',
+  },
+  亥: {
+    jie: '立冬',
+    segments: [
+      { stem: '戊', days: 7, phaseLabel: '余气司令' },
+      { stem: '甲', days: 5, phaseLabel: '中气司令' },
+      { stem: '壬', days: 18, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '立冬后戊土7日、甲木5日、壬水18日',
+  },
+  子: {
+    jie: '大雪',
+    segments: [
+      { stem: '壬', days: 10, phaseLabel: '余气司令' },
+      { stem: '癸', days: 20, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '大雪后壬水10日、癸水20日',
+  },
+  丑: {
+    jie: '小寒',
+    segments: [
+      { stem: '癸', days: 9, phaseLabel: '余气司令' },
+      { stem: '辛', days: 3, phaseLabel: '中气司令' },
+      { stem: '己', days: 18, phaseLabel: '本气司令' },
+    ],
+    scheduleText: '小寒后癸水9日、辛金3日、己土18日',
+  },
+};
+
+export function extractJieDistances(chart: any): {
+  prevJieName: string | null;
+  nextJieName: string | null;
+  daysSincePrevJie: number | null;
+  daysToNextJie: number | null;
+} {
+  const prevName = chart?.jieqi?.prev_jie?.name ?? chart?.prev_jie?.name ?? null;
+  const nextName = chart?.jieqi?.next_jie?.name ?? chart?.next_jie?.name ?? null;
+  let daysSincePrev: number | null =
+    typeof chart?.jieqi?.days_since_prev_jie === 'number' && Number.isFinite(chart.jieqi.days_since_prev_jie)
+      ? chart.jieqi.days_since_prev_jie
+      : null;
+  let daysToNext: number | null =
+    typeof chart?.jieqi?.days_to_next_jie === 'number' && Number.isFinite(chart.jieqi.days_to_next_jie)
+      ? chart.jieqi.days_to_next_jie
+      : null;
+
+  const desc = String(chart?.jieqi?.jieqi_desc ?? chart?.jieqi_desc ?? '');
+  if (daysSincePrev === null && desc) {
+    const m = desc.match(/后(\d+)天(\d+)小时/);
+    if (m) daysSincePrev = Number(m[1]) + Number(m[2]) / 24;
+  }
+  if (daysToNext === null && desc) {
+    const m = desc.match(/前(\d+)天(\d+)小时/);
+    if (m) daysToNext = Number(m[1]) + Number(m[2]) / 24;
+  }
+
+  return {
+    prevJieName: prevName ? String(prevName) : null,
+    nextJieName: nextName ? String(nextName) : null,
+    daysSincePrevJie: daysSincePrev,
+    daysToNextJie: daysToNext,
+  };
+}
+
+export function computeMonthCommander(
+  chart: any,
+  pillars: Record<PillarKey, SchoolPillarInfo>
+): import('./types').MonthCommanderInfo {
+  const monthBranch = pillars.month.branch;
+  const spec = MONTH_COMMANDER_SCHEDULE[monthBranch];
+  const scheduleText = spec?.scheduleText ?? '';
+  const { prevJieName, daysSincePrevJie } = extractJieDistances(chart);
+
+  if (!spec || chart?.input_mode === 'pillars' || daysSincePrevJie === null || daysSincePrevJie < 0) {
+    return {
+      available: false,
+      monthBranch,
+      jieName: spec?.jie ?? prevJieName,
+      daysSinceJie: null,
+      commanderStem: null,
+      commanderElement: null,
+      commanderTenGod: null,
+      phaseLabel: null,
+      transparentInStems: false,
+      scheduleText,
+      note: '四柱直排或未提供交节精确日数，不推算月令人元司令分野。',
+    };
+  }
+
+  let acc = 0;
+  let chosen = spec.segments[spec.segments.length - 1];
+  for (const seg of spec.segments) {
+    acc += seg.days;
+    if (daysSincePrevJie < acc) {
+      chosen = seg;
+      break;
+    }
+  }
+
+  const dayStem = pillars.day.stem;
+  const otherStems = [pillars.year.stem, pillars.month.stem, pillars.hour.stem];
+  const commanderElement = STEM_ELEMENT[chosen.stem] ?? null;
+  const commanderTenGod = getTenGod(dayStem, chosen.stem);
+  const transparentInStems = otherStems.includes(chosen.stem);
+  const roundedDays = Number(daysSincePrevJie.toFixed(2));
+  const jieLabel = prevJieName || spec.jie;
+
+  return {
+    available: true,
+    monthBranch,
+    jieName: jieLabel,
+    daysSinceJie: roundedDays,
+    commanderStem: chosen.stem,
+    commanderElement,
+    commanderTenGod,
+    phaseLabel: chosen.phaseLabel,
+    transparentInStems,
+    scheduleText,
+    note: `生于「${jieLabel}」后 ${roundedDays} 天，依《子平真诠》月令人元司令分野（${scheduleText}），当令主事为「${chosen.stem}（${commanderElement}・${commanderTenGod}・${chosen.phaseLabel}）」${transparentInStems ? '，且天干透出，属真神得用之象' : '，藏于月令待引'}。`,
+  };
+}
+

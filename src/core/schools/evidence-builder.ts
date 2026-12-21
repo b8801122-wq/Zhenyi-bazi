@@ -1,5 +1,5 @@
 import { toTraditional } from './classics-citations';
-import { CONTROLLED_BY, CONTROLS, GENERATED_BY, GENERATES, PILLAR_KEYS, unique } from './shared';
+import { CONTROLLED_BY, CONTROLS, GENERATED_BY, GENERATES, PILLAR_KEYS, extractJieDistances, unique } from './shared';
 import type {
   ClassicalCitation,
   EpistemicBoundaries,
@@ -119,6 +119,11 @@ export function buildGeJuVerifiedClaims(
 
   const patternEvidence = [
     `月令：月柱支${pillars.month.branch}藏干【${monthHiddenSummary}】`,
+    ...(geju.monthCommander?.available
+      ? [
+          `人元司令分野：生於「${toTraditional(geju.monthCommander.jieName ?? '')}」後 ${geju.monthCommander.daysSinceJie} 天，當令主事「${geju.monthCommander.commanderStem}（${geju.monthCommander.commanderElement}・${toTraditional(geju.monthCommander.commanderTenGod ?? '')}・${toTraditional(geju.monthCommander.phaseLabel ?? '')}）」${geju.monthCommander.transparentInStems ? '（已透干・真神得用）' : '（未透干）'}`,
+        ]
+      : []),
     visibleStemsEvidence,
     ...(geju.patternTransformation?.triggered ? [`會合變化：${toTraditional(geju.patternTransformation.note)}`] : []),
     ...(geju.specialPatterns.length
@@ -572,6 +577,92 @@ export function buildEpistemicBoundaries(
       description: '目前為無出生年份／未指定目標歲運之靜態排盤模式。',
       impact: '僅能論原局靜態結構，無法推算具體大運交運年份與流年應期。',
     });
+  }
+
+  // 9. 交節／立春 24 小時內邊界預警（防止出生分鐘誤差導致換月／換年）
+  if (chart?.input_mode !== 'pillars') {
+    const jieDist = extractJieDistances(chart);
+    const hoursFromPrev = jieDist.daysSincePrevJie !== null ? jieDist.daysSincePrevJie * 24 : null;
+    const hoursToNext = jieDist.daysToNextJie !== null ? jieDist.daysToNextJie * 24 : null;
+    let closestJieName: string | null = null;
+    let closestHours: number | null = null;
+    let directionText = '';
+
+    if (hoursFromPrev !== null && hoursFromPrev >= 0 && hoursFromPrev <= 24) {
+      closestJieName = jieDist.prevJieName;
+      closestHours = hoursFromPrev;
+      directionText = '後';
+    }
+    if (
+      hoursToNext !== null &&
+      hoursToNext >= 0 &&
+      hoursToNext <= 24 &&
+      (closestHours === null || hoursToNext < closestHours)
+    ) {
+      closestJieName = jieDist.nextJieName;
+      closestHours = hoursToNext;
+      directionText = '前';
+    }
+
+    if (closestJieName && closestHours !== null) {
+      const wholeH = Math.floor(closestHours);
+      const wholeM = Math.round((closestHours - wholeH) * 60);
+      const isLiChun = closestJieName === '立春';
+      uncertaintyFlags.push({
+        code: 'SOLAR_TERM_BOUNDARY_WARNING',
+        severity: closestHours <= 6 || isLiChun ? 'high' : 'medium',
+        description: isLiChun
+          ? `出生時刻落於「立春」${directionText}僅 ${wholeH} 小時 ${wholeM} 分，屬立春換年換月高度敏感窗口。`
+          : `出生時刻落於「${toTraditional(closestJieName)}」交節${directionText}僅 ${wholeH} 小時 ${wholeM} 分（24 小時以內）。`,
+        impact: isLiChun
+          ? '若實際出生時間或真太陽時有數分鐘～數小時誤差跨越立春，將同時改變年柱、月柱與大運順逆方向，請務必以出生證明核實精確分秒。'
+          : '若實際出生時間誤差跨越交節時刻，將改變月柱、主格局、月令人元司令與起運歲數，建議核實精確出生分鐘。',
+      });
+    }
+
+    // 10. 時辰交界 ±15 分鐘預警（含 23:00／00:00 子時日界）
+    const effTime = String(chart?.effective_time ?? chart?.true_solar_time ?? '');
+    const tm = effTime.match(/(\d{2}):(\d{2})/);
+    if (tm) {
+      const hh = Number(tm[1]);
+      const mm = Number(tm[2]);
+      const totalMin = hh * 60 + mm;
+      const boundaries: Array<{ min: number; label: string; isZi: boolean }> = [
+        { min: 0, label: '00:00（早晚子時日界）', isZi: true },
+        { min: 60, label: '01:00（子丑交界）', isZi: false },
+        { min: 180, label: '03:00（丑寅交界）', isZi: false },
+        { min: 300, label: '05:00（寅卯交界）', isZi: false },
+        { min: 420, label: '07:00（卯辰交界）', isZi: false },
+        { min: 540, label: '09:00（辰巳交界）', isZi: false },
+        { min: 660, label: '11:00（巳午交界）', isZi: false },
+        { min: 780, label: '13:00（午未交界）', isZi: false },
+        { min: 900, label: '15:00（未申交界）', isZi: false },
+        { min: 1020, label: '17:00（申酉交界）', isZi: false },
+        { min: 1140, label: '19:00（酉戌交界）', isZi: false },
+        { min: 1260, label: '21:00（戌亥交界）', isZi: false },
+        { min: 1380, label: '23:00（亥子交界／夜子時起點）', isZi: true },
+        { min: 1440, label: '00:00（早晚子時日界）', isZi: true },
+      ];
+      let best = boundaries[0];
+      let bestDist = Infinity;
+      for (const b of boundaries) {
+        const d = Math.abs(totalMin - b.min);
+        if (d < bestDist) {
+          bestDist = d;
+          best = b;
+        }
+      }
+      if (bestDist <= 15) {
+        uncertaintyFlags.push({
+          code: 'SHICHEN_BOUNDARY_WARNING',
+          severity: bestDist <= 5 || best.isZi ? 'high' : 'medium',
+          description: `排盤採計時刻（${tm[1]}:${tm[2]}）距離換時辰界線「${best.label}」僅 ${bestDist} 分鐘（±15 分鐘內）。`,
+          impact: best.isZi
+            ? '子時交界處若出生記錄有幾分鐘誤差，可能同時牽動日柱與時柱（早晚子時日界），建議以過往重大事件回測雙盤定盤。'
+            : '若出生證明記錄時間與當地真太陽時存在數分鐘誤差，可能跨入相鄰時辰並改變時柱（連帶影響時柱神煞與盲派主位做功），建議核實精確分鐘。',
+        });
+      }
+    }
   }
 
   const nonInferableLimits = [
