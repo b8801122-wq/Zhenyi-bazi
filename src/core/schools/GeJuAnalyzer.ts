@@ -1050,6 +1050,27 @@ export class GeJuAnalyzer {
       }
     );
 
+    const formatTenGodsWithEl = (gods: string[], allowedEls: WuXingElement[], noteOnExcluded?: string): string => {
+      const mapEl = (g: string): WuXingElement | '' => {
+        if (g === '比肩' || g === '劫财') return dayElement;
+        if (g === '正印' || g === '偏印') return GENERATED_BY[dayElement];
+        if (g === '食神' || g === '伤官') return GENERATES[dayElement];
+        if (g === '正财' || g === '偏财') return CONTROLS[dayElement];
+        if (g === '正官' || g === '七杀') return CONTROLLED_BY[dayElement];
+        return '';
+      };
+      return gods
+        .map((g) => {
+          const el = mapEl(g);
+          if (!el) return g;
+          if (noteOnExcluded && !allowedEls.includes(el)) {
+            return `${g}(${el}・${noteOnExcluded})`;
+          }
+          return `${g}(${el})`;
+        })
+        .join('、');
+    };
+
     const baseResult: Omit<GeJuResult, 'verifiedClaims'> = {
       school: '传统格局派（书房派／子平派）',
       classics: ['《子平真诠》', '《子平正宗》', '《神峰通考》'],
@@ -1078,7 +1099,7 @@ export class GeJuAnalyzer {
       careerAndHierarchyNote,
       timingAssessment,
       classicalCitations,
-      detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${xiangTenGods.join('、')}（${xiangElements.join('、')}）】，忌【${jiTenGods.join('、')}（${jiElements.join('、')}）】。${careerAndHierarchyNote}`,
+      detailedSummary: `依《子平真诠》《子平正宗》定为「${finalPattern.name}」（子格：${subPattern}，${finalPattern.direction}），格局评定「${patternStatus}・${purityLevel}」。${finalPattern.ruleBasis}。相神喜【${formatTenGodsWithEl(xiangTenGods, xiangElements)}】，忌【${formatTenGodsWithEl(jiTenGods, jiElements, '同属格局五行、忌混杂')}】。${careerAndHierarchyNote}`,
     };
     return {
       ...baseResult,

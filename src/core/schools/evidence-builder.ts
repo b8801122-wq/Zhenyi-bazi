@@ -1,5 +1,5 @@
 import { toTraditional } from './classics-citations';
-import { PILLAR_KEYS, unique } from './shared';
+import { CONTROLLED_BY, CONTROLS, GENERATED_BY, GENERATES, PILLAR_KEYS, unique } from './shared';
 import type {
   ClassicalCitation,
   EpistemicBoundaries,
@@ -126,10 +126,33 @@ export function buildGeJuVerifiedClaims(
       : []),
   ];
 
+  const formatGodsWithEl = (gods: string[], allowedEls: string[], noteOnExcluded?: string): string => {
+    const dayEl = pillars.day.stemElement;
+    const mapGodEl = (g: string): string => {
+      if (g === '比肩' || g === '劫财' || g === '劫財') return dayEl;
+      if (g === '正印' || g === '偏印') return GENERATED_BY[dayEl];
+      if (g === '食神' || g === '伤官' || g === '傷官') return GENERATES[dayEl];
+      if (g === '正财' || g === '偏财' || g === '正財' || g === '偏財') return CONTROLS[dayEl];
+      if (g === '正官' || g === '七杀' || g === '七殺') return CONTROLLED_BY[dayEl];
+      return '';
+    };
+    return gods
+      .map((g) => {
+        const tg = toTraditional(g);
+        const el = mapGodEl(g);
+        if (!el) return tg;
+        if (noteOnExcluded && !allowedEls.includes(el)) {
+          return `${tg}（${el}・${noteOnExcluded}）`;
+        }
+        return `${tg}（${el}）`;
+      })
+      .join('、');
+  };
+
   const patternAudit = [
     `立格口徑：${toTraditional(geju.primaryPattern.source)}（${toTraditional(geju.primaryPattern.direction)}）`,
-    `相神取用：${geju.xiangShen.tenGods.map(toTraditional).join('、')}（五行：${geju.xiangShen.elements.join('、')}）`,
-    `格局忌神：${geju.jiShen.tenGods.map(toTraditional).join('、')}（五行：${geju.jiShen.elements.join('、')}）`,
+    `相神取用：${formatGodsWithEl(geju.xiangShen.tenGods, geju.xiangShen.elements)}`,
+    `格局忌神：${formatGodsWithEl(geju.jiShen.tenGods, geju.jiShen.elements, '同屬格局五行、忌混雜破清')}`,
   ];
 
   const statusEvidence: string[] = [
@@ -291,7 +314,7 @@ export function buildXinPaiWuXingVerifiedClaims(
   citations: ClassicalCitation[]
 ): VerifiedClaim[] {
   const xinpaiEvidence = [
-    `日柱${pillars.day.ganzhi}旬空：${xp.dayKongWang.join('、')}；月柱支${pillars.month.branch}${xp.monthBranchVoid ? `落入日空（改由年柱支${pillars.year.branch}主導重算）` : '未落日空'}`,
+    `日柱${pillars.day.ganzhi}旬空：${xp.dayKongWang.join('、')}；月柱支${pillars.month.branch}${xp.monthBranchVoid ? `（落入日空，改由年柱支${pillars.year.branch}主導重算）` : '（並未落日空）'}`,
     `緊貼三字實盤：${xp.adjacentThreeChars.map((a) => `${toTraditional(a.position)}${a.char}(${toTraditional(a.tenGod)}/${toTraditional(a.role)})`).join('、')}`,
     ...(xp.voidHits.length ? [`原局空亡命中：${xp.voidHits.map(toTraditional).join('、')}`] : ['原局四柱他支未落日空']),
   ];

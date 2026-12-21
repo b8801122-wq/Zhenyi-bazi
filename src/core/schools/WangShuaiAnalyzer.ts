@@ -531,7 +531,7 @@ export class WangShuaiAnalyzer {
 
     const baseResult: Omit<WangShuaiResult, 'verifiedClaims'> = {
       school: '旺衰平衡派（强弱派）',
-      classics: ['《滴天髓阐微》', '陈素庵《滴天髓辑要》', '韦千里《千里命稿》', '李铭城《子平命学计量奥秘》'],
+      classics: ['《滴天髓》（原著・刘伯温原注／任铁樵《滴天髓阐微》）', '韦千里《千里命稿》', '李铭城《子平命学计量奥秘》'],
       dayMaster: dayStem,
       dayElement,
       monthBranch,

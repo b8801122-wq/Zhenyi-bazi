@@ -453,7 +453,7 @@ export function buildWangShuaiCitations(
     citations.push(
       resolveCuratedCitation(
         isClearTier ? 'dts_qingzhuo_clear' : 'dts_qingzhuo_turbid',
-        `本盤依陳素庵《滴天髓輯要・清濁論》嚴格校準為「${toTraditional(options.clarity)}」。`
+        `本盤依《滴天髓・清濁論》嚴格校準為「${toTraditional(options.clarity)}」。`
       )
     );
   }

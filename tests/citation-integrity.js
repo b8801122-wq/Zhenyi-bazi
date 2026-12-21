@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.0', `${label}: engine_version must be 2.6.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.6.1', `${label}: engine_version must be 2.6.1`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.6.0');
+  assert.equal(gc.version, '2.6.1');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -455,4 +455,38 @@ gate('Gate 8: v2.6.0 Dual-track DaYun transition window (blind 戊子 vs traditi
   );
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0 dual-track)`);
+gate('Gate 9: v2.6.1 2011-06-14 Chiayi female — zero 午未空 ambiguity, per-ten-god WuXing labels, & accurate 《滴天髓》 attribution', () => {
+  const r = computePaipan({
+    birthday: '2011-06-14',
+    birth_time: '10:42',
+    gender: 'female',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(r.ok, true);
+  assertChartAntiHallucination(r.data, 'v261-Chiayi-2011');
+  const ms = r.data.multi_school_analysis;
+
+  // 1. 新派空亡：月令午並未落日空（日空辰巳），絕不可出現「月令午未空」歧義字串
+  assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, false);
+  assert.deepEqual(ms.xinpai_wuxing.xinpai.dayKongWang, ['辰', '巳']);
+  assert.equal(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令午未空'), false);
+  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「午」并未落日空'));
+  assert.ok(ms.xinpai_wuxing.verifiedClaims[0].chartEvidence[0].includes('月柱支午（並未落日空）'));
+
+  // 2. 正官格忌神：七殺必須明確標註屬火（同屬格局五行、忌混雜），不可合包成「忌【伤官、七杀（水）】」
+  assert.equal(ms.geju.detailedSummary.includes('伤官、七杀（水）'), false);
+  assert.ok(ms.geju.detailedSummary.includes('伤官(水)') && ms.geju.detailedSummary.includes('七杀(火・同属格局五行、忌混杂)'));
+  assert.ok(ms.geju.verifiedClaims[0].conditionAudit.some((a) => a.includes('七殺（火・同屬格局五行、忌混雜破清）')));
+
+  // 3. 滴天髓書名校準：不再將原著／劉伯溫原註標為《滴天髓輯要》
+  for (const c of ms.wangshuai.classicalCitations) {
+    if (c.citationId.startsWith('dts_')) {
+      assert.equal(c.source.includes('滴天髓輯要'), false, `${c.citationId} must not misattribute to 滴天髓輯要`);
+      assert.ok(c.source.includes('《滴天髓》'));
+    }
+  }
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0/2.6.1)`);

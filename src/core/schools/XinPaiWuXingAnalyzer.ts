@@ -232,19 +232,19 @@ export class XinPaiWuXingAnalyzer {
       strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算为「${xinpaiStrength}」${strengthReversed ? `（与传统「${wangshuai.strengthLevel}」发生旺衰反转）` : ''}`;
     } else if (wangshuai.strengthLevel === '极旺（专旺候选）') {
       xinpaiStrength = '新派从旺';
-      strengthBasis = `月令${pillars.month.branch}未空且印比极旺，新派定为「新派从旺」`;
+      strengthBasis = `月令「${pillars.month.branch}」并未落日空且印比极旺，新派定为「新派从旺」`;
     } else if (wangshuai.strengthLevel === '极弱（从格候选）') {
       xinpaiStrength = '新派从弱';
-      strengthBasis = `月令${pillars.month.branch}未空且日主孤弱无依，新派定为「新派从弱」`;
+      strengthBasis = `月令「${pillars.month.branch}」并未落日空且日主孤弱无依，新派定为「新派从弱」`;
     } else if (tradStrong) {
       xinpaiStrength = '新派身旺';
-      strengthBasis = `月令${pillars.month.branch}未空，沿月令权重定为「新派身旺」`;
+      strengthBasis = `月令「${pillars.month.branch}」并未落日空，沿月令权重定为「新派身旺」`;
     } else if (tradWeak) {
       xinpaiStrength = '新派身弱';
-      strengthBasis = `月令${pillars.month.branch}未空，沿月令权重定为「新派身弱」`;
+      strengthBasis = `月令「${pillars.month.branch}」并未落日空，沿月令权重定为「新派身弱」`;
     } else {
       xinpaiStrength = '新派中和';
-      strengthBasis = `月令${pillars.month.branch}未空且强弱均衡，新派定为「新派中和」`;
+      strengthBasis = `月令「${pillars.month.branch}」并未落日空且强弱均衡，新派定为「新派中和」`;
     }
 
     const followStrong = xinpaiStrength === '新派从旺';

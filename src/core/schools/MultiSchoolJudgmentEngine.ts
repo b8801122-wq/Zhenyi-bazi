@@ -20,7 +20,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.6.0';
+const ENGINE_VERSION = 'zhenyi-multischool-2.6.1';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -123,7 +123,7 @@ export class MultiSchoolJudgmentEngine {
       {
         schoolKey: 'wangshuai',
         schoolName: '旺衰平衡派（强弱派）',
-        classics: '《滴天髓阐微》陈素庵《滴天髓辑要》韦千里《千里命稿》李铭城《子平命学计量奥秘》',
+        classics: '《滴天髓》（原著・刘伯温原注／任铁樵《滴天髓阐微》）韦千里《千里命稿》李铭城《子平命学计量奥秘》',
         bestFor: '日主强弱底盘、五行中庸平衡、通关流通与长远大运起伏',
         headline: `${wangshuai.strengthLevel}（自党 ${(wangshuai.quantitative.selfRatio * 100).toFixed(1)}%）｜${wangshuai.strategy}`,
         favorableElements: wangshuaiFav,
@@ -375,7 +375,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.6.0',
+      version: '2.6.1',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
