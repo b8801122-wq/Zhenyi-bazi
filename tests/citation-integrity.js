@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.9.0', `${label}: engine_version must be 2.9.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.0.0', `${label}: engine_version must be 3.0.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.9.0');
+  assert.equal(gc.version, '3.0.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -797,4 +797,66 @@ gate('Gate 13: v2.9.0 six-pillar mode (hour_unknown), deceased_year cutoff, luna
   assert.equal(childCal.checkpoints.length, 0);
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.9.0)`);
+gate('Gate 14: v3.0.0 3-pillar direct mode, full 12-DaYun timeline (+ deceased_year truncation), & 12-LiuYue 5-school scanner', () => {
+  const { analyzeAnnualLiuYue } = require('../dist/core/schools/TimelineAnalyzer.js');
+  const { LocalChartAdapter } = require('../dist/core/LocalChartAdapter.js');
+
+  // 1. Three-pillar direct mode (no hour)
+  const three = computePaipan({
+    input_mode: 'pillars',
+    gender: 'male',
+    direct_pillars: { year: '庚申', month: '癸未', day: '庚寅' },
+  });
+  assert.equal(three.ok, true);
+  assert.equal(three.data.hour_unknown, true);
+  assert.equal(three.data.bazi.hour_pillar.heavenly_stem, '');
+  assert.equal(three.data.bazi.hour_pillar.earthly_branch, '');
+  assertChartAntiHallucination(three.data, 'v300-three-pillar-direct');
+  assert.ok(
+    three.data.multi_school_analysis.synthesis.epistemicBoundaries.uncertaintyFlags.some(
+      (f) => f.code === 'HOUR_PILLAR_UNKNOWN'
+    )
+  );
+
+  // 2. Full 12-DaYun timeline on Chiayi 1980 + deceased_year truncation
+  const full = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  const tl = full.data.multi_school_analysis.synthesis.timingConsensus.dayunTimeline;
+  assert.ok(tl && tl.available === true);
+  assert.equal(tl.totalSteps, 12);
+  assert.equal(tl.steps.length, 12);
+  assert.ok(tl.steps.some((s) => s.pillar === '戊子' && s.isCurrent === true));
+  assert.equal(SIMPLIFIED_LEAK_RE.test(JSON.stringify(tl)), false, 'dayunTimeline must be pure Traditional Chinese');
+
+  const dec = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    deceased_year: 2010,
+  });
+  const decTl = dec.data.multi_school_analysis.synthesis.timingConsensus.dayunTimeline;
+  assert.equal(decTl.truncatedAtDeceasedYear, 2010);
+  assert.ok(decTl.steps.length < 12 && decTl.steps.every((s) => (s.startYear || 0) <= 2010 && (s.endYear || 0) <= 2010));
+
+  // 3. 12-LiuYue five-school scanner for 2026
+  const adapter = new LocalChartAdapter();
+  const baseMonths = adapter.buildFlowMonths(2026, '庚');
+  const scan = analyzeAnnualLiuYue(full.data, 2026, baseMonths);
+  assert.equal(scan.available, true);
+  assert.equal(scan.targetYear, 2026);
+  assert.equal(scan.liunianPillar, '丙午');
+  assert.equal(scan.dayunPillar, '戊子');
+  assert.equal(scan.months.length, 12);
+  assert.ok(scan.annualSummary.taiSuiClashMonth && scan.annualSummary.taiSuiClashMonth.includes('庚子'));
+  assert.equal(SIMPLIFIED_LEAK_RE.test(JSON.stringify(scan)), false, 'annual liuyue scan must be pure Traditional Chinese');
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.0.0)`);

@@ -31,7 +31,7 @@ import type {
 
 const SUPPORT_TEN_GODS = new Set(['比肩', '劫财', '正印', '偏印']);
 
-interface FlowNodeInput {
+export interface FlowNodeInput {
   pillar: string;
   char: string;
   element: WuXingElement;
@@ -43,7 +43,7 @@ interface FlowNodeInput {
  * 台湾现代五行派核心流转引擎：
  * 干支分论 → 合先论合 → 连续相生 → 最终相克定位受克点 → 依受克点开通关/护卫药方。
  */
-function runWuXingFlow(
+export function runWuXingFlow(
   nodes: FlowNodeInput[],
   mode: 'stem' | 'branch',
   dayElement: WuXingElement

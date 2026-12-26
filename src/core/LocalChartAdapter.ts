@@ -39,8 +39,11 @@ export class LocalChartAdapter {
   computeFromPillars(profile:any):any{
     const raw=profile?.direct_pillars??{},labels=['年柱','月柱','日柱','时柱'],keys=['year','month','day','hour'];
     const pillars=keys.map((key,i)=>String(raw[key]??raw[labels[i]]??'').trim());
+    const rawHourLower=pillars[3].toLowerCase();
+    const hourUnknown=Boolean(profile?.hour_unknown)||!pillars[3]||['未知','unknown','none','null','na','n/a','不詳','不详'].includes(rawHourLower);
     const tg:number[]=[],dz:number[]=[];
-    for(let i=0;i<4;i++){
+    const parseCount=hourUnknown?3:4;
+    for(let i=0;i<parseCount;i++){
       const chars=Array.from(pillars[i]);
       if(chars.length!==2)throw new Error(`${labels[i]}格式无效，请从六十甲子中选择`);
       const gi=this.paipan.ctg.indexOf(chars[0]),zi=this.paipan.cdz.indexOf(chars[1]);
@@ -49,8 +52,19 @@ export class LocalChartAdapter {
     }
     const tigerStart=[2,4,6,8,0][tg[0]%5],monthOffset=(dz[1]-2+12)%12,expectedMonth=(tigerStart+monthOffset)%10;
     if(tg[1]!==expectedMonth)throw new Error(`月柱与年柱不符合五虎遁规则：${pillars[0]}年对应当前月支应为${this.paipan.ctg[expectedMonth]}${this.paipan.cdz[dz[1]]}`);
-    const ratStart=[0,2,4,6,8][tg[2]%5],expectedHour=(ratStart+dz[3])%10,nightZiHour=(expectedHour+2)%10,isZi=dz[3]===0;
-    if(tg[3]!==expectedHour&&!(isZi&&tg[3]===nightZiHour))throw new Error(`时柱与日柱不符合五鼠遁规则：${pillars[2]}日对应当前时支应为${this.paipan.ctg[expectedHour]}${this.paipan.cdz[dz[3]]}${isZi?`，夜子时亦可为${this.paipan.ctg[nightZiHour]}子`:''}`);
+    const ratStart=[0,2,4,6,8][tg[2]%5];
+    let isZi=false,nightZiHour=0;
+    if(hourUnknown){
+      // 六字直排內部先以合法午時占位完成基礎排盤，隨後由 api.ts 完整清空時柱並套用六字防護
+      const dummyHourZhi=6;
+      const dummyHourGan=(ratStart+dummyHourZhi)%10;
+      tg.push(dummyHourGan);dz.push(dummyHourZhi);
+      pillars[3]=this.paipan.ctg[dummyHourGan]+this.paipan.cdz[dummyHourZhi];
+    }else{
+      const expectedHour=(ratStart+dz[3])%10;
+      nightZiHour=(expectedHour+2)%10;isZi=dz[3]===0;
+      if(tg[3]!==expectedHour&&!(isZi&&tg[3]===nightZiHour))throw new Error(`时柱与日柱不符合五鼠遁规则：${pillars[2]}日对应当前时支应为${this.paipan.ctg[expectedHour]}${this.paipan.cdz[dz[3]]}${isZi?`，夜子时亦可为${this.paipan.ctg[nightZiHour]}子`:''}`);
+    }
     const birthYearRaw=String(profile?.direct_birth_year??'').trim(),qyYearRaw=String(profile?.direct_qiyun_year??'').trim(),qyMonthRaw=String(profile?.direct_qiyun_month??'').trim();
     const birthYear=birthYearRaw===''?0:Number(birthYearRaw),qyYear=qyYearRaw===''?0:Number(qyYearRaw),qyMonth=qyMonthRaw===''?0:Number(qyMonthRaw),qyProvided=qyYearRaw!==''||qyMonthRaw!=='';
     if(birthYearRaw!==''&&(!Number.isInteger(birthYear)||birthYear<1600||birthYear>2200))throw new Error('出生年份应填写 1600—2200 之间的完整年份');
@@ -58,8 +72,10 @@ export class LocalChartAdapter {
     if(qyProvided&&(!Number.isInteger(qyYear)||qyYear<1||qyYear>10||!Number.isInteger(qyMonth)||qyMonth<0||qyMonth>11))throw new Error('盲派起运年龄应填写 1—10 虚岁；月份仅作手动补充');
     const gender=(profile.gender==='male'||profile.gender===0)?0:1,info=this.buildDirectInfo(tg,dz,gender,birthYear,qyYear,qyMonth,qyProvided);
     if(isZi)info.zi_hour_variant=tg[3]===nightZiHour?'night':'early';
-    const directProfile={...profile,input_mode:'pillars',direct_pillars:{year:pillars[0],month:pillars[1],day:pillars[2],hour:pillars[3]},direct_birth_year:birthYear||'',direct_qiyun_year:qyProvided?qyYear:'',direct_qiyun_month:qyProvided?qyMonth:''};
-    return this.formatResult(info,directProfile,null,{date:'',time:'',parts:[]},gender,'',false);
+    const directProfile={...profile,input_mode:'pillars',direct_pillars:{year:pillars[0],month:pillars[1],day:pillars[2],hour:hourUnknown?'':pillars[3]},direct_birth_year:birthYear||'',direct_qiyun_year:qyProvided?qyYear:'',direct_qiyun_month:qyProvided?qyMonth:''};
+    const res=this.formatResult(info,directProfile,null,{date:'',time:'',parts:[]},gender,'',false);
+    if(hourUnknown)res.hour_unknown=true;
+    return res;
   }
   private buildDirectInfo(tg:number[],dz:number[],gender:number,birthYear:number,qyYear:number,qyMonth:number,qyProvided:boolean):any{
     const info:any={sex:gender,tg:[...tg],dz:[...dz],bazi:[],dz_cg:[],na_yin:[],direct_mode:true,manual_qiyun_provided:qyProvided,manual_start_age:qyYear,manual_qiyun_month:qyMonth,manual_start_year:(birthYear&&qyProvided)?birthYear+qyYear-1:0};

@@ -468,6 +468,120 @@ async function run() {
     assert.equal(body.data.months.length, 12);
   });
 
+  await test('v3.0.0: lossless MCP dedup, 100% Traditional Chinese gate, 3-pillar direct mode, dayunTimeline, & 12-LiuYue 5-school scan', async () => {
+    // 1. Multi-school wire dedup & pure Traditional Chinese sweep
+    const msRes = await quiet(() =>
+      rpc({
+        jsonrpc: '2.0',
+        id: 30,
+        method: 'tools/call',
+        params: {
+          name: 'zhenyi_bazi_multi_school',
+          arguments: {
+            birthday: '1980-07-16',
+            birth_time: '09:55',
+            gender: 'male',
+            now: '2026-12-21T00:00:00Z',
+          },
+        },
+      })
+    );
+    assert.equal(msRes.json.result.isError, false);
+    const msPayload = JSON.parse(msRes.json.result.content[0].text).data;
+    const ms = msPayload.multi_school_analysis;
+    assert.equal(ms.engine_version, 'zhenyi-multischool-3.0.0');
+
+    // School verdicts deduplicated via IDs while authoritative school nodes retain full citations & claims
+    for (const v of ms.synthesis.schoolVerdicts) {
+      assert.equal(v.classicalCitations, undefined, `schoolVerdict ${v.schoolKey} must not duplicate classicalCitations on wire`);
+      assert.equal(v.verifiedClaims, undefined, `schoolVerdict ${v.schoolKey} must not duplicate verifiedClaims on wire`);
+      assert.ok(Array.isArray(v.citationIds) && v.citationIds.length >= 1);
+      assert.ok(Array.isArray(v.verifiedClaimIds) && v.verifiedClaimIds.length >= 1);
+    }
+    assert.ok(ms.tiaohou.classicalCitations.length >= 1 && ms.tiaohou.verifiedClaims.length >= 1);
+    assert.ok(ms.geju.classicalCitations.length >= 1 && ms.geju.verifiedClaims.length >= 1);
+    assert.ok(ms.wangshuai.classicalCitations.length >= 1 && ms.wangshuai.verifiedClaims.length >= 1);
+    assert.ok(ms.xinpai_wuxing.classicalCitations.length >= 1 && ms.xinpai_wuxing.verifiedClaims.length >= 1);
+    assert.ok(ms.synthesis.blindCitations.length >= 1 && ms.synthesis.blindVerifiedClaims.length >= 1);
+
+    // 100% pure Traditional Chinese across entire multi_school_analysis wire JSON
+    const SIMPLIFIED_CHECK = /[运势强伤杀财阳阴冲决虚实断论机过赢输湿温严调穷鉴栏诠阐诀盘门级紧贴补应岁节纳库闭开药疗卫护关转顺专从极杂损败纯贵禄寿灾祸难险压劳扰显现见观视觉识评证说话语释义点条项类别对与为无当时须虽则仅复还进达远边处属层体宾归结构统综总线经纲组织续细终给维带帮广场块坏坚执报择担换扩扬数权标检残毕汇济泽洁浊测浑润渊渐满滥灭灵炼炽烧热独环产畅发盖尽稳积称竞简荣获营规触计认议讯记讲许设详误请诸读谋谓贫贯责贤质贪资赋赏赔赖趋跃软轻较载辅辉迁这连适选递遗遥邻郁钟钢铁锁锋错锻镇长问闰闲闷闻阁阅阔阶际陆随隐离静顶顽顾顿预领颇频题颠风飞养馆马驭驱驾验骑鲜凤齐龄龙龟绶枭泄克个众优会传伦余侧债倾仪储儿党兰兴内农况冻净准减几凭击刚创剂剑剧劝办务动励劲区医华协单却历厉参双变叠叶号听启员响团园围国图圆圣夺奋奖奥妇学宁宝审宫宽导将尔尘尝届屡岂岭师庄庆废异弃张弥录彻径忧怀态恋恶恼悬惊惧惨惯愿战抛拥拦拨挂挡挥舍据携摆摇摊撑敛斩旧旷昼晓书术栋树样桥档梦楼横毁汤沟没沧泪洒浇涂涌涛涨游湾溃滩灯灿炉烛烟牵状犹狭狱猪琐琼硕确礼种筑筹签粮红纤约纪纵纷纸练绊绕绘络绝继绩绪绵绿缓编缘缚缠缩网罗罚罢联聪声职肃肤肾胆胜脉脏脑脚脱脸腊腾临艰艺苍苏荐莲萧蚀装誉丰贝贞负买费贸贺贼赏赐赔赚赛赞赠赶躯车轨轮辞辟辩酿里钥铭锐银铸链销镜阵韵页饱鱼鸟鸣鸿齿东业丝两丧丽举么乌乐习乡乱争亏云亚亲们价伟伪偿兑兽写军凉划刘删卖厅厌县叙叹吗吴唤墙够夹妈孙寻岛帅帐庙弯弹忆戏扑扫抚拟拢拣挣挤捣掷摄敌斋斗晒晕暂柜栈欢欧壳洼滚滤滨烦爱爷牺献码祷禅窃窝窥篮纠纹纺纽绅缝缴卧舰舱艳蓝袭裤贩贿赌轰辆辑钱钻铜铺键闪闯闹队颁颂颗额饥饭饮饰驰驻骗骤鲁鹏鹰钺穑煅于并备滞碍锚绑迟违迈译试诗询该谈谨谢谦贷逻户占]/;
+    const msJsonStr = JSON.stringify(ms);
+    assert.equal(
+      SIMPLIFIED_CHECK.test(msJsonStr),
+      false,
+      `Simplified leak in MCP multi_school_analysis: ${msJsonStr.match(SIMPLIFIED_CHECK)?.[0]}`
+    );
+
+    // Full 12-DaYun timeline present & well-formed
+    const tl = ms.synthesis.timingConsensus.dayunTimeline;
+    assert.ok(tl && tl.available === true);
+    assert.equal(tl.totalSteps, 12);
+    assert.equal(tl.steps.length, 12);
+    assert.ok(tl.steps.some((s) => s.pillar === '戊子' && s.isCurrent === true));
+
+    // 2. Three-pillar direct mode (direct_pillars without hour)
+    const threeRes = await quiet(() =>
+      rpc({
+        jsonrpc: '2.0',
+        id: 31,
+        method: 'tools/call',
+        params: {
+          name: 'zhenyi_bazi_paipan',
+          arguments: {
+            input_mode: 'pillars',
+            gender: 'male',
+            direct_pillars: { year: '庚申', month: '癸未', day: '庚寅' },
+          },
+        },
+      })
+    );
+    assert.equal(threeRes.json.result.isError, false);
+    const threeData = JSON.parse(threeRes.json.result.content[0].text).data;
+    assert.equal(threeData.hour_unknown, true);
+    assert.equal(threeData.bazi.hour_pillar.heavenly_stem, '');
+    assert.equal(threeData.multi_school_analysis.geju.sanMingDayHour, undefined);
+    assert.ok(
+      threeData.multi_school_analysis.synthesis.epistemicBoundaries.uncertaintyFlags.some(
+        (f) => f.code === 'HOUR_PILLAR_UNKNOWN'
+      )
+    );
+
+    // 3. Upgraded zhenyi_bazi_liuyue 12-month five-school scanner
+    const lyRes = await quiet(() =>
+      rpc({
+        jsonrpc: '2.0',
+        id: 32,
+        method: 'tools/call',
+        params: {
+          name: 'zhenyi_bazi_liuyue',
+          arguments: {
+            year: 2026,
+            birthday: '1980-07-16',
+            birth_time: '09:55',
+            gender: 'male',
+          },
+        },
+      })
+    );
+    assert.equal(lyRes.json.result.isError, false);
+    const lyData = JSON.parse(lyRes.json.result.content[0].text).data;
+    assert.equal(lyData.year, 2026);
+    assert.equal(lyData.day_stem, '庚');
+    assert.equal(lyData.months.length, 12);
+    const scan = lyData.multi_school_liuyue_scan;
+    assert.ok(scan && scan.available === true);
+    assert.equal(scan.liunianPillar, '丙午');
+    assert.equal(scan.dayunPillar, '戊子');
+    assert.equal(scan.months.length, 12);
+    assert.ok(scan.annualSummary.taiSuiClashMonth && scan.annualSummary.taiSuiClashMonth.includes('庚子'));
+    assert.equal(
+      SIMPLIFIED_CHECK.test(JSON.stringify(scan)),
+      false,
+      `Simplified leak in liuyue scan: ${JSON.stringify(scan).match(SIMPLIFIED_CHECK)?.[0]}`
+    );
+  });
+
   console.log(`\nWorker MCP tests: ${passed}/${passed} passed`);
 }
 

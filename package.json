@@ -1,6 +1,6 @@
 {
   "name": "zhenyi-bazi-paipan",
-  "version": "2.0.2",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "start": "node dist/server.js",
@@ -23,7 +23,7 @@
   "devDependencies": {
     "typescript": "^5.8.3"
   },
-  "description": "真一盲派八字排盘系统 v2 UI：真一盲派时间边界、大运干支分运、流年流月、第一主功状态重演、根气分层、动态墓库与专业岁运工作台",
+  "description": "多流派八字論命與排盤引擎 v3.0.0：真一盲派、調候窮通派、傳統格局派、旺衰平衡派、現代新派／台灣五行派五派合參，含五層防幻覺典籍證據鏈、六字模式、已故截止年份、前事驗盤、十二大運全週期走勢與全年12流月五派掃描",
   "license": "MIT",
   "keywords": [
     "bazi",

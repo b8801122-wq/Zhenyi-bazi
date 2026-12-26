@@ -14,6 +14,8 @@ import { computePaipan } from "./api";
 import { BlindJudgmentEngine } from "./core/judgment/BlindJudgmentEngine";
 import { LocalChartAdapter } from "./core/LocalChartAdapter";
 import { MultiSchoolJudgmentEngine } from "./core/schools/MultiSchoolJudgmentEngine";
+import { deepToTraditional } from "./core/schools/classics-citations";
+import { analyzeAnnualLiuYue } from "./core/schools/TimelineAnalyzer";
 
 export interface Env {}
 
@@ -53,7 +55,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.9.0";
+const SERVICE_VERSION = "3.0.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -76,23 +78,23 @@ const READ_ONLY_ANNOTATIONS = {
 
 const DIRECT_PILLARS_SCHEMA = {
   type: "object",
-  description: "四柱直排時的四柱干支物件（僅 input_mode='pillars' 時使用）",
+  description: "四柱直排（或三柱六字直排）的干支物件（僅 input_mode='pillars' 時使用）；時辰未知時可省略 hour",
   properties: {
     year: { type: "string", description: "年柱干支，例如 庚申" },
     month: { type: "string", description: "月柱干支，例如 癸未" },
     day: { type: "string", description: "日柱干支，例如 丙午" },
-    hour: { type: "string", description: "時柱干支，例如 癸巳" },
+    hour: { type: "string", description: "時柱干支（選填；不知時辰可省略或填「未知」啟用六字模式），例如 癸巳" },
   },
-  required: ["year", "month", "day", "hour"],
+  required: ["year", "month", "day"],
 };
 
 const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一八字五派合參完整排盤（v2.9.0 六字模式＋已故截止年份＋前事驗盤＋五層防幻覺）】完整排算四柱（或時辰未知六字三柱）、陽曆／農曆（含閏月）輸入、真太陽時校正、盲派與傳統子平精算雙軌起運、十二大運、120流年（支援 deceased_year 截止）、200+神煞、月令人元司令分野（monthCommander）、梁湘潤《金不換大運》120格地支喜忌（jinBuHuanDayun）、《三命通會》十干坐十二時辰輔助象義（sanMingDayHour）、五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、交節／時辰邊界預警（epistemicBoundaries）與前事驗盤歷史校準節點（historicalCalibration）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的原文，嚴禁背誦外部古籍；(3) 時辰未知六字模式下嚴禁瞎猜時柱；(4) 遇雙軌交運過渡窗或邊界預警時誠實揭露，並附上 historicalCalibration 前事驗盤節點協助定盤。",
+      "【真一八字五派合參完整排盤（v3.0.0 十二大運全週期走勢＋六字模式＋已故截止年份＋前事驗盤＋純台灣正體＋去重瘦身）】完整排算四柱（或時辰未知六字三柱）、陽曆／農曆（含閏月）輸入、真太陽時校正、盲派與傳統子平精算雙軌起運、十二大運全生命週期五派走勢總覽（dayunTimeline）、120流年（支援 deceased_year 截止）、200+神煞、月令人元司令分野（monthCommander）、《金不換大運》（jinBuHuanDayun）、《三命通會》日時輔助象義（sanMingDayHour）、五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、邊界預警（epistemicBoundaries）與前事驗盤（historicalCalibration）。【強制遵循 groundingContract】每派完整典籍與證據鏈位於各派欄位（tiaohou/geju/wangshuai/xinpai_wuxing 與 synthesis.blindCitations），schoolVerdicts 以 citationIds/verifiedClaimIds 參照去重；解讀時僅逐字引用回傳原文與但書，六字模式嚴禁猜時柱。",
     annotations: {
-      title: "真一八字五派合參完整排盤",
+      title: "真一八字五派合參完整排盤（v3.0.0）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -106,7 +108,7 @@ const TOOLS = [
           type: "string",
           enum: ["datetime", "pillars"],
           default: "datetime",
-          description: "排盤模式：datetime（出生日期時間排盤，預設）或 pillars（四柱干支直排）",
+          description: "排盤模式：datetime（出生日期時間排盤，預設）或 pillars（四柱／三柱干支直排）",
         },
         birthday: {
           type: "string",
@@ -194,9 +196,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_liuyue",
     description:
-      "【真一盲派流月定位】按指定流年年份（1600-2200）與日主天干，依十二節令精確切換時刻與五虎遁生成全年 12 個流月干支、藏干、十神與納音。",
+      "【全年 12 流月定位＋五派節奏掃描（v3.0.0）】依十二節令精確切換時刻與五虎遁生成指定流年（1600–2200）全年 12 個流月干支、藏干、十神與納音；若同時提供出生資料（birthday、gender 等）、direct_pillars 或 chart，將自動附加確定性「12 流月五派節奏掃描（multi_school_liuyue_scan）」：逐月實跑台灣五行派（原局＋大運＋流年＋流月合剋、日主受剋預警與通關藥神）、李涵辰新派斷流月旺衰／沖太歲月，以及五派共識喜忌與有利／留意月份總結，徹底杜絕模型心算流月合剋幻覺。",
     annotations: {
-      title: "真一盲派流月定位",
+      title: "全年 12 流月定位與五派節奏掃描",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -211,18 +213,46 @@ const TOOLS = [
         day_stem: {
           type: "string",
           enum: ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"],
-          description: "日主天干（甲乙丙丁戊己庚辛壬癸之一）",
+          description: "日主天干（僅查流月月曆時必填；若提供 birthday / direct_pillars / chart 則自動推算可省略）",
         },
+        birthday: {
+          type: "string",
+          description: "（選填）提供命主出生日期 YYYY-MM-DD 以啟用全年 12 流月五派節奏掃描",
+        },
+        birth_time: {
+          type: "string",
+          description: "（選填）出生時間 HH:mm；不知時辰可省略或設 hour_unknown=true",
+        },
+        hour_unknown: {
+          type: "boolean",
+          default: false,
+          description: "（選填）是否為時辰未知六字模式",
+        },
+        gender: {
+          type: "string",
+          enum: ["male", "female"],
+          description: "（選填）性別：male 或 female（啟用流月五派掃描時建議提供以定位大運）",
+        },
+        is_lunar: { type: "boolean", default: false, description: "（選填）是否農曆輸入" },
+        is_leap: { type: "boolean", default: false, description: "（選填）農曆閏月" },
+        use_true_solar_time: { type: "boolean", default: true, description: "（選填）是否開啟真太陽時" },
+        longitude: { type: "number", minimum: -180, maximum: 180, description: "（選填）出生地經度" },
+        timezone_id: { type: "string", description: "（選填）IANA 時區 ID" },
+        timezone_offset: { type: "number", minimum: -14, maximum: 14, description: "（選填）UTC 時區偏移" },
+        direct_pillars: DIRECT_PILLARS_SCHEMA,
+        direct_birth_year: { type: "integer", description: "（選填）四柱直排西元出生年" },
+        direct_qiyun_year: { type: "integer", description: "（選填）四柱直排起運虛歲" },
+        chart: { type: "object", description: "（選填）已排好之完整命盤物件" },
       },
-      required: ["year", "day_stem"],
+      required: ["year"],
     },
   },
   {
     name: "zhenyi_bazi_judgment",
     description:
-      "【真一盲派第一主功判盤＋五派合參歲運重演（v2.9.0 五層防幻覺＋六字模式＋已故年份截止＋前事驗盤）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、認知邊界（epistemicBoundaries）、前事驗盤（historicalCalibration）與 groundingContract 封閉世界防幻覺協議。",
+      "【真一盲派第一主功判盤＋五派合參歲運重演（v3.0.0 十二大運全週期走勢＋六字模式＋已故年份截止＋前事驗盤＋純台灣正體）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、十二大運全週期走勢（dayunTimeline）、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、認知邊界（epistemicBoundaries）、前事驗盤（historicalCalibration）與 groundingContract 封閉世界防幻覺協議。",
     annotations: {
-      title: "真一盲派判盤與五派歲運重演",
+      title: "真一盲派判盤與五派歲運重演（v3.0.0）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -235,7 +265,7 @@ const TOOLS = [
         input_mode: {
           type: "string",
           enum: ["datetime", "pillars"],
-          description: "直接排盤判盤模式：datetime（預設）或 pillars（四柱直排）",
+          description: "直接排盤判盤模式：datetime（預設）或 pillars（四柱／三柱直排）",
         },
         birthday: {
           type: "string",
@@ -326,9 +356,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_multi_school",
     description:
-      "【五大門派綜合批命會診（v2.9.0 五層防幻覺＋雙軌大運＋六字模式＋已故截止年份＋前事驗盤）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱（或時辰未知六字三柱）・陽曆／農曆支援・十神・藏干・納音・空亡・神煞・真太陽時・盲派與傳統子平精算雙軌起運（traditionalPrecisionTiming / dualTrackComparison）與十二大運（支援 deceased_year 截止）、(2) 月令人元司令分野（monthCommander）、《金不換大運》（jinBuHuanDayun）與《三命通會》日時象義（sanMingDayHour）、(3) 五派原子證據鏈（verifiedClaims）、(4) 三級核校典籍引文（classicalCitations）、(5) 認知邊界（epistemicBoundaries：含交節／時辰邊界預警、六字模式 HOUR_PILLAR_UNKNOWN、已故年份 DECEASED_YEAR_ANCHORED、雙軌交運過渡窗分歧）與前事驗盤校準節點（timingConsensus.historicalCalibration）、(6) groundingContract 封閉世界防幻覺協議。【強制規範】逐派依 verifiedClaims 論述、僅逐字引用回傳原文與但書、六字模式嚴禁猜時柱，並誠實揭露 epistemicBoundaries 與 historicalCalibration 協助定盤。",
+      "【五大門派綜合批命會診（v3.0.0 五層防幻覺＋十二大運全週期走勢＋雙軌大運＋六字模式＋已故截止年份＋前事驗盤＋純台灣正體）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱（或時辰未知六字三柱）・陽曆／農曆支援・十神・藏干・納音・空亡・神煞・真太陽時・盲派與傳統子平精算雙軌起運與十二大運全生命週期五派走勢總覽（timingConsensus.dayunTimeline，支援 deceased_year 截止）、(2) 月令人元司令分野（monthCommander）、《金不換大運》（jinBuHuanDayun）與《三命通會》日時象義（sanMingDayHour）、(3) 五派原子證據鏈（verifiedClaims）與三級核校典籍引文（classicalCitations，完整存於各派欄位與 synthesis.blindCitations，schoolVerdicts 以 ID 參照去重）、(4) 認知邊界（epistemicBoundaries）與前事驗盤校準節點（timingConsensus.historicalCalibration）、(5) groundingContract 封閉世界防幻覺協議。【強制規範】逐派依 verifiedClaims 論述、僅逐字引用回傳原文與但書、六字模式嚴禁猜時柱；如需細看特定流年 12 個流月吉凶，請呼叫 zhenyi_bazi_liuyue 並傳入出生資料。",
     annotations: {
-      title: "五大門派綜合批命會診（v2.9.0）",
+      title: "五大門派綜合批命會診（v3.0.0）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -540,32 +570,119 @@ function buildNormalizedPaipanPayload(input: Record<string, unknown>): Record<st
   return payload;
 }
 
+/**
+ * 無損 MCP 傳輸最佳化（v3.0.0）：
+ * 1. 去除 synthesis.schoolVerdicts 內重複序列化之 classicalCitations / verifiedClaims 副本（改以 citationIds / verifiedClaimIds 參照），
+ *    完整原文與證據鏈 100% 保留於各派節點（tiaohou / geju / wangshuai / xinpai_wuxing 與 synthesis.blindCitations / blindVerifiedClaims），零資訊損失且大幅降低回應體積。
+ * 2. 全欄位統一轉換為純台灣正體中文（deepToTraditional），避免 Gemini 連接器輸出混雜簡體字。
+ */
+function prepareMultiSchoolForMcp(ms: any): any {
+  if (!ms || typeof ms !== "object") return ms;
+  const cloned = deepToTraditional(ms);
+  if (cloned?.synthesis && Array.isArray(cloned.synthesis.schoolVerdicts)) {
+    cloned.synthesis.schoolVerdicts = cloned.synthesis.schoolVerdicts.map((v: any) => {
+      const { classicalCitations, verifiedClaims, ...rest } = v;
+      return {
+        ...rest,
+        citationIds: Array.isArray(classicalCitations)
+          ? classicalCitations.map((c: any) => c.citationId)
+          : [],
+        verifiedClaimIds: Array.isArray(verifiedClaims)
+          ? verifiedClaims.map((cl: any) => cl.claimId)
+          : [],
+      };
+    });
+  }
+  return cloned;
+}
+
 function executePaipan(input: Record<string, unknown>) {
   const payload = buildNormalizedPaipanPayload(input);
   const out = computePaipan(payload);
   if (!out || !out.ok) {
     throw new Error(out?.message || "排盤計算失敗，請檢查出生日期、時間與經度參數");
   }
+  if (out.data?.multi_school_analysis) {
+    out.data = {
+      ...out.data,
+      multi_school_analysis: prepareMultiSchoolForMcp(out.data.multi_school_analysis),
+    };
+  }
   return out;
 }
 
 function executeLiuyue(input: Record<string, unknown>) {
   const year = Number(input?.year);
-  const dayStem = String(input?.day_stem ?? input?.dayStem ?? "").trim();
-
   if (!Number.isInteger(year) || year < 1600 || year > 2200) {
     throw new Error("流年年份應在 1600—2200 之間");
   }
+
+  const candidateChart = (input?.chart ?? input?.data) as Record<string, unknown> | undefined;
+  const hasExplicitChart = isPlainObject(candidateChart) && Boolean(candidateChart.bazi);
+  const hasBirthInput =
+    isProvided(input?.birthday) ||
+    isPlainObject(input?.direct_pillars) ||
+    isPlainObject(input?.pillars);
+
+  let chart: any = null;
+  let dayStem = String(input?.day_stem ?? input?.dayStem ?? "").trim();
+
+  if (hasExplicitChart) {
+    chart = candidateChart;
+    if (!dayStem) {
+      dayStem = String(
+        (chart.day_master as any)?.stem ?? (chart.bazi as any)?.day_pillar?.heavenly_stem ?? ""
+      ).trim();
+    }
+    if (!chart.multi_school_analysis) {
+      const multiEngine = new MultiSchoolJudgmentEngine();
+      chart = {
+        ...chart,
+        multi_school_analysis: multiEngine.analyze(chart, { now: `${year}-06-15T12:00:00.000Z` }),
+      };
+    }
+  } else if (hasBirthInput) {
+    const paipanPayload = buildNormalizedPaipanPayload({
+      ...input,
+      gender: isProvided(input?.gender) ? input.gender : "male",
+      now: `${year}-06-15T12:00:00.000Z`,
+    });
+    const out = computePaipan(paipanPayload);
+    if (!out || !out.ok) {
+      throw new Error(out?.message || "流月五派掃描排盤失敗，請檢查出生資料或四柱參數");
+    }
+    chart = out.data;
+    if (!dayStem) {
+      dayStem = String(chart.day_master?.stem ?? chart.bazi?.day_pillar?.heavenly_stem ?? "").trim();
+    }
+  }
+
   if (!"甲乙丙丁戊己庚辛壬癸".includes(dayStem) || dayStem.length !== 1) {
-    throw new Error("缺少有效日主天干（甲乙丙丁戊己庚辛壬癸之一）");
+    throw new Error("缺少有效日主天干（請提供 day_stem，或提供 birthday / direct_pillars / chart 以自動推算並啟用 12 流月五派掃描）");
   }
 
   const adapter = new LocalChartAdapter();
+  const months = adapter.buildFlowMonths(year, dayStem);
+
+  if (chart) {
+    const scan = deepToTraditional(analyzeAnnualLiuYue(chart, year, months));
+    return {
+      ok: true,
+      data: {
+        year,
+        day_stem: dayStem,
+        months,
+        multi_school_liuyue_scan: scan,
+        rule: "十二節令切換 · 五虎遁月干 · 全年 12 流月五派合剋／新派旺衰確定性掃描（v3.0.0）",
+      },
+    };
+  }
+
   return {
     ok: true,
     data: {
       year,
-      months: adapter.buildFlowMonths(year, dayStem),
+      months,
       rule: "十二节令切换 · 五虎遁月干 · 流月只作月份定位",
     },
   };
@@ -624,7 +741,7 @@ function executeJudgment(input: Record<string, unknown>) {
   return {
     ok: true,
     data: blindResult,
-    multi_school_analysis: multiEngine.analyze(chartWithBlind, options),
+    multi_school_analysis: prepareMultiSchoolForMcp(multiEngine.analyze(chartWithBlind, options)),
   };
 }
 
@@ -662,7 +779,9 @@ function executeMultiSchool(input: Record<string, unknown>) {
       ...candidateChart,
       blind_judgment: blindResult,
     };
-    chart.multi_school_analysis = multiEngine.analyze(chart, nowIso ? { now: nowIso } : {});
+    chart.multi_school_analysis = prepareMultiSchoolForMcp(
+      multiEngine.analyze(chart, nowIso ? { now: nowIso } : {})
+    );
   }
 
   return {

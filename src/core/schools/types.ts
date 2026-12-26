@@ -530,14 +530,111 @@ export interface MultiSchoolSynthesis {
         age: number;
         liunianPillar: string;
         dayunPillar: string;
-        category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+        category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
         triggerBasis: string;
         verificationPrompt: string;
       }>;
     };
+    dayunTimeline?: DaYunTimelineResult;
     overallAdvice: string;
   };
   executiveSummary: string;
+}
+
+export interface DaYunTimelineStep {
+  stepIndex: number;
+  pillar: string;
+  startYear: number | null;
+  endYear: number | null;
+  startAge: number | null;
+  endAge: number | null;
+  stemTenGod: string;
+  branchTenGod: string;
+  isCurrent: boolean;
+  tiaohou: {
+    alignment: '順助調候' | '半助半忌' | '逆犯調候' | '中性';
+    jinBuHuanAlignment: '喜行大運支' | '忌行大運支' | '中性大運支' | null;
+    note: string;
+  };
+  geju: {
+    alignment: '助旺相神' | '成敗互見' | '觸犯忌神' | '中性過渡';
+    triggers: string[];
+    note: string;
+  };
+  wangshuai: {
+    alignment: '干支皆喜用' | '蓋頭截腳（支喜干忌）' | '干喜支忌' | '干支皆忌仇' | '喜忌參半';
+    note: string;
+  };
+  wuxingPai: {
+    stemInjured: WuXingElement[];
+    branchInjured: WuXingElement[];
+    dayMasterUnderAttack: boolean;
+    medicine: WuXingElement[];
+    note: string;
+  };
+  netScore: number;
+  tier: '上佳・多派共振' | '偏吉・順勢推進' | '平中求進・喜忌參半' | '承壓・宜守成調度';
+  summary: string;
+}
+
+export interface DaYunTimelineResult {
+  available: boolean;
+  totalSteps: number;
+  truncatedAtDeceasedYear: number | null;
+  bestSteps: string[];
+  cautionSteps: string[];
+  summary: string;
+  steps: DaYunTimelineStep[];
+}
+
+export interface LiuYueMultiSchoolItem {
+  index: number;
+  pillar: string;
+  heavenly_stem: string;
+  earthly_branch: string;
+  start_term: string;
+  end_term: string;
+  window_start: string;
+  window_end: string;
+  stem_ten_god: string;
+  branch_ten_god: string;
+  nayin: string;
+  wuxingFlow: {
+    stemInjured: WuXingElement[];
+    branchInjured: WuXingElement[];
+    dayMasterUnderAttack: boolean;
+    medicine: WuXingElement[];
+    note: string;
+  };
+  xinpaiRole: {
+    category: '本旺居季（流年最強）' | '印比財旺月' | '官食衰月' | '沖太歲月（動盪轉折）';
+    impact: string;
+  };
+  consensusHit: {
+    favorableHits: WuXingElement[];
+    unfavorableHits: WuXingElement[];
+  };
+  natalTriggers: string[];
+  score: number;
+  tier: '上佳・多派順助' | '偏吉・穩步推進' | '中性・平穩過渡' | '留意・受剋或沖動';
+  advice: string;
+}
+
+export interface AnnualLiuYueScanResult {
+  available: boolean;
+  targetYear: number;
+  liunianPillar: string;
+  dayunPillar: string | null;
+  dayMaster: string;
+  hourUnknown: boolean;
+  annualSummary: {
+    favorableMonths: string[];
+    cautionMonths: string[];
+    dayMasterAttackMonths: string[];
+    taiSuiClashMonth: string | null;
+    summary: string;
+  };
+  months: LiuYueMultiSchoolItem[];
 }
 
 export interface MultiSchoolAnalysisResult {

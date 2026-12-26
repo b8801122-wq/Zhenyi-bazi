@@ -148,15 +148,84 @@ const SIMPLIFIED_TO_TRADITIONAL: Record<string, string> = {
   辆: '輛', 辑: '輯', 钱: '錢', 钻: '鑽', 铜: '銅', 铺: '鋪', 键: '鍵', 闪: '閃', 闯: '闖',
   闹: '鬧', 队: '隊', 颁: '頒', 颂: '頌', 颗: '顆', 额: '額', 饥: '飢', 饭: '飯', 饮: '飲',
   饰: '飾', 驰: '馳', 驻: '駐', 骗: '騙', 骤: '驟', 鲁: '魯', 鹏: '鵬', 鹰: '鷹', 钺: '鉞',
-  穑: '穡', 煅: '煆', 于: '於', 并: '並',
+  穑: '穡', 煅: '煆', 于: '於', 并: '並', 备: '備', 滞: '滯', 碍: '礙', 锚: '錨', 绑: '綁',
+  迟: '遲', 违: '違', 迈: '邁', 译: '譯', 试: '試', 诗: '詩', 询: '詢', 该: '該', 谈: '談',
+  谨: '謹', 谢: '謝', 谦: '謙', 贷: '貸', 逻: '邏', 户: '戶', 占: '佔',
 };
+
+const PHRASE_TO_TRADITIONAL: Array<[RegExp, string]> = [
+  [/前后/g, '前後'],
+  [/之后/g, '之後'],
+  [/而后/g, '而後'],
+  [/随后/g, '隨後'],
+  [/然后/g, '然後'],
+  [/最后/g, '最後'],
+  [/今后/g, '今後'],
+  [/以后/g, '以後'],
+  [/往后/g, '往後'],
+  [/日后/g, '日後'],
+  [/身后/g, '身後'],
+  [/滞后/g, '滯後'],
+  [/后劲/g, '後勁'],
+  [/后运/g, '後運'],
+  [/后五/g, '後五'],
+  [/后半/g, '後半'],
+  [/后以/g, '後以'],
+  [/后扶/g, '後扶'],
+  [/后通/g, '後通'],
+  [/后见/g, '後見'],
+  [/后有/g, '後有'],
+  [/先([財财印食傷伤官殺杀])([財财印食傷伤官殺杀])后/g, '先$1$2後'],
+  [/([財财印食傷伤官殺杀])先([財财印食傷伤官殺杀])后/g, '$1先$2後'],
+  [/(立春|驚蟄|惊蛰|清明|立夏|芒種|芒种|小暑|立秋|白露|寒露|立冬|大雪|小寒|交節|交节|大寒)后/g, '$1後'],
+  [/着眼/g, '著眼'],
+  [/着重/g, '著重'],
+  [/顯着|显着/g, '顯著'],
+  [/后(\s*\d|\s*天)/g, '後$1'],
+  [/([\u4e00-\u9fff])后([，。；、）】」])/g, '$1後$2'],
+];
 
 export function toTraditional(text: string): string {
   let out = '';
   for (const ch of text) {
     out += SIMPLIFIED_TO_TRADITIONAL[ch] ?? ch;
   }
+  for (const [re, rep] of PHRASE_TO_TRADITIONAL) {
+    out = out.replace(re, rep);
+  }
   return out;
+}
+
+const SKIP_TRADITIONAL_KEYS = new Set([
+  'citationId',
+  'claimId',
+  'code',
+  'schoolKey',
+  'sourceType',
+  'version',
+  'engine_version',
+  'rule_version',
+  'urgency',
+  'confidence',
+  'generated_at',
+  'firstHandoverDate',
+  'nextHandoverDate',
+  'time_basis',
+  'input_mode',
+  'key',
+]);
+
+export function deepToTraditional<T>(value: T): T {
+  if (typeof value === 'string') return toTraditional(value) as unknown as T;
+  if (Array.isArray(value)) return value.map((item) => deepToTraditional(item)) as unknown as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = SKIP_TRADITIONAL_KEYS.has(k) ? v : deepToTraditional(v);
+    }
+    return out as T;
+  }
+  return value;
 }
 
 /**

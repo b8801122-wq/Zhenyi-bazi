@@ -537,7 +537,7 @@ export function buildHistoricalCalibration(
     age: number;
     liunianPillar: string;
     dayunPillar: string;
-    category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+    category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
     triggerBasis: string;
     verificationPrompt: string;
   }>;
@@ -572,7 +572,7 @@ export function buildHistoricalCalibration(
     age: number;
     liunianPillar: string;
     dayunPillar: string;
-    category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+    category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
     triggerBasis: string;
     verificationPrompt: string;
   }> = [];
@@ -594,13 +594,13 @@ export function buildHistoricalCalibration(
 
       let score = 0;
       const reasons: string[] = [];
-      let category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲' = '大运交接转折';
+      let category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖' = '大運交接轉折';
 
       const isHandover = dyStartYear > 0 && y === dyStartYear;
       if (isHandover) {
         score += 5;
         reasons.push(`交入「${dyPillar}」大運首年（換運轉折點）`);
-        category = '大运交接转折';
+        category = '大運交接轉折';
       }
 
       const clashesMonth = branchesClash(lnBranch, pillars.month.branch);
@@ -619,7 +619,7 @@ export function buildHistoricalCalibration(
             ? `流年${lnGz}與月柱${pillars.month.ganzhi}天剋地沖（提綱／事業環境大變動）`
             : `流年支${lnBranch}沖月柱支${pillars.month.branch}（提綱／事業環境變動）`
         );
-        if (!isHandover) category = stemClashesMonth ? '岁运干支并冲' : '岁运冲提纲/夫妻宫';
+        if (!isHandover) category = stemClashesMonth ? '歲運干支並沖' : '歲運沖提綱／夫妻宮';
       }
       if (clashesDay) {
         score += stemClashesDay ? 6 : 4;
@@ -628,12 +628,12 @@ export function buildHistoricalCalibration(
             ? `流年${lnGz}與日柱${pillars.day.ganzhi}天剋地沖（日支夫妻宮／根基引動）`
             : `流年支${lnBranch}沖日柱支${pillars.day.branch}（日支夫妻宮／內在根基引動）`
         );
-        if (!isHandover && !clashesMonth) category = stemClashesDay ? '岁运干支并冲' : '岁运冲提纲/夫妻宫';
+        if (!isHandover && !clashesMonth) category = stemClashesDay ? '歲運干支並沖' : '歲運沖提綱／夫妻宮';
       }
       if (lnGz === pillars.day.ganzhi || lnGz === pillars.month.ganzhi) {
         score += 4;
         reasons.push(`流年${lnGz}與原局${lnGz === pillars.day.ganzhi ? '日柱' : '月柱'}伏吟重疊`);
-        if (!isHandover && !clashesMonth && !clashesDay) category = '原局伏吟/主线引动';
+        if (!isHandover && !clashesMonth && !clashesDay) category = '原局伏吟／主線引動';
       }
       if (dyChars[1] && branchesClash(lnBranch, dyChars[1])) {
         score += 2.5;

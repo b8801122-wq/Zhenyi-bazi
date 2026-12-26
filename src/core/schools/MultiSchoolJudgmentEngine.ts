@@ -4,6 +4,7 @@ import { GeJuAnalyzer } from './GeJuAnalyzer';
 import { TiaoHouAnalyzer } from './TiaoHouAnalyzer';
 import { WangShuaiAnalyzer } from './WangShuaiAnalyzer';
 import { XinPaiWuXingAnalyzer } from './XinPaiWuXingAnalyzer';
+import { buildDaYunTimeline } from './TimelineAnalyzer';
 import { WUXING_LIST, buildHistoricalCalibration, extractPillars, extractTimingContext, unique } from './shared';
 import type {
   GeJuResult,
@@ -20,7 +21,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-2.9.0';
+const ENGINE_VERSION = 'zhenyi-multischool-3.0.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -315,6 +316,7 @@ export class MultiSchoolJudgmentEngine {
     }
 
     const historicalCalibration = buildHistoricalCalibration(chart, pillars, timing);
+    const dayunTimeline = buildDaYunTimeline(chart, pillars, timing, tiaohou, geju, wangshuai, xinpaiWuxing);
 
     const timingConsensus: MultiSchoolSynthesis['timingConsensus'] = {
       available: timing.available,
@@ -324,9 +326,10 @@ export class MultiSchoolJudgmentEngine {
       schoolSignals,
       ...(dualTrackComparison ? { dualTrackComparison } : {}),
       historicalCalibration,
+      dayunTimeline,
       overallAdvice: timing.available
-        ? `当前定位 ${timing.targetYear ?? ''} 年${timing.deceasedYear ? `（已故截止年份锚定至 ${timing.deceasedYear} 年）` : ''}（盲派大运 ${timing.dayunPillar ?? '-'} / 流年 ${timing.liunianPillar ?? '-'}${dualTrackComparison ? `；传统子平精算大运仍在 ${dualTrackComparison.traditionalDayunPillar ?? '童限'}，正值双轨交运过渡窗` : ''}），已完成五大门派岁运联动推演；实务建议先避五行派受克警讯与新派空亡反断风险，再借高度共识喜神【${consensusFavorable.join('、') || wangshuai.fiveGodsRoles.yongShen.join('、')}】顺势推进${dualTrackComparison ? `。${dualTrackComparison.calibrationAdvice}` : '。'}`
-        : '当前未指定具体岁运年份（如四柱直排缺年份），仅提供原局五派会诊总论。',
+        ? `當前定位 ${timing.targetYear ?? ''} 年${timing.deceasedYear ? `（已故截止年份錨定至 ${timing.deceasedYear} 年）` : ''}（盲派大運 ${timing.dayunPillar ?? '-'} / 流年 ${timing.liunianPillar ?? '-'}${dualTrackComparison ? `；傳統子平精算大運仍在 ${dualTrackComparison.traditionalDayunPillar ?? '童限'}，正值雙軌交運過渡窗` : ''}），已完成五大門派歲運聯動推演與全週期大運走勢總覽；實務建議先避五行派受剋警訊與新派空亡反斷風險，再借高度共識喜神【${consensusFavorable.join('、') || wangshuai.fiveGodsRoles.yongShen.join('、')}】順勢推進${dualTrackComparison ? `。${dualTrackComparison.calibrationAdvice}` : '。'}`
+        : '當前未指定具體歲運年份（如四柱直排缺年份），僅提供原局五派會診總論與大運干支走勢參考。',
     };
 
     const executiveSummary =
@@ -378,15 +381,15 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '2.9.0',
+      version: '3.0.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
       sourceTierSummary,
       mandatoryRules: [
-        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
+        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野、十二大運全週期走勢（dayunTimeline）與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
         '【原子證據鏈綁定】五大門派之核心論斷須對應 verifiedClaims（每條論斷皆附實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds），不得脫離實盤證據空口論斷。',
-        '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告 classicalCitations（含 matchedBranchQuotes）、jinBuHuanDayun 與 sanMingDayHour 內已提供之內容，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
+        '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告各派 classicalCitations（含 matchedBranchQuotes）、jinBuHuanDayun 與 sanMingDayHour 內已提供之內容，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
         '【三級來源誠實標示】呈現引文時必須依 sourceType 明確區分層級：verbatim_classic 標為「古籍原典原文」、verbatim_modern_book 標為「現代專著原文」、school_axiom 標為「現代流派法則／口訣」，嚴禁將現代流派口訣偽裝為古籍原文。',
         '【輔助參考限定界線】梁湘潤《金不換大運》（jinBuHuanDayun，現代專著）與《三命通會》十干坐十二時辰（sanMingDayHour，auxiliaryOnly）僅限作為輔助象義與大運地支參考，引用時必須一併交代其 caveat／exceptions 但書，絕不可單憑日時一柱覆蓋全局五派共識。',
         '【反斷章取義但書】凡引用任一典籍條文，必須一併呈現其適用條件（applicableConditions）與關鍵例外／但書（exceptions）；《窮通寶鑑》須先引總論原文（quote），再優先引用本盤實際命中之分支原文（matchedBranchQuotes），並明確交代未命中或忌神但書。',
@@ -400,11 +403,11 @@ export class MultiSchoolJudgmentEngine {
         '禁止無中生有鐵口直斷具體個人事件（如具體疾病名稱、死亡年份、離婚次數、投資金額或特定人際是非）。',
       ],
       citationRenderingFormat:
-        '每派輸出請呈現：核心論斷＋實盤證據（verifiedClaims）→ [來源分級：古籍原典／現代專著／現代流派法則] 書名・篇名（版本）→「逐字原文」→（若有 matchedBranchQuotes 則列「本盤命中分支原文＋命中依據」）→ 適用條件與但書（exceptions）→ 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
+        '每派輸出請呈現：核心論斷＋實盤證據（verifiedClaims）→ [來源分級：古籍原典／現代專著／現代流派法則] 書名・篇名（版本）→「逐字原文」→（若有 matchedBranchQuotes 則列「本盤命中分支原文＋命中依據」）→ 適用條件與但書（exceptions）→ 大運走勢參 timingConsensus.dayunTimeline → 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
     };
 
     const citationGuidance =
-      '【五層防幻覺與典籍引用協議（v2.9.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫、(2) 五派原子證據鏈（verifiedClaims）、(3) 門派衝突與不確定性認知邊界（epistemicBoundaries，含交節／時辰邊界、六字模式與已故截止年份）、(4) 封閉世界協議（groundingContract）、(5) 前事驗盤歷史校準節點（historicalCalibration）。輸出批命時請逐派依 verifiedClaims 講清實盤證據，僅逐字引用 classicalCitations 內提供之 quote 與 matchedBranchQuotes，標明來源分級與 exceptions 但書，並誠實揭露 epistemicBoundaries。';
+      '【五層防幻覺與典籍引用協議（v3.0.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫、(2) 五派原子證據鏈（verifiedClaims）、(3) 門派衝突與不確定性認知邊界（epistemicBoundaries，含交節／時辰邊界、六字模式與已故截止年份）、(4) 封閉世界協議（groundingContract）、(5) 十二大運全週期五派走勢（dayunTimeline）與前事驗盤（historicalCalibration）。輸出批命時請逐派依 verifiedClaims 講清實盤證據，僅逐字引用 classicalCitations 內提供之 quote 與 matchedBranchQuotes，標明來源分級與 exceptions 但書，並誠實揭露 epistemicBoundaries。';
 
     return {
       citationGuidance,

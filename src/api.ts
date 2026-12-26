@@ -113,6 +113,36 @@ function applyDeceasedYearCutoff(chart:any,deceasedYear:number){
   }
 }
 
+function finalizeHourUnknown(chart:any){
+  applyHourUnknownMask(chart);
+  if(chart.shen_sha){
+    chart.shen_sha.hour=[];
+  }
+  if(Array.isArray(chart.shen_sha_full)){
+    chart.shen_sha_full=chart.shen_sha_full
+      .map((rule:any)=>({
+        ...rule,
+        matches:(rule.matches??[]).filter(
+          (m:any)=>m?.target_pillar!=='时柱'&&m?.source_pillar!=='时柱'
+        ),
+      }))
+      .filter((rule:any)=>rule.matches.length>0);
+    // 依過濾後之 shen_sha_full 重建年/月/日三柱 shen_sha 列表，杜絕假時柱神煞外洩
+    chart.shen_sha={year:[],month:[],day:[],hour:[]};
+    const pm:Record<string,string>={'年柱':'year','月柱':'month','日柱':'day'};
+    for(const rule of chart.shen_sha_full)for(const match of rule.matches??[]){
+      const k=pm[match.target_pillar??''],nm=String(rule.name??'').trim();
+      if(k&&nm&&!chart.shen_sha[k].includes(nm))chart.shen_sha[k].push(nm);
+    }
+  }
+  chart.blind_judgment={
+    ok:true,
+    engine_version:'zhenyi-blind-six-pillars-guard',
+    warnings:['未提供出生時辰（六字模式）：真一盲派重視主位（日柱＋時柱）收功，缺時柱時不虛構時柱做功主線，請先參年月日三柱結構與其餘四派分析。'],
+    primary_path:{title:'六字模式（缺時柱，不虛構時柱做功）',status:'incomplete',ownership:'待時柱確認'},
+  };
+}
+
 export function computePaipan(input:any):ApiResponse {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return {ok:false,message:'请求数据格式无效'};
   let gender:'male'|'female'='male';
@@ -145,11 +175,14 @@ export function computePaipan(input:any):ApiResponse {
   if(inputMode==='pillars'||inputMode==='four-pillars'||inputMode==='sizhu'){
     try{
       const adapter=new LocalChartAdapter();
+      let pillarsHourUnknown=false;
+      try{ pillarsHourUnknown=parseBooleanLike(input.hour_unknown,false); }catch(e:any){ return {ok:false,message:e?.message??String(e)}; }
       const profile={
         id:0,
         name:String(input.name??'').trim(),
         gender,
         input_mode:'pillars',
+        hour_unknown:pillarsHourUnknown,
         direct_pillars:input.direct_pillars??input.pillars??{},
         direct_birth_year:input.direct_birth_year??input.birth_year??'',
         direct_qiyun_year:input.direct_qiyun_year??input.qiyun_year??'',
@@ -162,7 +195,13 @@ export function computePaipan(input:any):ApiResponse {
         applyDeceasedYearCutoff(chart,deceasedYear);
       }
       attachShenSha(adapter,chart,gender);
-      attachBlindJudgment(chart,nowIso);
+      if(chart.hour_unknown){
+        finalizeHourUnknown(chart);
+        chart.civil_time='';
+        chart.effective_time='';
+      }else{
+        attachBlindJudgment(chart,nowIso);
+      }
       attachMultiSchoolAnalysis(chart,nowIso);
       return {ok:true,data:chart};
     }catch(e:any){return {ok:false,message:e?.message??String(e)};}
@@ -211,33 +250,7 @@ export function computePaipan(input:any):ApiResponse {
     }
     attachShenSha(adapter,chart,gender);
     if(hourUnknown){
-      applyHourUnknownMask(chart);
-      if(chart.shen_sha){
-        chart.shen_sha.hour=[];
-      }
-      if(Array.isArray(chart.shen_sha_full)){
-        chart.shen_sha_full=chart.shen_sha_full
-          .map((rule:any)=>({
-            ...rule,
-            matches:(rule.matches??[]).filter(
-              (m:any)=>m?.target_pillar!=='时柱'&&m?.source_pillar!=='时柱'
-            ),
-          }))
-          .filter((rule:any)=>rule.matches.length>0);
-        // 依過濾後之 shen_sha_full 重建年/月/日三柱 shen_sha 列表，杜絕假時柱神煞外洩
-        chart.shen_sha={year:[],month:[],day:[],hour:[]};
-        const pm:Record<string,string>={'年柱':'year','月柱':'month','日柱':'day'};
-        for(const rule of chart.shen_sha_full)for(const match of rule.matches??[]){
-          const k=pm[match.target_pillar??''],nm=String(rule.name??'').trim();
-          if(k&&nm&&!chart.shen_sha[k].includes(nm))chart.shen_sha[k].push(nm);
-        }
-      }
-      chart.blind_judgment={
-        ok:true,
-        engine_version:'zhenyi-blind-six-pillars-guard',
-        warnings:['未提供出生时辰（六字模式）：真一盲派重视主位（日柱＋时柱）收功，缺时柱时不虚构时柱做功主线，请先参年月日三柱结构与其余四派分析。'],
-        primary_path:{title:'六字模式（缺时柱，不虚构时柱做功）',status:'incomplete',ownership:'待时柱确认'},
-      };
+      finalizeHourUnknown(chart);
     }else{
       attachBlindJudgment(chart,nowIso);
     }
