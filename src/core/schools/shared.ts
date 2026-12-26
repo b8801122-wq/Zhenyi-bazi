@@ -430,6 +430,7 @@ function computeTraditionalPrecisionTiming(
 }
 
 export function extractTimingContext(chart: any, nowIso?: string): TimingContext {
+  const deceasedYear = Number.isInteger(chart?.deceased_year) ? Number(chart.deceased_year) : null;
   const blindTiming = chart?.blind_judgment?.timing;
   if (blindTiming?.available && (blindTiming.dayun || blindTiming.liunian)) {
     const dyPillar = blindTiming.dayun?.pillar ? String(blindTiming.dayun.pillar) : null;
@@ -451,6 +452,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
       liunianPillar: lnPillar,
       liunianStem: lnChars[0] ?? null,
       liunianBranch: lnChars[1] ?? null,
+      ...(deceasedYear !== null ? { deceasedYear } : {}),
       ...(traditionalPrecisionTiming ? { traditionalPrecisionTiming } : {}),
     };
   }
@@ -468,6 +470,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
       liunianPillar: null,
       liunianStem: null,
       liunianBranch: null,
+      ...(deceasedYear !== null ? { deceasedYear } : {}),
     };
   }
 
@@ -495,6 +498,7 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
           liunianPillar: String(ln.ganzhi ?? ''),
           liunianStem: lnChars[0] ?? null,
           liunianBranch: lnChars[1] ?? null,
+          ...(chart?.deceased_year ? { deceasedYear: Number(chart.deceased_year) } : {}),
           ...(traditionalPrecisionTiming ? { traditionalPrecisionTiming } : {}),
         };
       }
@@ -512,6 +516,175 @@ export function extractTimingContext(chart: any, nowIso?: string): TimingContext
     liunianPillar: null,
     liunianStem: null,
     liunianBranch: null,
+    ...(chart?.deceased_year ? { deceasedYear: Number(chart.deceased_year) } : {}),
+  };
+}
+
+export function getActivePillarKeys(pillars: Record<PillarKey, SchoolPillarInfo>): PillarKey[] {
+  return pillars.hour?.stem && pillars.hour?.branch ? PILLAR_KEYS : ['year', 'month', 'day'];
+}
+
+export function buildHistoricalCalibration(
+  chart: any,
+  pillars: Record<PillarKey, SchoolPillarInfo>,
+  timing: TimingContext
+): {
+  available: boolean;
+  anchorYear: number | null;
+  summary: string;
+  checkpoints: Array<{
+    year: number;
+    age: number;
+    liunianPillar: string;
+    dayunPillar: string;
+    category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+    triggerBasis: string;
+    verificationPrompt: string;
+  }>;
+} {
+  const birthYear = Number(chart?.birth_year || String(chart?.solar_date || '').slice(0, 4) || 0);
+  const anchorYear = Number(chart?.deceased_year || timing.targetYear || 0) || null;
+  const daYun: any[] = Array.isArray(chart?.da_yun) ? chart.da_yun : [];
+
+  if (!timing.available || !anchorYear || !birthYear || daYun.length === 0) {
+    return {
+      available: false,
+      anchorYear,
+      summary: '未提供完整出生年份或歲運定位，暫不生成過去歷史事件回測校準清單。',
+      checkpoints: [],
+    };
+  }
+
+  const currentAge = anchorYear - birthYear + 1;
+  if (currentAge < 12) {
+    return {
+      available: false,
+      anchorYear,
+      summary: `命主截至 ${anchorYear} 年僅約 ${currentAge} 虛歲，年齡尚幼，暫不生成過往人生轉折回測題。`,
+      checkpoints: [],
+    };
+  }
+
+  const minAge = currentAge >= 22 ? 15 : 8;
+  const candidates: Array<{
+    score: number;
+    year: number;
+    age: number;
+    liunianPillar: string;
+    dayunPillar: string;
+    category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+    triggerBasis: string;
+    verificationPrompt: string;
+  }> = [];
+
+  for (const dy of daYun) {
+    const dyPillar = String(dy.pillar ?? '');
+    const dyChars = Array.from(dyPillar);
+    const dyStartYear = Number(dy.start_year || 0);
+    for (const ln of dy.liu_nian ?? []) {
+      const y = Number(ln.year || 0);
+      const parsedLnAge = typeof ln.age === 'number' ? ln.age : parseInt(String(ln.age ?? ''), 10);
+      const age = Number.isFinite(parsedLnAge) && parsedLnAge > 0 ? parsedLnAge : (birthYear ? y - birthYear + 1 : 0);
+      if (!y || y >= anchorYear || age < minAge) continue;
+      const lnGz = String(ln.ganzhi ?? '');
+      const lnChars = Array.from(lnGz);
+      if (lnChars.length < 2) continue;
+      const [lnStem, lnBranch] = lnChars;
+      const lnStemEl = STEM_ELEMENT[lnStem];
+
+      let score = 0;
+      const reasons: string[] = [];
+      let category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲' = '大运交接转折';
+
+      const isHandover = dyStartYear > 0 && y === dyStartYear;
+      if (isHandover) {
+        score += 5;
+        reasons.push(`交入「${dyPillar}」大運首年（換運轉折點）`);
+        category = '大运交接转折';
+      }
+
+      const clashesMonth = branchesClash(lnBranch, pillars.month.branch);
+      const clashesDay = branchesClash(lnBranch, pillars.day.branch);
+      const stemClashesMonth =
+        Boolean(lnStemEl) &&
+        (CONTROLS[lnStemEl] === pillars.month.stemElement || CONTROLLED_BY[lnStemEl] === pillars.month.stemElement);
+      const stemClashesDay =
+        Boolean(lnStemEl) &&
+        (CONTROLS[lnStemEl] === pillars.day.stemElement || CONTROLLED_BY[lnStemEl] === pillars.day.stemElement);
+
+      if (clashesMonth) {
+        score += stemClashesMonth ? 6 : 4;
+        reasons.push(
+          stemClashesMonth
+            ? `流年${lnGz}與月柱${pillars.month.ganzhi}天剋地沖（提綱／事業環境大變動）`
+            : `流年支${lnBranch}沖月柱支${pillars.month.branch}（提綱／事業環境變動）`
+        );
+        if (!isHandover) category = stemClashesMonth ? '岁运干支并冲' : '岁运冲提纲/夫妻宫';
+      }
+      if (clashesDay) {
+        score += stemClashesDay ? 6 : 4;
+        reasons.push(
+          stemClashesDay
+            ? `流年${lnGz}與日柱${pillars.day.ganzhi}天剋地沖（日支夫妻宮／根基引動）`
+            : `流年支${lnBranch}沖日柱支${pillars.day.branch}（日支夫妻宮／內在根基引動）`
+        );
+        if (!isHandover && !clashesMonth) category = stemClashesDay ? '岁运干支并冲' : '岁运冲提纲/夫妻宫';
+      }
+      if (lnGz === pillars.day.ganzhi || lnGz === pillars.month.ganzhi) {
+        score += 4;
+        reasons.push(`流年${lnGz}與原局${lnGz === pillars.day.ganzhi ? '日柱' : '月柱'}伏吟重疊`);
+        if (!isHandover && !clashesMonth && !clashesDay) category = '原局伏吟/主线引动';
+      }
+      if (dyChars[1] && branchesClash(lnBranch, dyChars[1])) {
+        score += 2.5;
+        reasons.push(`流年支${lnBranch}沖當運大運支${dyChars[1]}（歲運相沖）`);
+      }
+
+      if (score < 4) continue;
+      // 偏好近 18 年內較具記憶點之年份
+      const yearsAgo = anchorYear - y;
+      if (yearsAgo <= 18) score += 1.5;
+      else if (yearsAgo <= 28) score += 0.5;
+
+      const focusHint = isHandover
+        ? '職涯角色切換、生活環境調整或內在節奏換檔'
+        : clashesMonth
+          ? '工作平台、上司／家庭環境或事業方向變動'
+          : clashesDay
+            ? '伴侶關係、核心合作、財務資源或居住遷移變動'
+            : '階段性關鍵決策或身心節奏調整';
+
+      candidates.push({
+        score,
+        year: y,
+        age,
+        liunianPillar: lnGz,
+        dayunPillar: dyPillar,
+        category,
+        triggerBasis: reasons.join('；'),
+        verificationPrompt: `請回顧 ${y} 年（${age} 虛歲，${dyPillar}大運／${lnGz}流年）前後，是否在${focusHint}上出現較明顯的轉折？`,
+      });
+    }
+  }
+
+  // 按權重排序並確保各回測點至少間隔 2 年，最多挑 3 個最具代表性的過去節點
+  candidates.sort((a, b) => b.score - a.score || b.year - a.year);
+  const picked: typeof candidates = [];
+  for (const c of candidates) {
+    if (picked.some((p) => Math.abs(p.year - c.year) < 2)) continue;
+    picked.push(c);
+    if (picked.length >= 3) break;
+  }
+  picked.sort((a, b) => a.year - b.year);
+
+  const checkpoints = picked.map(({ score: _score, ...rest }) => rest);
+  return {
+    available: checkpoints.length > 0,
+    anchorYear,
+    summary: checkpoints.length
+      ? `已從 ${anchorYear} 年之前的過往歲運中，依換運交接與提綱／日支沖合篩選出 ${checkpoints.length} 個前事驗盤節點（${checkpoints.map((c) => `${c.year}年`).join('、')}），建議請命主核對過往實際經歷以校準定盤。`
+      : `截至 ${anchorYear} 年前尚無高強度沖合換運節點可回測。`,
+    checkpoints,
   };
 }
 

@@ -14,6 +14,7 @@ import {
   STEM_YINYANG,
   branchesClash,
   branchesSixCombine,
+  getActivePillarKeys,
   getTenGod,
   stemsCombine,
   unique,
@@ -183,6 +184,9 @@ export class XinPaiWuXingAnalyzer {
     wangshuai: WangShuaiResult,
     timing: TimingContext
   ): XinPaiWuXingResult {
+    const activeKeys = getActivePillarKeys(pillars);
+    const hasHour = activeKeys.includes('hour');
+    const nonDayKeys: PillarKey[] = activeKeys.filter((k) => k !== 'day');
     const dayStem = pillars.day.stem;
     const dayElement = pillars.day.stemElement;
     const supportElements: WuXingElement[] = [dayElement, GENERATED_BY[dayElement]];
@@ -195,7 +199,7 @@ export class XinPaiWuXingAnalyzer {
     const yearVoidSet = new Set(yearKongWang);
 
     const voidHits: string[] = [];
-    for (const key of PILLAR_KEYS) {
+    for (const key of activeKeys) {
       const zhi = pillars[key].branch;
       if (dayVoidSet.has(zhi)) voidHits.push(`${pillars[key].label}支${zhi}（落日空）`);
       if (yearVoidSet.has(zhi) && key === 'day') voidHits.push(`日支${zhi}（落年空）`);
@@ -203,7 +207,7 @@ export class XinPaiWuXingAnalyzer {
 
     const monthBranchVoid = dayVoidSet.has(pillars.month.branch);
     const yearBranchVoid = dayVoidSet.has(pillars.year.branch);
-    const hourBranchVoid = dayVoidSet.has(pillars.hour.branch);
+    const hourBranchVoid = hasHour ? dayVoidSet.has(pillars.hour.branch) : false;
     const dayBranchVoid = yearVoidSet.has(pillars.day.branch);
 
     const tradStrong = ['极旺（专旺候选）', '身强', '偏强'].includes(wangshuai.strengthLevel);
@@ -218,12 +222,14 @@ export class XinPaiWuXingAnalyzer {
       const ySupport = SUPPORT_TEN_GODS.has(pillars.year.branchMainTenGod);
       const dSupport = SUPPORT_TEN_GODS.has(pillars.day.branchMainTenGod);
       const msSupport = SUPPORT_TEN_GODS.has(pillars.month.tenGod);
-      const hsSupport = SUPPORT_TEN_GODS.has(pillars.hour.tenGod);
+      const hsScore = hasHour
+        ? (SUPPORT_TEN_GODS.has(pillars.hour.tenGod) ? 1 : -1) * (hourBranchVoid ? 0.5 : 1.0)
+        : 0;
       const score =
         (ySupport ? 1 : -1) * (yearBranchVoid ? 1.1 : 2.2) +
         (dSupport ? 1 : -1) * (dayBranchVoid ? 0.5 : 1.4) +
         (msSupport ? 0.6 : -0.6) +
-        (hsSupport ? 1 : -1) * (hourBranchVoid ? 0.5 : 1.0);
+        hsScore;
 
       xinpaiStrength = score >= 0.8 ? '新派身旺' : score <= -0.8 ? '新派身弱' : '新派中和';
       strengthReversed =
@@ -253,9 +259,9 @@ export class XinPaiWuXingAnalyzer {
     const xinpaiFavElements = favSupport ? supportElements : drainElements;
     const xinpaiUnfavElements = favSupport ? drainElements : supportElements;
 
-    // 紧贴三字（月干、日支、时干）用忌与反断论检查
+    // 紧贴三字（月干、日支、时干；六字模式仅核月干、日支）用忌与反断论检查
     const hasBranchRoot = (el: WuXingElement) =>
-      PILLAR_KEYS.some(
+      activeKeys.some(
         (k) =>
           BRANCH_ELEMENT[pillars[k].branch] === el ||
           pillars[k].hiddenStems.some((h) => h.element === el)
@@ -300,19 +306,22 @@ export class XinPaiWuXingAnalyzer {
         dayBranchVoid,
         false
       ),
-      evaluateAdjacent(
-        '时干',
-        pillars.hour.stem,
-        pillars.hour.tenGod,
-        pillars.hour.stemElement,
-        hourBranchVoid,
-        !hasBranchRoot(pillars.hour.stemElement)
-      ),
+      ...(hasHour
+        ? [
+            evaluateAdjacent(
+              '时干',
+              pillars.hour.stem,
+              pillars.hour.tenGod,
+              pillars.hour.stemElement,
+              hourBranchVoid,
+              !hasBranchRoot(pillars.hour.stemElement)
+            ),
+          ]
+        : []),
     ];
 
     // 百神论：原局天干未现之关键六亲十神，以坐下或偏正代位推演
-    const visibleStems = [pillars.year.stem, pillars.month.stem, pillars.hour.stem];
-    const visibleTenGodSet = new Set([pillars.year.tenGod, pillars.month.tenGod, pillars.hour.tenGod]);
+    const visibleTenGodSet = new Set(nonDayKeys.map((k) => pillars[k].tenGod));
     const baishenTargets: Array<{ tenGod: string; meaning: string; fallbackPillar: PillarKey }> = [
       { tenGod: '偏财', meaning: '父亲／偏财运', fallbackPillar: 'year' },
       { tenGod: '正印', meaning: '母亲／学业靠山', fallbackPillar: 'month' },
@@ -336,12 +345,13 @@ export class XinPaiWuXingAnalyzer {
       }
     }
 
-    const realStemsInChart = unique([pillars.year.stem, pillars.month.stem, pillars.day.stem, pillars.hour.stem]);
+    const realStemsInChart = unique(activeKeys.map((k) => pillars[k].stem));
     const virtualStemsNotInChart = STEMS.filter((s) => !realStemsInChart.includes(s));
 
     const xinpaiNotes: string[] = [strengthBasis];
+    if (!hasHour) xinpaiNotes.push('目前為時辰未知六字模式，時干／時支暫不列入空亡與反斷推演');
     if (voidHits.length) xinpaiNotes.push(`空亡落位：${voidHits.join('、')}`);
-    else xinpaiNotes.push('四柱地支皆未落日空，原局实神较稳');
+    else xinpaiNotes.push('已排地支皆未落日空，原局实神较稳');
     if (followWeak) xinpaiNotes.push('从弱格局忌见印比帮身，岁运逢财官食伤为佳');
     if (followStrong) xinpaiNotes.push('从旺格局顺势喜印比，忌见官杀逆势');
 
@@ -350,9 +360,11 @@ export class XinPaiWuXingAnalyzer {
       { pillar: '年干', char: pillars.year.stem, element: pillars.year.stemElement, tenGod: pillars.year.tenGod },
       { pillar: '月干', char: pillars.month.stem, element: pillars.month.stemElement, tenGod: pillars.month.tenGod },
       { pillar: '日干', char: pillars.day.stem, element: pillars.day.stemElement, tenGod: '日元', isDayMaster: true },
-      { pillar: '时干', char: pillars.hour.stem, element: pillars.hour.stemElement, tenGod: pillars.hour.tenGod },
+      ...(hasHour
+        ? [{ pillar: '时干', char: pillars.hour.stem, element: pillars.hour.stemElement, tenGod: pillars.hour.tenGod }]
+        : []),
     ];
-    const natalBranchNodes: FlowNodeInput[] = PILLAR_KEYS.map((k) => ({
+    const natalBranchNodes: FlowNodeInput[] = activeKeys.map((k) => ({
       pillar: `${pillars[k].label}支`,
       char: pillars[k].branch,
       element: pillars[k].branchElement,
@@ -474,16 +486,20 @@ export class XinPaiWuXingAnalyzer {
         rightInner: `日支${pillars.day.branch}（${pillars.day.branchMainTenGod}）`,
         interpretation: `以月柱${pillars.month.ganzhi}论核心事业与平台：外看月干${pillars.month.stem}(${pillars.month.tenGod})受年干${pillars.year.stem}与日干${pillars.day.stem}之增减力；内看月支${pillars.month.branch}(${pillars.month.branchMainTenGod})受年支${pillars.year.branch}与日支${pillars.day.branch}之实权增减。`,
       },
-      {
-        pillar: '时柱（偏项事务／新事业与晚运）',
-        outerStem: `时干${pillars.hour.stem}（${pillars.hour.tenGod}·外环境：外在表征／发展方向）`,
-        innerBranch: `时支${pillars.hour.branch}（${pillars.hour.branchMainTenGod}·内环境：实际成果／后劲质量${hourBranchVoid ? '·坐空减力' : ''}）`,
-        leftOuter: `日干${pillars.day.stem}（日元，${describePairPolarity(pillars.day.stem, pillars.hour.stem)}）`,
-        leftInner: `日支${pillars.day.branch}（${pillars.day.branchMainTenGod}）`,
-        rightOuter: `日干${pillars.day.stem}（时干左右环境均以日干为主）`,
-        rightInner: `日支${pillars.day.branch}（时支左右环境均以日支为主）`,
-        interpretation: `以时柱${pillars.hour.ganzhi}论副业、新赛道与中晚年成果：外环境看时干${pillars.hour.stem}(${pillars.hour.tenGod})，内环境看时支${pillars.hour.branch}(${pillars.hour.branchMainTenGod})，岁运同性生克引发应事最速。`,
-      },
+      ...(hasHour
+        ? [
+            {
+              pillar: '时柱（偏项事务／新事业与晚运）',
+              outerStem: `时干${pillars.hour.stem}（${pillars.hour.tenGod}·外环境：外在表征／发展方向）`,
+              innerBranch: `时支${pillars.hour.branch}（${pillars.hour.branchMainTenGod}·内环境：实际成果／后劲质量${hourBranchVoid ? '·坐空减力' : ''}）`,
+              leftOuter: `日干${pillars.day.stem}（日元，${describePairPolarity(pillars.day.stem, pillars.hour.stem)}）`,
+              leftInner: `日支${pillars.day.branch}（${pillars.day.branchMainTenGod}）`,
+              rightOuter: `日干${pillars.day.stem}（时干左右环境均以日干为主）`,
+              rightInner: `日支${pillars.day.branch}（时支左右环境均以日支为主）`,
+              interpretation: `以时柱${pillars.hour.ganzhi}论副业、新赛道与中晚年成果：外环境看时干${pillars.hour.stem}(${pillars.hour.tenGod})，内环境看时支${pillars.hour.branch}(${pillars.hour.branchMainTenGod})，岁运同性生克引发应事最速。`,
+            },
+          ]
+        : []),
     ];
 
     // 新派《断流月流日流时的技巧》：以年为本，印比财月为旺、官杀食伤冲月为衰

@@ -22,7 +22,12 @@ function pickValidCitationIds(citations: ClassicalCitation[], preferredIds: stri
 }
 
 function formatFourPillarsEvidence(pillars: Record<PillarKey, SchoolPillarInfo>): string {
-  return `四柱實盤：${PILLAR_KEYS.map((k) => `${toTraditional(pillars[k].label)}${pillars[k].ganzhi}`).join('、')}`;
+  const parts = PILLAR_KEYS.map((k) =>
+    pillars[k].stem && pillars[k].branch
+      ? `${toTraditional(pillars[k].label)}${pillars[k].ganzhi}`
+      : `${toTraditional(pillars[k].label)}未知（六字模式）`
+  );
+  return `${pillars.hour?.stem ? '四柱' : '六字三柱'}實盤：${parts.join('、')}`;
 }
 
 export function buildTiaoHouVerifiedClaims(
@@ -126,7 +131,10 @@ export function buildGeJuVerifiedClaims(
     .map((h) => `${h.stem}(${toTraditional(h.label)}/${toTraditional(h.tenGod)}/${h.transparent ? '已透干' : '未透干'})`)
     .join('、');
 
-  const visibleStemsEvidence = `他柱天干：年柱干${pillars.year.stem}(${toTraditional(pillars.year.tenGod)})、月柱干${pillars.month.stem}(${toTraditional(pillars.month.tenGod)})、時柱干${pillars.hour.stem}(${toTraditional(pillars.hour.tenGod)})`;
+  const hourStemPart = pillars.hour?.stem
+    ? `、時柱干${pillars.hour.stem}(${toTraditional(pillars.hour.tenGod)})`
+    : '、時柱干未知（六字模式）';
+  const visibleStemsEvidence = `他柱天干：年柱干${pillars.year.stem}(${toTraditional(pillars.year.tenGod)})、月柱干${pillars.month.stem}(${toTraditional(pillars.month.tenGod)})${hourStemPart}`;
 
   const patternEvidence = [
     `月令：月柱支${pillars.month.branch}藏干【${monthHiddenSummary}】`,
@@ -413,9 +421,12 @@ export function buildBlindVerifiedClaims(
   const tier = String(blind?.mainline?.primary?.tier || blind?.mainline?.tier || '');
   const tombStates: any[] = Array.isArray(blind?.timing?.tomb_states) ? blind.timing.tomb_states : [];
 
+  const hostText = pillars.hour?.stem
+    ? `主位（日柱${pillars.day.ganzhi}、時柱${pillars.hour.ganzhi}）`
+    : `主位（日柱${pillars.day.ganzhi}；時柱未知・六字模式）`;
   const evidence: string[] = [
     formatFourPillarsEvidence(pillars),
-    `賓主劃分：賓位（年柱${pillars.year.ganzhi}、月柱${pillars.month.ganzhi}） vs 主位（日柱${pillars.day.ganzhi}、時柱${pillars.hour.ganzhi}）`,
+    `賓主劃分：賓位（年柱${pillars.year.ganzhi}、月柱${pillars.month.ganzhi}） vs ${hostText}`,
     ...(tombStates.length
       ? [`原局墓庫狀態：${tombStates.map((t) => toTraditional(`${t.tomb_branch || t.tomb || ''}庫（${t.state || t.status || '動態對應'}）`)).join('、')}`]
       : []),
@@ -631,49 +642,72 @@ export function buildEpistemicBoundaries(
       });
     }
 
-    // 10. 時辰交界 ±15 分鐘預警（含 23:00／00:00 子時日界）
-    const effTime = String(chart?.effective_time ?? chart?.true_solar_time ?? '');
-    const tm = effTime.match(/(\d{2}):(\d{2})/);
-    if (tm) {
-      const hh = Number(tm[1]);
-      const mm = Number(tm[2]);
-      const totalMin = hh * 60 + mm;
-      const boundaries: Array<{ min: number; label: string; isZi: boolean }> = [
-        { min: 0, label: '00:00（早晚子時日界）', isZi: true },
-        { min: 60, label: '01:00（子丑交界）', isZi: false },
-        { min: 180, label: '03:00（丑寅交界）', isZi: false },
-        { min: 300, label: '05:00（寅卯交界）', isZi: false },
-        { min: 420, label: '07:00（卯辰交界）', isZi: false },
-        { min: 540, label: '09:00（辰巳交界）', isZi: false },
-        { min: 660, label: '11:00（巳午交界）', isZi: false },
-        { min: 780, label: '13:00（午未交界）', isZi: false },
-        { min: 900, label: '15:00（未申交界）', isZi: false },
-        { min: 1020, label: '17:00（申酉交界）', isZi: false },
-        { min: 1140, label: '19:00（酉戌交界）', isZi: false },
-        { min: 1260, label: '21:00（戌亥交界）', isZi: false },
-        { min: 1380, label: '23:00（亥子交界／夜子時起點）', isZi: true },
-        { min: 1440, label: '00:00（早晚子時日界）', isZi: true },
-      ];
-      let best = boundaries[0];
-      let bestDist = Infinity;
-      for (const b of boundaries) {
-        const d = Math.abs(totalMin - b.min);
-        if (d < bestDist) {
-          bestDist = d;
-          best = b;
+    // 10. 時辰交界 ±15 分鐘預警（含 23:00／00:00 子時日界；六字模式略過）
+    if (!chart?.hour_unknown) {
+      const effTime = String(chart?.effective_time ?? chart?.true_solar_time ?? '');
+      const tm = effTime.match(/(\d{2}):(\d{2})/);
+      if (tm) {
+        const hh = Number(tm[1]);
+        const mm = Number(tm[2]);
+        const totalMin = hh * 60 + mm;
+        const boundaries: Array<{ min: number; label: string; isZi: boolean }> = [
+          { min: 0, label: '00:00（早晚子時日界）', isZi: true },
+          { min: 60, label: '01:00（子丑交界）', isZi: false },
+          { min: 180, label: '03:00（丑寅交界）', isZi: false },
+          { min: 300, label: '05:00（寅卯交界）', isZi: false },
+          { min: 420, label: '07:00（卯辰交界）', isZi: false },
+          { min: 540, label: '09:00（辰巳交界）', isZi: false },
+          { min: 660, label: '11:00（巳午交界）', isZi: false },
+          { min: 780, label: '13:00（午未交界）', isZi: false },
+          { min: 900, label: '15:00（未申交界）', isZi: false },
+          { min: 1020, label: '17:00（申酉交界）', isZi: false },
+          { min: 1140, label: '19:00（酉戌交界）', isZi: false },
+          { min: 1260, label: '21:00（戌亥交界）', isZi: false },
+          { min: 1380, label: '23:00（亥子交界／夜子時起點）', isZi: true },
+          { min: 1440, label: '00:00（早晚子時日界）', isZi: true },
+        ];
+        let best = boundaries[0];
+        let bestDist = Infinity;
+        for (const b of boundaries) {
+          const d = Math.abs(totalMin - b.min);
+          if (d < bestDist) {
+            bestDist = d;
+            best = b;
+          }
+        }
+        if (bestDist <= 15) {
+          uncertaintyFlags.push({
+            code: 'SHICHEN_BOUNDARY_WARNING',
+            severity: bestDist <= 5 || best.isZi ? 'high' : 'medium',
+            description: `排盤採計時刻（${tm[1]}:${tm[2]}）距離換時辰界線「${best.label}」僅 ${bestDist} 分鐘（±15 分鐘內）。`,
+            impact: best.isZi
+              ? '子時交界處若出生記錄有幾分鐘誤差，可能同時牽動日柱與時柱（早晚子時日界），建議以過往重大事件回測雙盤定盤。'
+              : '若出生證明記錄時間與當地真太陽時存在數分鐘誤差，可能跨入相鄰時辰並改變時柱（連帶影響時柱神煞與盲派主位做功），建議核實精確分鐘。',
+          });
         }
       }
-      if (bestDist <= 15) {
-        uncertaintyFlags.push({
-          code: 'SHICHEN_BOUNDARY_WARNING',
-          severity: bestDist <= 5 || best.isZi ? 'high' : 'medium',
-          description: `排盤採計時刻（${tm[1]}:${tm[2]}）距離換時辰界線「${best.label}」僅 ${bestDist} 分鐘（±15 分鐘內）。`,
-          impact: best.isZi
-            ? '子時交界處若出生記錄有幾分鐘誤差，可能同時牽動日柱與時柱（早晚子時日界），建議以過往重大事件回測雙盤定盤。'
-            : '若出生證明記錄時間與當地真太陽時存在數分鐘誤差，可能跨入相鄰時辰並改變時柱（連帶影響時柱神煞與盲派主位做功），建議核實精確分鐘。',
-        });
-      }
     }
+  }
+
+  // 11. 時辰未知（六字模式）預警
+  if (chart?.hour_unknown) {
+    uncertaintyFlags.push({
+      code: 'HOUR_PILLAR_UNKNOWN',
+      severity: 'high',
+      description: '本命盤採「時辰未知（六字模式）」排算，僅依年、月、日三柱六字論斷，不猜測時柱。',
+      impact:
+        '凡依賴時柱的細項（含時柱十神與通根、盲派主位時柱做功、命宮／身宮、《三命通會》十干坐十二時辰、子女與晚運歸宿）均已自動保留不推演；若日後補齊出生時辰可再重排完整八字。',
+    });
+  }
+
+  // 12. 已故年份截止錨定（歷史人物／生平復盤模式）
+  if (Number.isInteger(chart?.deceased_year)) {
+    uncertaintyFlags.push({
+      code: 'DECEASED_YEAR_ANCHORED',
+      severity: 'low',
+      description: `已指定已故截止年份「${chart.deceased_year} 年」，大運流年列表與歲運分析已自動截斷至 ${chart.deceased_year} 年止。`,
+      impact: '所有歲運重演與歷史回測節點均嚴格限定於生平區間（≤ 已故年份），不推演身後流年。',
+    });
   }
 
   const nonInferableLimits = [

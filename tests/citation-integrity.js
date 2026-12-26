@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-2.8.0', `${label}: engine_version must be 2.8.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-2.9.0', `${label}: engine_version must be 2.9.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '2.8.0');
+  assert.equal(gc.version, '2.9.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -64,13 +64,17 @@ function assertChartAntiHallucination(chart, label) {
   assert.equal(/[夭死]|壽損/.test(jbhText), false, `${label}: scare word leaked in jinBuHuanDayun: ${jbhText}`);
 
   const sm = ms.geju.sanMingDayHour;
-  assert.ok(sm, `${label}: sanMingDayHour missing`);
-  assert.equal(sm.sourceType, 'verbatim_classic');
-  assert.equal(sm.auxiliaryOnly, true);
-  assert.ok(Array.isArray(sm.exceptions) && sm.exceptions.length >= 2);
-  const smText = `${sm.source}${sm.chapter}${sm.generalPoem}${sm.generalProse}${sm.dayPillarClause ?? ''}${sm.applicableConditions}${sm.exceptions.join('')}`;
-  assert.equal(SIMPLIFIED_LEAK_RE.test(smText), false, `${label}: simplified leak in sanMingDayHour`);
-  assert.equal(/(夭|法死|惡死|凶死|刑死|死不全屍|屍不全死|不得善終|難善終|自縊|橫死|#\s*\d+-\d+|\b[12]-\d{2,3}\b)/.test(smText), false, `${label}: unsafe/private text leaked in sanMingDayHour`);
+  if (chart.hour_unknown) {
+    assert.equal(sm, undefined, `${label}: sanMingDayHour must be undefined in six-pillar mode`);
+  } else {
+    assert.ok(sm, `${label}: sanMingDayHour missing`);
+    assert.equal(sm.sourceType, 'verbatim_classic');
+    assert.equal(sm.auxiliaryOnly, true);
+    assert.ok(Array.isArray(sm.exceptions) && sm.exceptions.length >= 2);
+    const smText = `${sm.source}${sm.chapter}${sm.generalPoem}${sm.generalProse}${sm.dayPillarClause ?? ''}${sm.applicableConditions}${sm.exceptions.join('')}`;
+    assert.equal(SIMPLIFIED_LEAK_RE.test(smText), false, `${label}: simplified leak in sanMingDayHour`);
+    assert.equal(/(夭|法死|惡死|凶死|刑死|死不全屍|屍不全死|不得善終|難善終|自縊|橫死|#\s*\d+-\d+|\b[12]-\d{2,3}\b)/.test(smText), false, `${label}: unsafe/private text leaked in sanMingDayHour`);
+  }
 
   const eb = ms.synthesis.epistemicBoundaries;
   assert.ok(eb, `${label}: epistemicBoundaries missing`);
@@ -673,4 +677,124 @@ gate('Gate 12: v2.8.0 JinBuHuan 120-entry DaYun table & SanMing 120-entry Day-Ho
   assert.ok(ms.geju.sanMingDayHour.dayPillarClause.startsWith('庚寅日辛巳時'));
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.8.0)`);
+gate('Gate 13: v2.9.0 six-pillar mode (hour_unknown), deceased_year cutoff, lunar parity, & historicalCalibration', () => {
+  // 1. Six-pillar mode: omitting birth_time (no hour guessing)
+  const six1 = computePaipan({
+    birthday: '1990-05-15',
+    gender: 'male',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(six1.ok, true);
+  assert.equal(six1.data.hour_unknown, true);
+  assert.equal(six1.data.bazi.hour_pillar.heavenly_stem, '');
+  assert.equal(six1.data.bazi.hour_pillar.earthly_branch, '');
+  assert.equal(six1.data.minggong, '');
+  assert.equal(six1.data.shenggong, '');
+  assertChartAntiHallucination(six1.data, 'v290-six-pillar-omitted');
+  const sixFlags = six1.data.multi_school_analysis.synthesis.epistemicBoundaries.uncertaintyFlags;
+  assert.ok(sixFlags.some((f) => f.code === 'HOUR_PILLAR_UNKNOWN'), 'six-pillar mode must emit HOUR_PILLAR_UNKNOWN');
+  assert.equal(sixFlags.some((f) => f.code === 'SHICHEN_BOUNDARY_WARNING'), false, 'six-pillar mode must skip SHICHEN_BOUNDARY_WARNING');
+  assert.equal(six1.data.multi_school_analysis.geju.sanMingDayHour, undefined);
+  assert.equal(six1.data.multi_school_analysis.xinpai_wuxing.xinpai.adjacentThreeChars.length, 2);
+
+  // Also test explicit birth_time: '未知'
+  const six2 = computePaipan({
+    birthday: '1990-05-15',
+    birth_time: '未知',
+    gender: 'male',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(six2.ok, true);
+  assert.equal(six2.data.hour_unknown, true);
+
+  // 2. Deceased year cutoff: truncate da_yun & liu_nian strictly <= deceased_year
+  const dec = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    deceased_year: 2010,
+  });
+  assert.equal(dec.ok, true);
+  assert.equal(dec.data.deceased_year, 2010);
+  assertChartAntiHallucination(dec.data, 'v290-deceased-2010');
+  const decMs = dec.data.multi_school_analysis;
+  assert.equal(decMs.timing_context.targetYear, 2010);
+  assert.equal(decMs.timing_context.deceasedYear, 2010);
+  for (const dy of dec.data.da_yun) {
+    assert.ok(dy.start_year <= 2010, `DaYun start_year ${dy.start_year} exceeds deceased_year 2010`);
+    for (const ln of dy.liu_nian || []) {
+      assert.ok(ln.year <= 2010, `LiuNian year ${ln.year} exceeds deceased_year 2010`);
+    }
+  }
+  assert.ok(
+    decMs.synthesis.epistemicBoundaries.uncertaintyFlags.some((f) => f.code === 'DECEASED_YEAR_ANCHORED'),
+    'deceased_year must emit DECEASED_YEAR_ANCHORED'
+  );
+  const decCal = decMs.synthesis.timingConsensus.historicalCalibration;
+  assert.ok(decCal && decCal.anchorYear === 2010);
+  for (const cp of decCal.checkpoints) {
+    assert.ok(cp.year < 2010, `deceased historical checkpoint ${cp.year} must be < 2010`);
+  }
+
+  // 3. Lunar input direct parity with Solar 1990-05-15 12:00 (農曆 1990-04-21)
+  const lunar = computePaipan({
+    birthday: '1990-04-21',
+    birth_time: '12:00',
+    gender: 'male',
+    is_lunar: true,
+    use_true_solar_time: false,
+    now: '2026-12-21T00:00:00Z',
+  });
+  const solar = computePaipan({
+    birthday: '1990-05-15',
+    birth_time: '12:00',
+    gender: 'male',
+    use_true_solar_time: false,
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(lunar.ok, true);
+  assert.equal(solar.ok, true);
+  const lp = extractPillars(lunar.data);
+  const sp = extractPillars(solar.data);
+  assert.equal(
+    `${lp.year.ganzhi} ${lp.month.ganzhi} ${lp.day.ganzhi} ${lp.hour.ganzhi}`,
+    `${sp.year.ganzhi} ${sp.month.ganzhi} ${sp.day.ganzhi} ${sp.hour.ganzhi}`
+  );
+
+  // 4. Historical calibration checkpoints on 1980-07-16 Chiayi + graceful unavailable for young child
+  const adult = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  const cal = adult.data.multi_school_analysis.synthesis.timingConsensus.historicalCalibration;
+  assert.ok(cal, 'historicalCalibration missing');
+  assert.equal(cal.available, true);
+  assert.equal(cal.anchorYear, 2026);
+  assert.ok(cal.checkpoints.length >= 2 && cal.checkpoints.length <= 3, `Expected 2-3 checkpoints, got ${cal.checkpoints.length}`);
+  for (const cp of cal.checkpoints) {
+    assert.ok(cp.year < 2026 && cp.age >= 14, `Checkpoint year=${cp.year}, age=${cp.age} out of bounds`);
+    assert.ok(cp.liunianPillar.length === 2 && cp.dayunPillar.length === 2);
+    assert.ok(cp.triggerBasis.length > 5 && cp.verificationPrompt.length > 10);
+  }
+
+  const child = computePaipan({
+    birthday: '2020-01-01',
+    birth_time: '10:00',
+    gender: 'female',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    now: '2026-12-21T00:00:00Z',
+  });
+  assert.equal(child.ok, true);
+  const childCal = child.data.multi_school_analysis.synthesis.timingConsensus.historicalCalibration;
+  assert.equal(childCal.available, false);
+  assert.equal(childCal.checkpoints.length, 0);
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-2.9.0)`);

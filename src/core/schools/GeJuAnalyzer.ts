@@ -15,6 +15,7 @@ import {
   branchesSixCombine,
   branchesSixHarm,
   computeMonthCommander,
+  getActivePillarKeys,
   getElementForTenGodGroup,
   getTenGod,
   getTenGodGroupForElement,
@@ -85,19 +86,23 @@ export class GeJuAnalyzer {
     timing: TimingContext,
     chart?: any
   ): GeJuResult {
+    const activeKeys = getActivePillarKeys(pillars);
+    const hasHour = activeKeys.includes('hour');
+    const nonDayKeys: PillarKey[] = activeKeys.filter((k) => k !== 'day');
+    const nonMonthKeys: PillarKey[] = activeKeys.filter((k) => k !== 'month');
     const dayStem = pillars.day.stem;
     const dayElement = pillars.day.stemElement;
     const monthBranch = pillars.month.branch;
     const isZaQiMonth = ZAQI_BRANCHES.has(monthBranch);
-    const otherStems = [pillars.year.stem, pillars.month.stem, pillars.hour.stem];
-    const allBranches = PILLAR_KEYS.map((k) => pillars[k].branch);
+    const otherStems = nonDayKeys.map((k) => pillars[k].stem);
+    const allBranches = activeKeys.map((k) => pillars[k].branch);
     const monthCommander = computeMonthCommander(chart, pillars);
 
     // 统计透干十神与地支本气十神
-    const visibleTenGods = [pillars.year.tenGod, pillars.month.tenGod, pillars.hour.tenGod];
+    const visibleTenGods = nonDayKeys.map((k) => pillars[k].tenGod);
     const allTenGods = [
       ...visibleTenGods,
-      ...PILLAR_KEYS.map((k) => pillars[k].branchMainTenGod),
+      ...activeKeys.map((k) => pillars[k].branchMainTenGod),
     ];
     const hasVisible = (...gods: string[]) => visibleTenGods.some((g) => gods.includes(g));
     const hasAny = (...gods: string[]) => allTenGods.some((g) => gods.includes(g));
@@ -147,7 +152,7 @@ export class GeJuAnalyzer {
 
     const pickBestTransparent = (entries: typeof patternTransparentEntries) => {
       if (entries.length <= 1) return entries[0];
-      const otherBranches = [pillars.year.branch, pillars.day.branch, pillars.hour.branch];
+      const otherBranches = nonMonthKeys.map((k) => pillars[k].branch);
       return [...entries].sort((a, b) => {
         // 1) 司令真神透出最优先
         const aCmd = monthCommander.available && monthCommander.commanderStem === a.stem ? 0 : 1;
@@ -247,7 +252,7 @@ export class GeJuAnalyzer {
     );
     if (matchedMonthGroup) {
       const toElement = matchedMonthGroup.result;
-      const transparentOfTarget = (['year', 'month', 'hour'] as const)
+      const transparentOfTarget = nonDayKeys
         .map((k) => pillars[k])
         .find((p) => p.stemElement === toElement);
       const toTenGod = transparentOfTarget
@@ -278,7 +283,8 @@ export class GeJuAnalyzer {
     const specialPatterns: SpecialPatternCandidate[] = [];
 
     // 2a. 五合化气格
-    for (const adjKey of ['month', 'hour'] as const) {
+    const adjCombineKeys: PillarKey[] = hasHour ? ['month', 'hour'] : ['month'];
+    for (const adjKey of adjCombineKeys) {
       const combo = stemsCombine(dayStem, pillars[adjKey].stem);
       if (combo) {
         const monthEl = BRANCH_ELEMENT[monthBranch];
@@ -355,7 +361,7 @@ export class GeJuAnalyzer {
         unfavorableElements: [CONTROLS[dayElement]],
       });
     }
-    if (JINSHEN_HOURS.has(pillars.hour.ganzhi) && (dayStem === '甲' || dayStem === '己')) {
+    if (hasHour && JINSHEN_HOURS.has(pillars.hour.ganzhi) && (dayStem === '甲' || dayStem === '己')) {
       specialPatterns.push({
         name: '金神格',
         category: '外格兼象',
@@ -367,11 +373,11 @@ export class GeJuAnalyzer {
     }
     const qiluTarget = SHISHEN_QILU_MAP[dayStem];
     if (qiluTarget) {
-      const qiluPillar = (['year', 'month', 'hour'] as const)
+      const qiluPillar = nonDayKeys
         .map((k) => pillars[k])
         .find((p) => p.ganzhi === qiluTarget);
       if (qiluPillar) {
-        const qiluClashed = PILLAR_KEYS.some(
+        const qiluClashed = activeKeys.some(
           (k) => k !== qiluPillar.key && branchesClash(qiluPillar.branch, pillars[k].branch)
         );
         const hasXiao = hasVisible('偏印');
@@ -448,11 +454,11 @@ export class GeJuAnalyzer {
             }
           }
           // 《子平正宗》正官格九怕补审：食神合官、比劫合官分福、地支六害穿官
-          const visibleOfficials = (['year', 'month', 'hour'] as const)
+          const visibleOfficials = nonDayKeys
             .map((k) => pillars[k])
             .filter((p) => p.tenGod === '正官');
           for (const off of visibleOfficials) {
-            for (const otherK of ['year', 'month', 'hour'] as const) {
+            for (const otherK of nonDayKeys) {
               if (otherK === off.key) continue;
               const otherP = pillars[otherK];
               const combo = stemsCombine(off.stem, otherP.stem);
@@ -463,7 +469,7 @@ export class GeJuAnalyzer {
               }
             }
           }
-          const monthHarmPairs = (['year', 'day', 'hour'] as const)
+          const monthHarmPairs = nonMonthKeys
             .map((k) => ({ p: pillars[k], harm: branchesSixHarm(monthBranch, pillars[k].branch) }))
             .filter((x) => Boolean(x.harm));
           if (monthHarmPairs.length > 0) {
@@ -535,7 +541,7 @@ export class GeJuAnalyzer {
           if (hasAny('正官', '七杀')) chengGeFactors.push('局见官杀生印，贵气有源');
 
           // 1) 天干透财：明克印星
-          const visibleShiShang = (['year', 'month', 'hour'] as const)
+          const visibleShiShang = nonDayKeys
             .map((k) => pillars[k])
             .filter((p) => p.tenGod === '伤官' || p.tenGod === '食神');
           const hasVisibleBiJie = hasVisible('比肩', '劫财');
@@ -553,7 +559,7 @@ export class GeJuAnalyzer {
           }
 
           // 2) 地支财星贴克／暗损月令印星（如日支寅木偏财紧贴克月支未土正印）
-          const branchWealthAttackers = (['year', 'day', 'hour'] as const)
+          const branchWealthAttackers = nonMonthKeys
             .map((k) => pillars[k])
             .filter(
               (p) =>
@@ -563,7 +569,7 @@ export class GeJuAnalyzer {
           if (branchWealthAttackers.length > 0) {
             const labels = branchWealthAttackers.map((p) => `${p.label}支${p.branch}(${p.branchMainTenGod})`).join('、');
             poGeFactors.push(`地支${labels}暗克月令${monthBranch}印星，虽未透干仍损印格清纯`);
-            const clashingBiJie = PILLAR_KEYS.map((k) => pillars[k]).filter(
+            const clashingBiJie = activeKeys.map((k) => pillars[k]).filter(
               (p) =>
                 (p.branchMainTenGod === '比肩' || p.branchMainTenGod === '劫财') &&
                 branchWealthAttackers.some((w) => branchesClash(p.branch, w.branch))
@@ -706,10 +712,10 @@ export class GeJuAnalyzer {
     const hasZiMao = branchSet.has('子') && branchSet.has('卯');
 
     const clashPairs: Array<{ a: SchoolPillarInfo; b: SchoolPillarInfo; hitsMonth: boolean }> = [];
-    for (let i = 0; i < PILLAR_KEYS.length; i++) {
-      for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
-        const a = pillars[PILLAR_KEYS[i]];
-        const b = pillars[PILLAR_KEYS[j]];
+    for (let i = 0; i < activeKeys.length; i++) {
+      for (let j = i + 1; j < activeKeys.length; j++) {
+        const a = pillars[activeKeys[i]];
+        const b = pillars[activeKeys[j]];
         if (branchesClash(a.branch, b.branch)) {
           clashPairs.push({ a, b, hitsMonth: a.key === 'month' || b.key === 'month' });
         }
@@ -717,10 +723,10 @@ export class GeJuAnalyzer {
     }
 
     const sixCombos: Array<{ a: SchoolPillarInfo; b: SchoolPillarInfo; label: string }> = [];
-    for (let i = 0; i < PILLAR_KEYS.length; i++) {
-      for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
-        const a = pillars[PILLAR_KEYS[i]];
-        const b = pillars[PILLAR_KEYS[j]];
+    for (let i = 0; i < activeKeys.length; i++) {
+      for (let j = i + 1; j < activeKeys.length; j++) {
+        const a = pillars[activeKeys[i]];
+        const b = pillars[activeKeys[j]];
         const combo = branchesSixCombine(a.branch, b.branch);
         if (combo) sixCombos.push({ a, b, label: combo.label });
       }
@@ -794,7 +800,9 @@ export class GeJuAnalyzer {
       { idx: 0, key: 'year', label: '年干', stem: pillars.year.stem, tenGod: pillars.year.tenGod },
       { idx: 1, key: 'month', label: '月干', stem: pillars.month.stem, tenGod: pillars.month.tenGod },
       { idx: 2, key: 'day', label: '日干', stem: pillars.day.stem, tenGod: '日元' },
-      { idx: 3, key: 'hour', label: '时干', stem: pillars.hour.stem, tenGod: pillars.hour.tenGod },
+      ...(hasHour
+        ? [{ idx: 3, key: 'hour' as PillarKey, label: '时干', stem: pillars.hour.stem, tenGod: pillars.hour.tenGod }]
+        : []),
     ];
     const findStemNodes = (...gods: string[]) => orderedStemNodes.filter((n) => gods.includes(n.tenGod));
 
@@ -1030,7 +1038,7 @@ export class GeJuAnalyzer {
       ordinaryTenGod === '正印' &&
       !isStrongChart &&
       hasVisible('正财', '偏财') &&
-      (['year', 'month', 'hour'] as const).filter((k) => pillars[k].tenGod === '伤官' || pillars[k].tenGod === '食神').length >= 2 &&
+      nonDayKeys.filter((k) => pillars[k].tenGod === '伤官' || pillars[k].tenGod === '食神').length >= 2 &&
       !hasVisible('比肩', '劫财');
     const hasHeavyUnmitigatedFlaw =
       (poGeFactors.length >= 3 && finalJiuYing.length <= 1) ||
@@ -1208,13 +1216,15 @@ export class GeJuAnalyzer {
         .join('、');
     };
 
-    const smKey = `${dayStem}日${pillars.hour.ganzhi}`;
-    const smEntry = (sanMingRaw.entries as Record<string, {
-      generalPoem: string;
-      generalProse: string;
-      dayPillarClauses: Record<string, string>;
-    }>)[smKey];
-    const sanMingDayHour: GeJuResult['sanMingDayHour'] = smEntry
+    const smKey = hasHour ? `${dayStem}日${pillars.hour.ganzhi}` : '';
+    const smEntry = hasHour
+      ? (sanMingRaw.entries as Record<string, {
+          generalPoem: string;
+          generalProse: string;
+          dayPillarClauses: Record<string, string>;
+        }>)[smKey]
+      : undefined;
+    const sanMingDayHour: GeJuResult['sanMingDayHour'] = hasHour && smEntry
       ? {
           source: sanMingRaw.source,
           chapter: sanMingRaw.chapter,

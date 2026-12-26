@@ -113,6 +113,7 @@ export interface TimingContext {
   liunianPillar: string | null;
   liunianStem: string | null;
   liunianBranch: string | null;
+  deceasedYear?: number | null;
   traditionalPrecisionTiming?: TraditionalPrecisionTiming;
 }
 
@@ -519,6 +520,20 @@ export interface MultiSchoolSynthesis {
       traditionalTrackSummary: string;
       traditionalSchoolSignals: Array<{ school: string; signal: string }>;
       calibrationAdvice: string;
+    };
+    historicalCalibration?: {
+      available: boolean;
+      anchorYear: number | null;
+      summary: string;
+      checkpoints: Array<{
+        year: number;
+        age: number;
+        liunianPillar: string;
+        dayunPillar: string;
+        category: '大运交接转折' | '岁运冲提纲/夫妻宫' | '原局伏吟/主线引动' | '岁运干支并冲';
+        triggerBasis: string;
+        verificationPrompt: string;
+      }>;
     };
     overallAdvice: string;
   };

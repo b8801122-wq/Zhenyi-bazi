@@ -13,6 +13,7 @@ import {
   branchesSixCombine,
   branchesSixHarm,
   detectHiddenArches,
+  getActivePillarKeys,
   getSeasonalState,
   getTenGodGroupForElement,
   unique,
@@ -35,6 +36,7 @@ export class WangShuaiAnalyzer {
     pillars: Record<PillarKey, SchoolPillarInfo>,
     timing: TimingContext
   ): WangShuaiResult {
+    const activeKeys = getActivePillarKeys(pillars);
     const dayStem = pillars.day.stem;
     const dayElement = pillars.day.stemElement;
     const monthBranch = pillars.month.branch;
@@ -56,9 +58,9 @@ export class WangShuaiAnalyzer {
 
     // 2. 得地判定（逐柱通根与受冲减力裁定）
     const roots: RootDetail[] = [];
-    for (const key of PILLAR_KEYS) {
+    for (const key of activeKeys) {
       const p = pillars[key];
-      const clashedBy = PILLAR_KEYS
+      const clashedBy = activeKeys
         .filter((other) => other !== key && branchesClash(p.branch, pillars[other].branch))
         .map((other) => `${pillars[other].label}支${pillars[other].branch}`);
 
@@ -124,14 +126,14 @@ export class WangShuaiAnalyzer {
     const deDiObtained = effectiveRootScore >= 10;
     const deDiDetail = roots.length
       ? `地支共有 ${roots.length} 处同类通根（有效根分 ${effectiveRootScore}）：${roots.map((r) => `${r.pillarLabel}${r.branch}[${r.stem}·${r.strengthType}·${r.clashStatus}]`).join('；')}`
-      : '四柱地支均无日主同类通根，属于虚浮失地之象';
+      : '原局地支均无日主同类通根，属于虚浮失地之象';
 
     // 3. 得势判定（天干印比 vs 财官食伤）
     const supportStems: string[] = [];
     const drainStems: string[] = [];
     let deShiWeight = 0;
 
-    for (const key of PILLAR_KEYS) {
+    for (const key of activeKeys) {
       if (key === 'day') continue;
       const p = pillars[key];
       const posWeight = key === 'month' || key === 'hour' ? 10 : 7;
@@ -160,7 +162,7 @@ export class WangShuaiAnalyzer {
     const branchBaseWeights: Record<PillarKey, number> = { year: 9, month: 42, day: 14, hour: 11 };
     const wuxingAcc: Record<WuXingElement, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
 
-    for (const key of PILLAR_KEYS) {
+    for (const key of activeKeys) {
       const p = pillars[key];
       const sw = stemBaseWeights[key];
       if (sw > 0 && p.stemElement) {
@@ -178,7 +180,7 @@ export class WangShuaiAnalyzer {
               : [0.65, 0.25, 0.1];
       const isNonMonthClashed =
         key !== 'month' &&
-        PILLAR_KEYS.some((other) => other !== key && branchesClash(p.branch, pillars[other].branch));
+        activeKeys.some((other) => other !== key && branchesClash(p.branch, pillars[other].branch));
       const clashFactor = isNonMonthClashed ? 0.8 : 1.0;
       hiddens.forEach((h, idx) => {
         const ratio = ratios[idx] ?? 0.1;
@@ -421,7 +423,7 @@ export class WangShuaiAnalyzer {
         };
 
     // 8b. 暗拱暗会检核（李铭城《子平命学计量奥秘》）与清浊评定（陈素庵《滴天髓辑要·清浊论》）
-    const orderedBranches = PILLAR_KEYS.map((k) => ({ label: pillars[k].label, branch: pillars[k].branch }));
+    const orderedBranches = activeKeys.map((k) => ({ label: pillars[k].label, branch: pillars[k].branch }));
     const rawArches = detectHiddenArches(orderedBranches);
     const hiddenArches: NonNullable<WangShuaiResult['hiddenArches']> = rawArches.map((arch) => {
       const roleGroup = getTenGodGroupForElement(dayElement, arch.archedElement);
@@ -438,7 +440,7 @@ export class WangShuaiAnalyzer {
       };
     });
 
-    const allBranches = PILLAR_KEYS.map((k) => pillars[k].branch);
+    const allBranches = activeKeys.map((k) => pillars[k].branch);
     const branchSet = new Set(allBranches);
     const hasThreePunishment =
       (branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申')) ||
@@ -452,10 +454,10 @@ export class WangShuaiAnalyzer {
     let hasBranchClash = false;
     let hasSixHarm = false;
     const clashedBranches = new Set<string>();
-    for (let i = 0; i < PILLAR_KEYS.length; i++) {
-      for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
-        const a = pillars[PILLAR_KEYS[i]].branch;
-        const b = pillars[PILLAR_KEYS[j]].branch;
+    for (let i = 0; i < activeKeys.length; i++) {
+      for (let j = i + 1; j < activeKeys.length; j++) {
+        const a = pillars[activeKeys[i]].branch;
+        const b = pillars[activeKeys[j]].branch;
         if (branchesClash(a, b)) {
           hasBranchClash = true;
           clashedBranches.add(a);
@@ -475,10 +477,10 @@ export class WangShuaiAnalyzer {
         ...(branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申') ? ['寅', '巳', '申'] : []),
         ...(branchSet.has('丑') && branchSet.has('戌') && branchSet.has('未') ? ['丑', '戌', '未'] : []),
       ]);
-      for (let i = 0; i < PILLAR_KEYS.length; i++) {
-        for (let j = i + 1; j < PILLAR_KEYS.length; j++) {
-          const a = pillars[PILLAR_KEYS[i]].branch;
-          const b = pillars[PILLAR_KEYS[j]].branch;
+      for (let i = 0; i < activeKeys.length; i++) {
+        for (let j = i + 1; j < activeKeys.length; j++) {
+          const a = pillars[activeKeys[i]].branch;
+          const b = pillars[activeKeys[j]].branch;
           if (branchesSixCombine(a, b) && (involved.size === 0 || involved.has(a) || involved.has(b))) {
             hasSixComboMitigation = true;
           }

@@ -7,6 +7,7 @@ import {
   CONTROLLED_BY,
   PILLAR_KEYS,
   STEM_ELEMENT,
+  getActivePillarKeys,
   stemsCombine,
   unique,
 } from './shared';
@@ -29,6 +30,7 @@ export class TiaoHouAnalyzer {
     pillars: Record<PillarKey, SchoolPillarInfo>,
     timing: TimingContext
   ): TiaoHouResult {
+    const activeKeys = getActivePillarKeys(pillars);
     const dayStem = pillars.day.stem;
     const monthBranch = pillars.month.branch;
     const rule = lookupQiongTong(dayStem, monthBranch);
@@ -39,7 +41,7 @@ export class TiaoHouAnalyzer {
     let dryScore = 0;
     let wetScore = 0;
 
-    for (const key of PILLAR_KEYS) {
+    for (const key of activeKeys) {
       const p = pillars[key];
       const stemWeight = key === 'month' ? 1.5 : 1.0;
       const branchWeight = key === 'month' ? 3.0 : key === 'day' ? 1.5 : 1.2;
@@ -92,7 +94,7 @@ export class TiaoHouAnalyzer {
               : '中和';
 
     // 2. 逐项检核调候药神与忌神在原局的状态
-    const visibleOtherStems = PILLAR_KEYS.filter((k) => k !== 'day').map((k) => ({
+    const visibleOtherStems = activeKeys.filter((k) => k !== 'day').map((k) => ({
       pillar: pillars[k].label,
       stem: pillars[k].stem,
       element: pillars[k].stemElement,
@@ -107,7 +109,7 @@ export class TiaoHouAnalyzer {
       const hiddenPositions: string[] = [];
       const interference: string[] = [];
 
-      for (const k of PILLAR_KEYS) {
+      for (const k of activeKeys) {
         const p = pillars[k];
         if (k !== 'day' && p.stem === stem) {
           visiblePositions.push(`${p.label}干`);
@@ -134,7 +136,7 @@ export class TiaoHouAnalyzer {
       }
 
       // 检查是否有同类地支通根
-      const hasSameElementRoot = PILLAR_KEYS.some(
+      const hasSameElementRoot = activeKeys.some(
         (k) =>
           BRANCH_ELEMENT[pillars[k].branch] === element ||
           pillars[k].hiddenStems.some((h) => h.element === element)

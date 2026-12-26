@@ -53,7 +53,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "2.8.0";
+const SERVICE_VERSION = "2.9.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -90,7 +90,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_paipan",
     description:
-      "【真一八字五派合參完整排盤（v2.8.0 五層防幻覺＋雙軌大運＋人元司令＋《金不換大運》＋《三命通會》日時查表）】完整排算四柱、真太陽時校正、盲派與傳統子平精算雙軌起運、十二大運、120流年、200+神煞、月令人元司令分野（monthCommander）、梁湘潤《金不換大運》120格地支喜忌（jinBuHuanDayun）、《三命通會》十干坐十二時辰輔助象義（sanMingDayHour，僅供輔助參考不覆蓋全局）、五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）及交節／時辰邊界預警（epistemicBoundaries）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的原文，嚴禁背誦外部古籍；(3) 標明三級來源與 exceptions 但書，並將 jinBuHuanDayun 與 sanMingDayHour 嚴格限定為輔助參考；(4) 遇雙軌交運過渡窗或交節／時辰邊界預警時須誠實揭露，嚴禁虛構盤面或恐嚇性災禍斷語。",
+      "【真一八字五派合參完整排盤（v2.9.0 六字模式＋已故截止年份＋前事驗盤＋五層防幻覺）】完整排算四柱（或時辰未知六字三柱）、陽曆／農曆（含閏月）輸入、真太陽時校正、盲派與傳統子平精算雙軌起運、十二大運、120流年（支援 deceased_year 截止）、200+神煞、月令人元司令分野（monthCommander）、梁湘潤《金不換大運》120格地支喜忌（jinBuHuanDayun）、《三命通會》十干坐十二時辰輔助象義（sanMingDayHour）、五大門派詳盡批命、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、交節／時辰邊界預警（epistemicBoundaries）與前事驗盤歷史校準節點（historicalCalibration）。【強制遵循 groundingContract】解讀時：(1) 每條論斷須對應 verifiedClaims；(2) 僅逐字引用回傳 JSON 中的原文，嚴禁背誦外部古籍；(3) 時辰未知六字模式下嚴禁瞎猜時柱；(4) 遇雙軌交運過渡窗或邊界預警時誠實揭露，並附上 historicalCalibration 前事驗盤節點協助定盤。",
     annotations: {
       title: "真一八字五派合參完整排盤",
       ...READ_ONLY_ANNOTATIONS,
@@ -114,7 +114,18 @@ const TOOLS = [
         },
         birth_time: {
           type: "string",
-          description: "出生時間，格式 HH:mm（亦容錯 H:mm 或 HH:mm:ss，日期排盤必填），例如 09:55",
+          description: "出生時間，格式 HH:mm（亦容錯 H:mm 或 HH:mm:ss）；若不知出生時辰可省略、填「未知」或設 hour_unknown=true 啟用六字模式",
+        },
+        hour_unknown: {
+          type: "boolean",
+          default: false,
+          description: "是否為時辰未知（六字模式，預設 false）：設為 true 或省略 birth_time 時僅排年月日三柱六字，不瞎猜時柱",
+        },
+        deceased_year: {
+          type: "integer",
+          minimum: 1600,
+          maximum: 2200,
+          description: "（選填）已故截止年份（例如歷史人物或生平復盤）：自動將大運、流年與歲運重演嚴格截斷於該年份以內",
         },
         gender: {
           type: "string",
@@ -209,7 +220,7 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_judgment",
     description:
-      "【真一盲派第一主功判盤＋五派合參歲運重演（v2.5.0 五層防幻覺＋原子證據鏈＋認知邊界）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、認知邊界（epistemicBoundaries）與 groundingContract 封閉世界防幻覺協議。解讀時請對應 verifiedClaims 講清實盤證據、僅逐字引用回傳 JSON 的 quote 與 matchedBranchQuotes、標明來源分級與 exceptions 但書，並誠實揭露 epistemicBoundaries，嚴禁憑記憶背誦外部古籍或虛構盤面事件。",
+      "【真一盲派第一主功判盤＋五派合參歲運重演（v2.9.0 五層防幻覺＋六字模式＋已故年份截止＋前事驗盤）】執行完整確定性真一盲派規則判盤與 State Replay，並附帶五大門派完整分析、原子證據鏈（verifiedClaims）、三級核校典籍引文（classicalCitations）、認知邊界（epistemicBoundaries）、前事驗盤（historicalCalibration）與 groundingContract 封閉世界防幻覺協議。",
     annotations: {
       title: "真一盲派判盤與五派歲運重演",
       ...READ_ONLY_ANNOTATIONS,
@@ -232,7 +243,18 @@ const TOOLS = [
         },
         birth_time: {
           type: "string",
-          description: "出生時間 HH:mm（直接依出生時間判盤時必填）",
+          description: "出生時間 HH:mm（不知時辰可省略、填「未知」或設 hour_unknown=true）",
+        },
+        hour_unknown: {
+          type: "boolean",
+          default: false,
+          description: "是否為時辰未知（六字模式，預設 false）",
+        },
+        deceased_year: {
+          type: "integer",
+          minimum: 1600,
+          maximum: 2200,
+          description: "（選填）已故截止年份，自動截斷大運與流年至該年止",
         },
         gender: {
           type: "string",
@@ -304,9 +326,9 @@ const TOOLS = [
   {
     name: "zhenyi_bazi_multi_school",
     description:
-      "【五大門派綜合批命會診（v2.6.0 五層防幻覺＋雙軌大運對照＋原子證據鏈）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱・十神・藏干・納音・空亡・神煞・真太陽時・起運交運（含盲派納音交運＋傳統子平精算起運雙軌對照 traditionalPrecisionTiming / dualTrackComparison）與十二大運、(2) 五派原子證據鏈（verifiedClaims）、(3) 三級核校典籍引文（classicalCitations：verbatim_classic／verbatim_modern_book／school_axiom）、(4) 認知邊界（epistemicBoundaries：含大運過渡窗分歧 DAYUN_TRANSITION_WINDOW_DIVERGENCE、門派衝突與不可推演邊界）、(5) groundingContract 封閉世界防幻覺協議。【強制規範】輸出批命時請逐派依 verifiedClaims 論述、僅逐字引用回傳之 quote 與 matchedBranchQuotes、標註三級來源與 exceptions 但書；若觸發 DAYUN_TRANSITION_WINDOW_DIVERGENCE，必須並列盲派大運與傳統精算大運視角並提供十年前換運回測校準建議。",
+      "【五大門派綜合批命會診（v2.9.0 五層防幻覺＋雙軌大運＋六字模式＋已故截止年份＋前事驗盤）】專為全面深度批命設計，一次詳盡輸出：(1) 本命四柱（或時辰未知六字三柱）・陽曆／農曆支援・十神・藏干・納音・空亡・神煞・真太陽時・盲派與傳統子平精算雙軌起運（traditionalPrecisionTiming / dualTrackComparison）與十二大運（支援 deceased_year 截止）、(2) 月令人元司令分野（monthCommander）、《金不換大運》（jinBuHuanDayun）與《三命通會》日時象義（sanMingDayHour）、(3) 五派原子證據鏈（verifiedClaims）、(4) 三級核校典籍引文（classicalCitations）、(5) 認知邊界（epistemicBoundaries：含交節／時辰邊界預警、六字模式 HOUR_PILLAR_UNKNOWN、已故年份 DECEASED_YEAR_ANCHORED、雙軌交運過渡窗分歧）與前事驗盤校準節點（timingConsensus.historicalCalibration）、(6) groundingContract 封閉世界防幻覺協議。【強制規範】逐派依 verifiedClaims 論述、僅逐字引用回傳原文與但書、六字模式嚴禁猜時柱，並誠實揭露 epistemicBoundaries 與 historicalCalibration 協助定盤。",
     annotations: {
-      title: "五大門派綜合批命會診（五層防幻覺＋雙軌大運）",
+      title: "五大門派綜合批命會診（v2.9.0）",
       ...READ_ONLY_ANNOTATIONS,
     },
     inputSchema: {
@@ -328,7 +350,18 @@ const TOOLS = [
         },
         birth_time: {
           type: "string",
-          description: "出生時間 HH:mm（容錯 H:mm 或 HH:mm:ss，日期排盤必填）",
+          description: "出生時間 HH:mm（容錯 H:mm 或 HH:mm:ss；不知出生時辰可省略、填「未知」或設 hour_unknown=true 啟用六字模式）",
+        },
+        hour_unknown: {
+          type: "boolean",
+          default: false,
+          description: "是否為時辰未知（六字模式，預設 false）：僅排年月日三柱六字，不瞎猜時柱",
+        },
+        deceased_year: {
+          type: "integer",
+          minimum: 1600,
+          maximum: 2200,
+          description: "（選填）已故截止年份（1600-2200），自動截斷大運流年並錨定歷史人物復盤時點",
         },
         gender: {
           type: "string",
@@ -427,6 +460,14 @@ function parseBoolDefaultTrue(value: unknown): boolean {
   return true;
 }
 
+function parseBoolDefaultFalse(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return false;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  const s = String(value).trim().toLowerCase();
+  return ["true", "1", "yes", "y"].includes(s);
+}
+
 function isProvided(value: unknown): boolean {
   return value !== undefined && value !== null && String(value).trim() !== "";
 }
@@ -451,6 +492,19 @@ function buildNormalizedPaipanPayload(input: Record<string, unknown>): Record<st
 
   if (isPillarsMode) {
     payload.input_mode = "pillars";
+    return payload;
+  }
+
+  // 時辰未知（六字模式）：省略 birth_time、傳「未知」/「unknown」或明確 hour_unknown=true
+  const rawBirthTimeStr = String(payload.birth_time ?? "").trim().toLowerCase();
+  const isHourUnknown =
+    parseBoolDefaultFalse(payload.hour_unknown) ||
+    !isProvided(payload.birth_time) ||
+    ["未知", "unknown", "none", "null", "n/a", "不詳", "不详"].includes(rawBirthTimeStr);
+
+  if (isHourUnknown) {
+    payload.hour_unknown = true;
+    payload.use_true_solar_time = false;
     return payload;
   }
 
@@ -539,6 +593,8 @@ function executeJudgment(input: Record<string, unknown>) {
       multi_school_analysis: chart.multi_school_analysis,
       chart_meta: {
         input_mode: chart.input_mode,
+        hour_unknown: Boolean(chart.hour_unknown),
+        deceased_year: chart.deceased_year ?? null,
         bazi: chart.bazi,
         day_master: chart.day_master,
         true_solar_time: chart.true_solar_time,
@@ -614,6 +670,8 @@ function executeMultiSchool(input: Record<string, unknown>) {
     data: {
       chart_profile: {
         input_mode: chart.input_mode,
+        hour_unknown: Boolean(chart.hour_unknown),
+        deceased_year: chart.deceased_year ?? null,
         solar_date: chart.solar_date,
         lunar: chart.lunar,
         animal: chart.animal,

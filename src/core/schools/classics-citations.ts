@@ -199,7 +199,8 @@ function matchQiongTongBranches(
   const hiddenPosMap = new Map<string, string[]>();
   const allBranches = new Set<string>();
 
-  for (const k of PILLAR_KEYS) {
+  const activeKeys = PILLAR_KEYS.filter((k) => Boolean(pillars[k].stem && pillars[k].branch));
+  for (const k of activeKeys) {
     const p = pillars[k];
     allBranches.add(p.branch);
     if (k !== 'day') {
@@ -225,12 +226,16 @@ function matchQiongTongBranches(
 
   const YIN_STEMS = new Set(['乙', '丁', '己', '辛', '癸']);
   const YIN_BRANCHES = new Set(['丑', '卯', '巳', '未', '酉', '亥']);
-  const isPureYin = PILLAR_KEYS.every((k) => YIN_STEMS.has(pillars[k].stem) && YIN_BRANCHES.has(pillars[k].branch));
-  const isPureYang = PILLAR_KEYS.every((k) => !YIN_STEMS.has(pillars[k].stem) && !YIN_BRANCHES.has(pillars[k].branch));
+  const isPureYin =
+    activeKeys.length === 4 &&
+    activeKeys.every((k) => YIN_STEMS.has(pillars[k].stem) && YIN_BRANCHES.has(pillars[k].branch));
+  const isPureYang =
+    activeKeys.length === 4 &&
+    activeKeys.every((k) => !YIN_STEMS.has(pillars[k].stem) && !YIN_BRANCHES.has(pillars[k].branch));
 
   // 統計各天干於「四柱天干＋地支本氣」之實質強出現次數（不把單一中餘氣誤當作「一派／多」）
   const strongStemCount = new Map<string, number>();
-  for (const k of PILLAR_KEYS) {
+  for (const k of activeKeys) {
     const p = pillars[k];
     strongStemCount.set(p.stem, (strongStemCount.get(p.stem) ?? 0) + 1);
     const mainHidden = p.hiddenStems[0]?.stem;
