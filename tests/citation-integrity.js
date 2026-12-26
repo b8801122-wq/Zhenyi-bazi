@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-3.0.0', `${label}: engine_version must be 3.0.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.1.0', `${label}: engine_version must be 3.1.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '3.0.0');
+  assert.equal(gc.version, '3.1.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -859,4 +859,74 @@ gate('Gate 14: v3.0.0 3-pillar direct mode, full 12-DaYun timeline (+ deceased_y
   assert.equal(SIMPLIFIED_LEAK_RE.test(JSON.stringify(scan)), false, 'annual liuyue scan must be pure Traditional Chinese');
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.0.0)`);
+gate('Gate 15: v3.1.0 Five Elements static (stems + main/mid/residue hidden stems) x dynamic (seasonal Wang/Xiang/Xiu/Qiu/Si) proportions', () => {
+  const ELS = ['木', '火', '土', '金', '水'];
+
+  // 1. All 5 seasonal regimes (Spring 寅, Summer 午, Autumn 申, Winter 子, Four-Season Earth 未)
+  const seasonCases = [
+    { name: '春寅月', pillars: { year: '甲寅', month: '丙寅', day: '甲寅', hour: '丙寅' }, expectWang: '木', expectXiang: '火', expectXiu: '水', expectQiu: '金', expectSi: '土' },
+    { name: '夏午月', pillars: { year: '甲午', month: '庚午', day: '丙午', hour: '甲午' }, expectWang: '火', expectXiang: '土', expectXiu: '木', expectQiu: '水', expectSi: '金' },
+    { name: '秋申月', pillars: { year: '庚申', month: '甲申', day: '庚申', hour: '甲申' }, expectWang: '金', expectXiang: '水', expectXiu: '土', expectQiu: '火', expectSi: '木' },
+    { name: '冬子月', pillars: { year: '壬子', month: '壬子', day: '壬子', hour: '庚子' }, expectWang: '水', expectXiang: '木', expectXiu: '金', expectQiu: '土', expectSi: '火' },
+    { name: '四季未月', pillars: { year: '庚申', month: '癸未', day: '庚寅', hour: '辛巳' }, expectWang: '土', expectXiang: '金', expectXiu: '火', expectQiu: '木', expectSi: '水' },
+  ];
+
+  for (const sc of seasonCases) {
+    const r = computePaipan({ input_mode: 'pillars', gender: 'male', direct_pillars: sc.pillars });
+    assert.equal(r.ok, true, `${sc.name} failed: ${r.message}`);
+    const prop = r.data.wu_xing_proportion;
+    assert.ok(prop, `${sc.name}: wu_xing_proportion missing`);
+    assert.deepEqual(prop, r.data.multi_school_analysis.wangshuai.quantitative.wuxingProportions);
+
+    // Exact 100.0% sum for both static & dynamic percentages
+    const staticSum = Number(ELS.reduce((acc, el) => acc + prop.staticPercentages[el], 0).toFixed(1));
+    const dynSum = Number(ELS.reduce((acc, el) => acc + prop.dynamicPercentages[el], 0).toFixed(1));
+    assert.equal(staticSum, 100.0, `${sc.name}: staticPercentages sum ${staticSum} != 100.0`);
+    assert.equal(dynSum, 100.0, `${sc.name}: dynamicPercentages sum ${dynSum} != 100.0`);
+
+    // Exact seasonal 旺相休囚死 states & multipliers
+    assert.equal(prop.elements[sc.expectWang].seasonalState, '旺');
+    assert.equal(prop.elements[sc.expectWang].seasonalMultiplier, 1.4);
+    assert.equal(prop.elements[sc.expectXiang].seasonalState, '相');
+    assert.equal(prop.elements[sc.expectXiang].seasonalMultiplier, 1.2);
+    assert.equal(prop.elements[sc.expectXiu].seasonalState, '休');
+    assert.equal(prop.elements[sc.expectXiu].seasonalMultiplier, 0.9);
+    assert.equal(prop.elements[sc.expectQiu].seasonalState, '囚');
+    assert.equal(prop.elements[sc.expectQiu].seasonalMultiplier, 0.7);
+    assert.equal(prop.elements[sc.expectSi].seasonalState, '死');
+    assert.equal(prop.elements[sc.expectSi].seasonalMultiplier, 0.5);
+
+    // Exact static decomposition: staticTotalScore === stem + main + mid + residue
+    for (const el of ELS) {
+      const e = prop.elements[el];
+      const recon = Number((e.staticStemScore + e.staticBranchMainScore + e.staticBranchMidScore + e.staticBranchResidueScore).toFixed(2));
+      assert.ok(Math.abs(recon - e.staticTotalScore) <= 0.02, `${sc.name}/${el}: static breakdown mismatch ${recon} vs ${e.staticTotalScore}`);
+    }
+    assert.equal(SIMPLIFIED_LEAK_RE.test(JSON.stringify(prop)), false, `${sc.name}: simplified char leaked in wu_xing_proportion`);
+  }
+
+  // 2. Hidden stem residue inclusion: 1979-07-09 00:42 civil (己未 辛未 丁丑 庚子) has surface 木=0,
+  //    but two 未 branches carry residue 乙木 (10% each), so staticBranchResidueScore > 0 and dynamicPercentage > 0!
+  const hiddenWood = computePaipan({
+    birthday: '1979-07-09',
+    birth_time: '00:42',
+    gender: 'female',
+    use_true_solar_time: false,
+    now: '2026-12-21T00:00:00Z',
+  });
+  const hwProp = hiddenWood.data.wu_xing_proportion;
+  assert.equal(hwProp.elements.木.surfaceCount, 0);
+  assert.ok(hwProp.elements.木.staticBranchResidueScore > 0, '未支餘氣乙木必須納入靜態分');
+  assert.ok(hwProp.elements.木.dynamicPercentage > 0, '納入藏干後木占比不可為 0%');
+  assert.equal(hwProp.missingElements.includes('木'), false, '兩未藏乙木，計入藏干後不得判為完全缺木');
+
+  // 3. Six-pillar mode (hour_unknown): excludes hour pillar cleanly, sums to exact 100.0%
+  const six = computePaipan({ birthday: '1990-05-15', gender: 'male', now: '2026-12-21T00:00:00Z' });
+  const sixProp = six.data.wu_xing_proportion;
+  assert.equal(sixProp.hourUnknown, true);
+  assert.equal(sixProp.pillarBreakdown.length, 3);
+  assert.equal(Number(ELS.reduce((acc, el) => acc + sixProp.staticPercentages[el], 0).toFixed(1)), 100.0);
+  assert.equal(Number(ELS.reduce((acc, el) => acc + sixProp.dynamicPercentages[el], 0).toFixed(1)), 100.0);
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.1.0)`);

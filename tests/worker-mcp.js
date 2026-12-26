@@ -489,7 +489,12 @@ async function run() {
     assert.equal(msRes.json.result.isError, false);
     const msPayload = JSON.parse(msRes.json.result.content[0].text).data;
     const ms = msPayload.multi_school_analysis;
-    assert.equal(ms.engine_version, 'zhenyi-multischool-3.0.0');
+    assert.equal(ms.engine_version, 'zhenyi-multischool-3.1.0');
+    assert.ok(msPayload.chart_profile.wu_xing_proportion, 'chart_profile.wu_xing_proportion missing');
+    assert.deepEqual(
+      msPayload.chart_profile.wu_xing_proportion.dynamicPercentages,
+      ms.wangshuai.quantitative.wuxingProportions.dynamicPercentages
+    );
 
     // School verdicts deduplicated via IDs while authoritative school nodes retain full citations & claims
     for (const v of ms.synthesis.schoolVerdicts) {

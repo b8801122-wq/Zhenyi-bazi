@@ -62,6 +62,8 @@ function attachMultiSchoolAnalysis(chart:any,nowIso?:string){
   try{
     const multiEngine=new MultiSchoolJudgmentEngine();
     chart.multi_school_analysis=multiEngine.analyze(chart,nowIso?{now:nowIso}:{});
+    const prop=chart.multi_school_analysis?.wangshuai?.quantitative?.wuxingProportions;
+    if(prop)chart.wu_xing_proportion=prop;
   }catch(e:any){
     chart.multi_school_analysis={ok:false,engine_version:'error',message:e?.message??String(e)};
   }

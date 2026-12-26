@@ -228,6 +228,7 @@ export interface WangShuaiResult {
   };
   quantitative: {
     wuxingScores: Record<WuXingElement, number>;
+    wuxingProportions?: import('./FiveElementProportionCalculator').FiveElementProportionResult;
     selfScore: number;
     otherScore: number;
     totalScore: number;

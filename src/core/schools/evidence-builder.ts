@@ -285,7 +285,8 @@ export function buildWangShuaiVerifiedClaims(
   ];
 
   const flowEvidence = [
-    `五行量化分：木 ${ws.quantitative.wuxingScores.木}、火 ${ws.quantitative.wuxingScores.火}、土 ${ws.quantitative.wuxingScores.土}、金 ${ws.quantitative.wuxingScores.金}、水 ${ws.quantitative.wuxingScores.水}`,
+    ...(ws.quantitative.wuxingProportions ? [ws.quantitative.wuxingProportions.summary] : []),
+    `五行量化分（旺衰自黨口徑）：木 ${ws.quantitative.wuxingScores.木}、火 ${ws.quantitative.wuxingScores.火}、土 ${ws.quantitative.wuxingScores.土}、金 ${ws.quantitative.wuxingScores.金}、水 ${ws.quantitative.wuxingScores.水}`,
     ...(ws.flowAndMediation.chains.length ? [`相生流通鏈：${ws.flowAndMediation.chains.join('；')}`] : []),
     ...(ws.flowAndMediation.conflicts.length
       ? [`交戰核驗：${ws.flowAndMediation.conflicts.map((c) => `${toTraditional(c.pair)}（通關：${c.mediator}，${c.presentInChart ? '原局已見' : '原局缺如'}）`).join('；')}`]

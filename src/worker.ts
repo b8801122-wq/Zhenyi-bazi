@@ -55,7 +55,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "3.0.0";
+const SERVICE_VERSION = "3.1.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -803,6 +803,10 @@ function executeMultiSchool(input: Record<string, unknown>) {
         hidden_stems: chart.hidden_stems,
         five_elements: chart.five_elements,
         wu_xing_score: chart.wu_xing_score,
+        wu_xing_proportion:
+          chart.wu_xing_proportion ??
+          chart.multi_school_analysis?.wangshuai?.quantitative?.wuxingProportions ??
+          null,
         day_master_strength: chart.day_master_strength,
         nayin: chart.nayin,
         kong_wang: chart.kong_wang,

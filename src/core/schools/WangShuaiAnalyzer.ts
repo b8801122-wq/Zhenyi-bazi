@@ -1,5 +1,6 @@
 import { buildWangShuaiCitations } from './classics-citations';
 import { buildWangShuaiVerifiedClaims } from './evidence-builder';
+import { computeFiveElementProportions } from './FiveElementProportionCalculator';
 import {
   BRANCH_ELEMENT,
   CONTROLLED_BY,
@@ -551,6 +552,8 @@ export class WangShuaiAnalyzer {
       }
     );
 
+    const wuxingProportions = computeFiveElementProportions(pillars, Boolean(chart?.hour_unknown));
+
     const baseResult: Omit<WangShuaiResult, 'verifiedClaims'> = {
       school: '旺衰平衡派（强弱派）',
       classics: ['《滴天髓》（原著・刘伯温原注／任铁樵《滴天髓阐微》）', '韦千里《千里命稿》', '李铭城《子平命学计量奥秘》'],
@@ -565,6 +568,7 @@ export class WangShuaiAnalyzer {
       },
       quantitative: {
         wuxingScores,
+        wuxingProportions,
         selfScore,
         otherScore,
         totalScore,

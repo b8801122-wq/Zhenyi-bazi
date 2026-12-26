@@ -21,7 +21,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-3.0.0';
+const ENGINE_VERSION = 'zhenyi-multischool-3.1.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -381,13 +381,13 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '3.0.0',
+      version: '3.1.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
       sourceTierSummary,
       mandatoryRules: [
-        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野、十二大運全週期走勢（dayunTimeline）與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
+        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野、靜態→動態五行比例（wu_xing_proportion / wuxingProportions，含天干、地支本／中／餘藏干與四季旺相休囚死修正）、十二大運全週期走勢（dayunTimeline）與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
         '【原子證據鏈綁定】五大門派之核心論斷須對應 verifiedClaims（每條論斷皆附實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds），不得脫離實盤證據空口論斷。',
         '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告各派 classicalCitations（含 matchedBranchQuotes）、jinBuHuanDayun 與 sanMingDayHour 內已提供之內容，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
         '【三級來源誠實標示】呈現引文時必須依 sourceType 明確區分層級：verbatim_classic 標為「古籍原典原文」、verbatim_modern_book 標為「現代專著原文」、school_axiom 標為「現代流派法則／口訣」，嚴禁將現代流派口訣偽裝為古籍原文。',
@@ -403,11 +403,11 @@ export class MultiSchoolJudgmentEngine {
         '禁止無中生有鐵口直斷具體個人事件（如具體疾病名稱、死亡年份、離婚次數、投資金額或特定人際是非）。',
       ],
       citationRenderingFormat:
-        '每派輸出請呈現：核心論斷＋實盤證據（verifiedClaims）→ [來源分級：古籍原典／現代專著／現代流派法則] 書名・篇名（版本）→「逐字原文」→（若有 matchedBranchQuotes 則列「本盤命中分支原文＋命中依據」）→ 適用條件與但書（exceptions）→ 大運走勢參 timingConsensus.dayunTimeline → 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
+        '每派輸出請呈現：五行靜態→動態比例（wu_xing_proportion：天干＋地支藏干本／中／餘氣 × 四季旺相休囚死修正）→ 核心論斷＋實盤證據（verifiedClaims）→ [來源分級] 書名・篇名→「逐字原文」→（若有 matchedBranchQuotes 則列命中分支原文）→ 適用條件與但書（exceptions）→ 大運走勢參 timingConsensus.dayunTimeline → 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
     };
 
     const citationGuidance =
-      '【五層防幻覺與典籍引用協議（v3.0.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫、(2) 五派原子證據鏈（verifiedClaims）、(3) 門派衝突與不確定性認知邊界（epistemicBoundaries，含交節／時辰邊界、六字模式與已故截止年份）、(4) 封閉世界協議（groundingContract）、(5) 十二大運全週期五派走勢（dayunTimeline）與前事驗盤（historicalCalibration）。輸出批命時請逐派依 verifiedClaims 講清實盤證據，僅逐字引用 classicalCitations 內提供之 quote 與 matchedBranchQuotes，標明來源分級與 exceptions 但書，並誠實揭露 epistemicBoundaries。';
+      '【五層防幻覺與典籍引用協議（v3.1.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫（classicalCitations）、(2) 靜態（天干＋地支藏干本／中／餘氣）× 動態（四季旺相休囚死權重調整）精確五行比例（wu_xing_proportion / wuxingProportions）、(3) 五派原子證據鏈（verifiedClaims）、(4) 門派衝突與認知邊界（epistemicBoundaries）、(5) 十二大運全週期走勢（dayunTimeline）與前事驗盤（historicalCalibration）。';
 
     return {
       citationGuidance,
