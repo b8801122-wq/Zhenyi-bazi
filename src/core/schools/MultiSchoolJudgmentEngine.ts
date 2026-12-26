@@ -21,7 +21,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-3.1.0';
+const ENGINE_VERSION = 'zhenyi-multischool-3.2.0';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -381,19 +381,19 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '3.1.0',
+      version: '3.2.0',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
       sourceTierSummary,
       mandatoryRules: [
-        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野、靜態→動態五行比例（wu_xing_proportion / wuxingProportions，含天干、地支本／中／餘藏干與四季旺相休囚死修正）、十二大運全週期走勢（dayunTimeline）與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
+        '【封閉事實集合】論斷涉及的所有四柱干支、十神、藏干、神煞、刑沖合害、空亡、人元司令分野、靜態平權（30日分野）→動態季氣（月令提綱×2＋四季旺相休囚死）五行比例（wu_xing_proportion / wuxingProportions，含 methodologyBoundary 典籍與現代量化係數邊界）、十二大運全週期走勢（dayunTimeline）與歲運節點，必須嚴格取自本工具回傳之 JSON 欄位，不得憑記憶補算或虛構不存在的盤面字眼。',
         '【原子證據鏈綁定】五大門派之核心論斷須對應 verifiedClaims（每條論斷皆附實盤 chartEvidence、條件核驗 conditionAudit 與 citationIds），不得脫離實盤證據空口論斷。',
         '【封閉典籍引文集合】引用典籍原文時，只能逐字引用本報告各派 classicalCitations（含 matchedBranchQuotes）、jinBuHuanDayun 與 sanMingDayHour 內已提供之內容，嚴禁從模型訓練記憶背誦或自行拼湊未出現在回傳資料中的古籍句子。',
         '【三級來源誠實標示】呈現引文時必須依 sourceType 明確區分層級：verbatim_classic 標為「古籍原典原文」、verbatim_modern_book 標為「現代專著原文」、school_axiom 標為「現代流派法則／口訣」，嚴禁將現代流派口訣偽裝為古籍原文。',
         '【輔助參考限定界線】梁湘潤《金不換大運》（jinBuHuanDayun，現代專著）與《三命通會》十干坐十二時辰（sanMingDayHour，auxiliaryOnly）僅限作為輔助象義與大運地支參考，引用時必須一併交代其 caveat／exceptions 但書，絕不可單憑日時一柱覆蓋全局五派共識。',
         '【反斷章取義但書】凡引用任一典籍條文，必須一併呈現其適用條件（applicableConditions）與關鍵例外／但書（exceptions）；《窮通寶鑑》須先引總論原文（quote），再優先引用本盤實際命中之分支原文（matchedBranchQuotes），並明確交代未命中或忌神但書。',
-        '【認知邊界與前事驗盤】必須誠實呈現 epistemicBoundaries 中的門派衝突（schoolConflicts）、臨界不確定性（uncertaintyFlags，含交節／時辰邊界、六字模式 HOUR_PILLAR_UNKNOWN、已故年份 DECEASED_YEAR_ANCHORED 與雙軌交運過渡窗）與不可推演邊界（nonInferableLimits）；若 timingConsensus.historicalCalibration.available 為 true，宜於報告末尾提供 2–3 個歷史驗盤節點協助命主對照定盤。',
+        '【認知邊界與前事驗盤】必須誠實呈現 epistemicBoundaries 中的門派衝突（schoolConflicts）、臨界不確定性（uncertaintyFlags，含交節／時辰邊界、六字模式 HOUR_PILLAR_UNKNOWN、已故年份 DECEASED_YEAR_ANCHORED 與雙軌交運過渡窗）與不可推演邊界（nonInferableLimits），並依 wu_xing_proportion.methodologyBoundary 區分古籍依據與現代量化估算係數；若 timingConsensus.historicalCalibration.available 為 true，宜於報告末尾提供 2–3 個歷史驗盤節點協助命主對照定盤。',
       ],
       prohibitedBehaviors: [
         '禁止憑記憶背誦回傳 JSON 以外的《窮通寶鑑》《子平真詮》《滴天髓》《三命通會》原文或口訣。',
@@ -403,11 +403,11 @@ export class MultiSchoolJudgmentEngine {
         '禁止無中生有鐵口直斷具體個人事件（如具體疾病名稱、死亡年份、離婚次數、投資金額或特定人際是非）。',
       ],
       citationRenderingFormat:
-        '每派輸出請呈現：五行靜態→動態比例（wu_xing_proportion：天干＋地支藏干本／中／餘氣 × 四季旺相休囚死修正）→ 核心論斷＋實盤證據（verifiedClaims）→ [來源分級] 書名・篇名→「逐字原文」→（若有 matchedBranchQuotes 則列命中分支原文）→ 適用條件與但書（exceptions）→ 大運走勢參 timingConsensus.dayunTimeline → 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
+        '每派輸出請呈現：五行靜態平權→動態季氣比例（wu_xing_proportion：30日人元分野＋月令×2＋四季旺相休囚死，附 methodologyBoundary 邊界說明）→ 核心論斷＋實盤證據（verifiedClaims）→ [來源分級] 書名・篇名→「逐字原文」→（若有 matchedBranchQuotes 則列命中分支原文）→ 適用條件與但書（exceptions）→ 大運走勢參 timingConsensus.dayunTimeline → 最後統一附「門派衝突與認知邊界（epistemicBoundaries）」及「前事驗盤校準節點（historicalCalibration）」。',
     };
 
     const citationGuidance =
-      '【五層防幻覺與典籍引用協議（v3.1.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫（classicalCitations）、(2) 靜態（天干＋地支藏干本／中／餘氣）× 動態（四季旺相休囚死權重調整）精確五行比例（wu_xing_proportion / wuxingProportions）、(3) 五派原子證據鏈（verifiedClaims）、(4) 門派衝突與認知邊界（epistemicBoundaries）、(5) 十二大運全週期走勢（dayunTimeline）與前事驗盤（historicalCalibration）。';
+      '【五層防幻覺與典籍引用協議（v3.2.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫（classicalCitations）、(2) 純靜態平權（30日人元分野）× 動態季氣（月令提綱×2＋四季旺相休囚死 1.5/1.2/1.0/0.8/0.6，附典籍／量化邊界 methodologyBoundary）精確五行比例（wu_xing_proportion / wuxingProportions）、(3) 五派原子證據鏈（verifiedClaims）、(4) 門派衝突與認知邊界（epistemicBoundaries）、(5) 十二大運全週期走勢（dayunTimeline）與前事驗盤（historicalCalibration）。';
 
     return {
       citationGuidance,
