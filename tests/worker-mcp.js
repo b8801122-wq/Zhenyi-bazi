@@ -489,7 +489,16 @@ async function run() {
     assert.equal(msRes.json.result.isError, false);
     const msPayload = JSON.parse(msRes.json.result.content[0].text).data;
     const ms = msPayload.multi_school_analysis;
-    assert.equal(ms.engine_version, 'zhenyi-multischool-3.4.0');
+    assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.0');
+    assert.equal(msPayload.chart_profile.gender, 'male');
+    assert.equal(msPayload.chart_profile.gender_label, '乾造（男命）');
+    assert.equal(msPayload.chart_profile.dayun_direction, '順行');
+    assert.equal(msPayload.chart_profile.dayun_direction_forward, true);
+    assert.ok(
+      typeof msPayload.chart_profile.dayun_direction_basis === 'string' &&
+        msPayload.chart_profile.dayun_direction_basis.includes('陽男'),
+      'chart_profile.dayun_direction_basis must explain 陽男順行'
+    );
     assert.ok(msPayload.chart_profile.wu_xing_proportion, 'chart_profile.wu_xing_proportion missing');
     assert.ok(
       msPayload.chart_profile.wu_xing_proportion.methodologyBoundary?.classicalBasis?.length >= 3,

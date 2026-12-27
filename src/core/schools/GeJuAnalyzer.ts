@@ -59,7 +59,7 @@ const YANG_REN_BRANCH: Record<string, string> = {
 
 function tenGodToPatternName(tenGod: string, dayStem: string, monthBranch: string): {
   name: string;
-  direction: '顺用（吉神）' | '逆用（凶神）';
+  direction: GeJuResult['primaryPattern']['direction'];
 } {
   switch (tenGod) {
     case '正官': return { name: '正官格', direction: '顺用（吉神）' };
@@ -70,11 +70,11 @@ function tenGodToPatternName(tenGod: string, dayStem: string, monthBranch: strin
     case '偏印': return { name: '偏印格（枭神格）', direction: '逆用（凶神）' };
     case '食神': return { name: '食神格', direction: '顺用（吉神）' };
     case '伤官': return { name: '伤官格', direction: '逆用（凶神）' };
-    case '比肩': return { name: '建禄格', direction: '逆用（凶神）' };
+    case '比肩': return { name: '建禄格', direction: '月令无用・待透取用' };
     case '劫财':
       return YANG_REN_BRANCH[dayStem] === monthBranch
         ? { name: '阳刃格', direction: '逆用（凶神）' }
-        : { name: '月劫格', direction: '逆用（凶神）' };
+        : { name: '月劫格', direction: '月令无用・待透取用' };
     default: return { name: '杂气格', direction: '顺用（吉神）' };
   }
 }
@@ -123,7 +123,7 @@ export class GeJuAnalyzer {
     let ordinaryBaseName: string;
     let ordinaryName: string;
     let ordinaryTenGod: string;
-    let ordinaryDirection: '顺用（吉神）' | '逆用（凶神）' | '特殊顺势';
+    let ordinaryDirection: GeJuResult['primaryPattern']['direction'];
     let ordinarySource: string;
     let ordinaryBasis: string;
 
@@ -905,14 +905,17 @@ export class GeJuAnalyzer {
       }
     }
 
-    if (ordinaryTenGod === '正官' && shangNodes.length > 0) {
+    const usesOfficialAsMain =
+      ordinaryTenGod === '正官' ||
+      ((ordinaryTenGod === '比肩' || ordinaryTenGod === '劫财') && hasVisible('正官'));
+    if (usesOfficialAsMain && shangNodes.length > 0) {
       if (wealthNodes.length > 0) {
         const minShang = Math.min(...shangNodes.map((n) => n.idx));
         const maxWealth = Math.max(...wealthNodes.map((n) => n.idx));
         positionAndOrderAudit.push(
           minShang < maxWealth
-            ? '官格财伤并透且「伤先财后」：后以财星化伤解救，主先阻后通、晚运有结局'
-            : '官格财伤并透且「财先伤后」：财生官后仍遭时干伤官破局，须防晚运生变'
+            ? '用官而财伤并透且「伤先财后」：后以财星化伤解救，主先阻后通、晚运有结局'
+            : '用官而财伤并透且「财先伤后」：财生官后仍遭时干伤官破局，须防晚运生变'
         );
       }
       if (guanNodes.length > 0) {
@@ -1080,12 +1083,32 @@ export class GeJuAnalyzer {
           break;
         default: {
           if (ordinaryName === '阳刃格') {
-            subPattern = hasAny('七杀') ? '阳刃驾杀' : hasAny('正官') ? '阳刃用官' : '阳刃待制';
+            if (hasVisible('七杀')) {
+              subPattern = '阳刃驾杀';
+            } else if (hasVisible('正官')) {
+              subPattern = '阳刃用官';
+            } else if (hasAny('七杀')) {
+              subPattern = '阳刃驾杀';
+            } else if (hasAny('正官')) {
+              subPattern = '阳刃用官';
+            } else {
+              subPattern = '阳刃待制';
+            }
             subPatternLuckRule = '《子平真诠·论阳刃取运》：阳刃用官喜助官、忌伤食合官；阳刃用煞，煞轻喜助煞、煞重喜身旺印绶。';
-          } else if (dayElement === '木' && ['寅', '卯'].includes(monthBranch) && hasVisible('食神', '伤官') && !hasVisible('正官', '七杀')) {
+          } else if (
+            dayElement === '木' &&
+            ['寅', '卯'].includes(monthBranch) &&
+            hasVisible('食神', '伤官') &&
+            !hasVisible('正官', '七杀')
+          ) {
             subPattern = '木火通明';
             subPatternLuckRule = '《子平真诠·论建禄月劫取运》：春木见火为木火通明，运喜食伤财运，不利见官。';
-          } else if (dayElement === '金' && ['申', '酉'].includes(monthBranch) && hasVisible('食神', '伤官')) {
+          } else if (
+            dayElement === '金' &&
+            ['申', '酉'].includes(monthBranch) &&
+            hasVisible('食神', '伤官') &&
+            !hasVisible('正官', '七杀')
+          ) {
             subPattern = '金水相涵';
             subPatternLuckRule = '《子平真诠·论建禄月劫取运》：秋金遇水为金水相涵，运喜食伤财地，见官调候无碍。';
           } else if (hasVisible('正官')) {
@@ -1094,6 +1117,12 @@ export class GeJuAnalyzer {
           } else if (hasVisible('正财', '偏财')) {
             subPattern = hasAny('食神', '伤官') ? '禄劫用财带食伤' : '禄劫用财';
             subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫用财带食伤，财食重喜印绶、财食轻喜助财食，遇官非福。';
+          } else if (hasVisible('七杀')) {
+            subPattern = '禄劫用煞';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫用煞，喜食神制伏或印绶化煞；煞轻喜助煞，煞重喜身旺与食制，最忌财星党煞无制。';
+          } else if (hasVisible('食神', '伤官')) {
+            subPattern = '禄劫用食伤泄秀';
+            subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫外取食伤泄秀，喜财星引化秀气，最忌偏印夺食克伤。';
           } else {
             subPattern = `${ordinaryName}（待透取用）`;
             subPatternLuckRule = '《子平真诠·论建禄月劫取运》：禄劫本无定用，须依岁运透出之财官食伤定喜忌。';
@@ -1104,7 +1133,7 @@ export class GeJuAnalyzer {
     }
     finalPattern.subPattern = subPattern;
 
-    // 3e. 子格局相神／忌神自洽校準通則（確保《子平真詮》成格路線與相神／忌神嚴格一致，杜絕傷官佩印卻喜財忌官、食神制殺卻喜財黨煞等矛盾）
+    // 3e. 子格局相神／忌神自洽校準通則（確保《子平真詮》成格路線與相神／忌神嚴格一致，涵蓋全正格與建祿／月劫／陽刃格）
     if (!primarySpecial) {
       if (ordinaryTenGod === '伤官') {
         if (subPattern === '伤官佩印') {
@@ -1187,6 +1216,200 @@ export class GeJuAnalyzer {
         xiangExplanation =
           '依《子平真诠·论财取运》：财格佩印（身弱财重或财党七煞），首喜印绶比劫扶身、官星通关化财生印';
         jiExplanation = '财格佩印忌再逢旺财破印党煞，亦忌七杀无制攻身';
+      } else if (ordinaryTenGod === '比肩' || ordinaryTenGod === '劫财') {
+        // 《子平真诠·论建禄月劫》《论阳刃》通用法则：
+        // 阳刃格属凶神逆用；建禄／月劫属「月令非用而即用神」，顺逆、相神／忌神与破格审查皆须严格依外取之用神（财官煞食）定夺！
+        if (subPattern === '阳刃驾杀') {
+          finalPattern.direction = '逆用（凶神）';
+          xiangTenGods = isStrongChart ? ['七杀', '正财', '偏财'] : ['七杀', '正印', '偏印'];
+          xiangElements = isStrongChart
+            ? unique([elOf('官杀'), elOf('财星')])
+            : unique([elOf('官杀'), elOf('印枭')]);
+          jiTenGods = ['伤官', '食神', '正官'];
+          jiElements = unique([elOf('食伤')]);
+          xiangExplanation =
+            '依《子平真诠·论阳刃取运》：阳刃驾杀以七杀逆用制刃，刃旺煞轻喜财生煞助威，煞重则喜印绶化煞护身';
+          jiExplanation = '阳刃驾杀忌食伤过度制煞失权，亦忌正官混煞';
+          if (hasVisible('正官')) {
+            poGeFactors.push('阳刃驾杀兼透正官，构成「官杀混杂」，减损清纯度');
+          }
+          if (hasVisible('伤官') && !hasAny('正财', '偏财', '正印', '偏印')) {
+            poGeFactors.push('阳刃驾杀透伤官而无财印调停，恐制煞太过或生是非');
+          }
+        } else if (subPattern === '阳刃用官') {
+          finalPattern.direction = '逆用（凶神）';
+          xiangTenGods = ['正官', '正财', '偏财', '正印'];
+          xiangElements = unique([elOf('官杀'), elOf('财星'), elOf('印枭')]);
+          jiTenGods = ['伤官', '食神', '七杀'];
+          jiElements = unique([elOf('食伤')]);
+          xiangExplanation =
+            '依《子平真诠·论阳刃取运》：阳刃用官以正官制刃，喜财星生官、印绶护官与官星得根';
+          jiExplanation = '阳刃用官最忌伤官食神克合正官（伤官见官），亦忌七杀混杂';
+          if (hasVisible('伤官')) {
+            poGeFactors.push('阳刃用官而天干透伤官，构成「伤官见官」，克损制刃之官星');
+            if (hasVisible('正财', '偏财')) {
+              jiuYingFactors.push('天干透财星通关，化伤生官救应（破中有救，惟仍非清纯无瑕）');
+            } else if (hasAny('正财', '偏财')) {
+              jiuYingFactors.push('地支藏有财星局部化伤生官，略具救应');
+            } else if (hasAny('正印')) {
+              jiuYingFactors.push('局中有正印制伤护官救应');
+            }
+          } else if (activeKeys.some((k) => k !== 'month' && pillars[k].branchMainTenGod === '伤官')) {
+            poGeFactors.push('阳刃用官而地支见伤官本气暗伏，略损官星清纯度');
+            if (hasAny('正财', '偏财', '正印')) jiuYingFactors.push('局中有财印护官调和');
+          }
+          if (hasVisible('七杀')) {
+            poGeFactors.push('阳刃用官兼透七杀，构成「官杀混杂」，格局不纯');
+          } else if (activeKeys.some((k) => k !== 'month' && pillars[k].branchMainTenGod === '七杀')) {
+            poGeFactors.push('阳刃用官而地支另见七杀本气，略见「官杀混杂」之象，减损清纯度');
+          }
+        } else if (subPattern === '阳刃待制') {
+          finalPattern.direction = '逆用（凶神）';
+          xiangTenGods = ['七杀', '正官'];
+          xiangElements = unique([elOf('官杀')]);
+          jiTenGods = ['劫财', '比肩', '正财', '偏财'];
+          jiElements = unique([elOf('比劫')]);
+          xiangExplanation = '依《子平真诠·论阳刃》：阳刃刚烈无制，急喜岁运透出七杀或正官制刃成器';
+          jiExplanation = '阳刃无官杀制伏时忌再重见比劫夺财';
+          poGeFactors.push('阳刃格无官杀制刃，刚烈未伏须待岁运见官杀立功');
+        } else if (subPattern === '木火通明') {
+          finalPattern.direction = '外取顺用（月令非用）';
+          xiangTenGods = ['食神', '伤官', '正财', '偏财'];
+          xiangElements = unique([elOf('食伤'), elOf('财星')]);
+          jiTenGods = ['正官', '七杀', '偏印'];
+          jiElements = unique([elOf('官杀'), elOf('印枭')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：春木见火成「木火通明」，外取食伤泄秀顺用，喜食伤与财星流通';
+          jiExplanation = '木火通明忌官杀克身混格，亦忌偏印夺食晦火';
+          if (hasAny('正官', '七杀')) {
+            poGeFactors.push('木火通明而地支暗见官杀，略损通明清纯之气');
+          }
+          if (hasVisible('偏印')) {
+            poGeFactors.push('木火通明透偏印克损食伤秀气');
+          }
+        } else if (subPattern === '金水相涵') {
+          finalPattern.direction = '外取顺用（月令非用）';
+          xiangTenGods = ['食神', '伤官', '正财', '偏财'];
+          xiangElements = unique([elOf('食伤'), elOf('财星')]);
+          jiTenGods = ['偏印', '正印'];
+          jiElements = unique([elOf('印枭')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：秋金遇水成「金水相涵」，外取食伤吐秀顺用，喜食伤与财星流通';
+          jiExplanation = '金水相涵忌重土印星克水埋金';
+          if (hasVisible('偏印')) {
+            poGeFactors.push('金水相涵透偏印夺食，减损清秀之气');
+          }
+        } else if (subPattern === '禄劫用官') {
+          finalPattern.direction = '外取顺用（月令非用）';
+          const needsYinGuard = !isStrongChart || hasAny('伤官');
+          xiangTenGods = needsYinGuard ? ['正官', '正财', '偏财', '正印'] : ['正官', '正财', '偏财'];
+          xiangElements = needsYinGuard
+            ? unique([elOf('官杀'), elOf('财星'), elOf('印枭')])
+            : unique([elOf('官杀'), elOf('财星')]);
+          jiTenGods = ['伤官', '食神', '七杀'];
+          jiElements = unique([elOf('食伤')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：月令禄劫非用，外取正官吉神顺用，喜财星生官、官星植根；见伤官破官时兼喜正印制伤护官';
+          jiExplanation = '禄劫用官最忌伤官食神相侮破官（伤官见官），亦忌七杀混杂或官星逢合';
+          if (hasVisible('伤官')) {
+            poGeFactors.push('建禄／月劫外取正官而天干透伤官，构成「伤官见官」，克损官星清纯度');
+            if (hasVisible('正财', '偏财')) {
+              jiuYingFactors.push('天干透财星通关，化伤生官救应（破中有救，惟仍非清纯无瑕）');
+            } else if (hasAny('正财', '偏财')) {
+              jiuYingFactors.push('地支藏有财星局部化伤生官，略具救应');
+            } else if (hasAny('正印')) {
+              jiuYingFactors.push('局中有正印制伤护官救应');
+            }
+          } else if (activeKeys.some((k) => k !== 'month' && pillars[k].branchMainTenGod === '伤官')) {
+            poGeFactors.push('建禄／月劫用官而地支见伤官本气暗伏，略损官星清纯度');
+            if (hasAny('正财', '偏财', '正印')) jiuYingFactors.push('局中有财印护官调和');
+          }
+          if (hasVisible('食神') && !hasVisible('伤官') && !hasVisible('正财', '偏财')) {
+            purityFlaws.push('禄劫用官见食神泄身牵制官星且无财通关，清纯度略减');
+          }
+          if (hasVisible('七杀')) {
+            poGeFactors.push('建禄／月劫用官兼透七杀，构成「官杀混杂」，格局不纯');
+            if (hasAny('食神', '伤官')) jiuYingFactors.push('局中见食伤可去留舒配，待岁运去煞留官');
+          } else if (activeKeys.some((k) => k !== 'month' && pillars[k].branchMainTenGod === '七杀')) {
+            poGeFactors.push('建禄／月劫用官而地支另见七杀本气，略见「官杀混杂」之象，减损清纯度');
+          }
+        } else if (subPattern === '禄劫用财带食伤') {
+          finalPattern.direction = '外取顺用（月令非用）';
+          xiangTenGods = ['正财', '偏财', '食神', '伤官'];
+          xiangElements = unique([elOf('财星'), elOf('食伤')]);
+          jiTenGods = ['比肩', '劫财', '偏印', '正官'];
+          jiElements = unique([elOf('比劫'), elOf('印枭')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：禄劫外取财星顺用兼带食伤化劫生财，喜财星与食伤流通';
+          jiExplanation = '忌比劫重见夺财、偏印夺食断财源；带食伤见正官反生是非';
+          if (hasVisible('偏印')) {
+            poGeFactors.push('禄劫用财带食伤而透偏印，防枭神夺食断财源');
+            if (hasVisible('正财', '偏财')) jiuYingFactors.push('财星透干制枭护食，破中有救');
+          }
+        } else if (subPattern === '禄劫用财') {
+          finalPattern.direction = '外取顺用（月令非用）';
+          xiangTenGods = ['正财', '偏财', '食神', '伤官', '正官'];
+          xiangElements = unique([elOf('财星'), elOf('食伤'), elOf('官杀')]);
+          jiTenGods = ['比肩', '劫财'];
+          jiElements = unique([elOf('比劫')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：禄劫外取财星顺用，须防月令比劫夺财，首喜食伤化劫生财或官星制劫护财';
+          jiExplanation = '最忌比劫无制直接夺财';
+          if (!hasAny('正官', '七杀', '食神', '伤官')) {
+            poGeFactors.push('禄劫用财而局中无食伤化劫、亦无官杀护财，月令比劫旺极恐夺财');
+          } else if (hasVisible('比肩', '劫财')) {
+            poGeFactors.push('禄劫用财又透比劫，分财竞夺明显');
+            if (hasAny('正官', '七杀')) jiuYingFactors.push('局中有官杀制伏比劫护财');
+          }
+        } else if (subPattern === '禄劫用煞') {
+          finalPattern.direction = '外取逆用（月令非用）';
+          if (hasAny('食神')) {
+            xiangTenGods = ['食神', '七杀', '比肩'];
+            xiangElements = unique([elOf('食伤'), elOf('官杀')]);
+            jiTenGods = ['正财', '偏财', '偏印'];
+            jiElements = unique([elOf('财星')]);
+            xiangExplanation =
+              '依《子平真诠·论建禄月劫取运》：禄劫外取七杀逆用且见食神制煞，喜食神制伏与七杀均衡';
+            jiExplanation = '禄劫用煞带食制忌财星党煞，亦忌偏印夺食破制';
+            if (hasVisible('偏印')) poGeFactors.push('禄劫用煞带食制而透偏印，防枭神夺食破制');
+          } else if (hasAny('正印', '偏印')) {
+            xiangTenGods = ['七杀', '正印', '偏印'];
+            xiangElements = unique([elOf('官杀'), elOf('印枭')]);
+            jiTenGods = ['正财', '偏财'];
+            jiElements = unique([elOf('财星')]);
+            xiangExplanation =
+              '依《子平真诠·论建禄月劫取运》：禄劫外取七杀逆用且见印绶化煞，喜印化煞生身';
+            jiExplanation = '禄劫用煞配印最忌财星破印党煞';
+          } else {
+            xiangTenGods = ['食神', '正印', '七杀'];
+            xiangElements = unique([elOf('食伤'), elOf('印枭'), elOf('官杀')]);
+            jiTenGods = ['正财', '偏财'];
+            jiElements = unique([elOf('财星')]);
+            xiangExplanation =
+              '依《子平真诠·论建禄月劫取运》：禄劫外取七杀逆用，急喜食神制伏或印绶化煞';
+            jiExplanation = '七杀无制忌财星党煞攻身';
+            poGeFactors.push('禄劫用煞而局中缺食伤制伏亦无印星化煞，七杀无制压力偏重');
+          }
+        } else if (subPattern === '禄劫用食伤泄秀') {
+          finalPattern.direction = hasVisible('食神') ? '外取顺用（月令非用）' : '外取逆用（月令非用）';
+          xiangTenGods = ['食神', '伤官', '正财', '偏财'];
+          xiangElements = unique([elOf('食伤'), elOf('财星')]);
+          jiTenGods = ['偏印', '正官'];
+          jiElements = unique([elOf('印枭')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫取运》：禄劫外取食伤泄秀，喜食伤吐秀与财星转化';
+          jiExplanation = '禄劫用食伤忌偏印夺食克伤，透伤官者亦忌无化解之正官';
+          if (hasVisible('偏印')) poGeFactors.push('禄劫用食伤泄秀而透偏印，防枭神夺食损秀');
+        } else {
+          finalPattern.direction = '月令无用・待透取用';
+          xiangTenGods = ['正官', '正财', '偏财', '食神'];
+          xiangElements = unique([elOf('官杀'), elOf('财星'), elOf('食伤')]);
+          jiTenGods = ['比肩', '劫财', '偏印'];
+          jiElements = unique([elOf('比劫')]);
+          xiangExplanation =
+            '依《子平真诠·论建禄月劫》：月令比劫本身非用神，原局尚无财官煞食透出，须待岁运引透财官食伤以立用';
+          jiExplanation = '忌满盘比劫无财官食伤出干，致劳碌难聚大成';
+        }
       }
     }
 

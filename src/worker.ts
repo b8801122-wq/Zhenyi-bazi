@@ -55,7 +55,7 @@ class UnknownToolError extends Error {
 }
 
 const SERVICE_NAME = "zhenyi-bazi-mcp";
-const SERVICE_VERSION = "3.4.0";
+const SERVICE_VERSION = "3.5.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
 const DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -710,6 +710,11 @@ function executeJudgment(input: Record<string, unknown>) {
       multi_school_analysis: chart.multi_school_analysis,
       chart_meta: {
         input_mode: chart.input_mode,
+        gender: chart.gender ?? null,
+        gender_label: chart.gender_label ?? null,
+        dayun_direction: chart.dayun_direction ?? null,
+        dayun_direction_forward: typeof chart.dayun_direction_forward === "boolean" ? chart.dayun_direction_forward : null,
+        dayun_direction_basis: chart.dayun_direction_basis ?? null,
         hour_unknown: Boolean(chart.hour_unknown),
         deceased_year: chart.deceased_year ?? null,
         bazi: chart.bazi,
@@ -789,6 +794,11 @@ function executeMultiSchool(input: Record<string, unknown>) {
     data: {
       chart_profile: {
         input_mode: chart.input_mode,
+        gender: chart.gender ?? null,
+        gender_label: chart.gender_label ?? null,
+        dayun_direction: chart.dayun_direction ?? null,
+        dayun_direction_forward: typeof chart.dayun_direction_forward === "boolean" ? chart.dayun_direction_forward : null,
+        dayun_direction_basis: chart.dayun_direction_basis ?? null,
         hour_unknown: Boolean(chart.hour_unknown),
         deceased_year: chart.deceased_year ?? null,
         solar_date: chart.solar_date,

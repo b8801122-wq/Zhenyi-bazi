@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-3.4.0', `${label}: engine_version must be 3.4.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.0', `${label}: engine_version must be 3.5.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '3.4.0');
+  assert.equal(gc.version, '3.5.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -1118,7 +1118,7 @@ gate('Gate 16: v3.3.0 4-chart NotebookLM calibration red-team regression (7 prec
   assert.ok(step0.traditionalRange && step0.traditionalRange.startsWith('2019-03'), `Expected 2019-03 traditionalRange, got ${step0.traditionalRange}`);
 });
 
-gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts across all 10 stems x 12 months — zero per-birthday hardcoding)', () => {
+gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts across all 10 stems x 12 months + 20 dayun-direction parity cases — zero per-birthday hardcoding)', () => {
   const { GENERATED_BY, CONTROLS, CONTROLLED_BY, STEM_ELEMENT, BRANCH_ELEMENT } = require('../dist/core/schools/shared');
   const STEMS_10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
   const BRANCHES_12 = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -1146,6 +1146,8 @@ gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts acro
     const ws = ms.wangshuai;
     const sub = geju.primaryPattern.subPattern || '';
     const resourceBranches = ['year', 'month', 'day', 'hour'].filter((k) => BRANCH_ELEMENT[p[k].branch] === resEl);
+    const visibleTenGods = ['year', 'month', 'hour'].map((k) => p[k].tenGod);
+    const nonMonthBranchTenGods = ['year', 'day', 'hour'].map((k) => p[k].branchMainTenGod);
 
     // Law 1: Sub-pattern XiangShen / JiShen strict Ziping Zhenquan coherence
     if (geju.primaryPattern.tenGodCategory === '伤官') {
@@ -1172,6 +1174,36 @@ gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts acro
       assert.ok(geju.jiShen.elements.includes(wealthEl), `${label}: 杀印相生忌神必含财星(${wealthEl})`);
     }
 
+    // Law 1b (v3.5.0): JianLu / YueJie / YangRen universal direction, XiangShen/JiShen coherence, & external-use-god flaw audit
+    if (geju.primaryPattern.tenGodCategory === '比肩' || geju.primaryPattern.tenGodCategory === '劫财') {
+      if (sub === '禄劫用官') {
+        assert.equal(geju.primaryPattern.direction, '外取顺用（月令非用）', `${label}: 禄劫用官须标为外取顺用，不得误标逆用凶神`);
+        assert.equal(geju.xiangShen.tenGods.includes('伤官'), false, `${label}: 禄劫用官相神绝不可混入伤官`);
+        assert.equal(geju.xiangShen.tenGods.includes('食神'), false, `${label}: 禄劫用官相神绝不可混入食神`);
+        assert.ok(geju.jiShen.tenGods.includes('伤官'), `${label}: 禄劫用官忌神必含伤官`);
+        if (visibleTenGods.includes('伤官')) {
+          assert.ok(geju.poGeFactors.length >= 1, `${label}: 禄劫用官透伤官必列伤官见官破格因素`);
+          assert.notEqual(geju.patternStatus, '成格清纯', `${label}: 禄劫用官透伤官绝不可评为成格清纯`);
+        }
+        if (visibleTenGods.includes('七杀') || nonMonthBranchTenGods.includes('七杀')) {
+          assert.ok(geju.poGeFactors.length >= 1, `${label}: 禄劫用官见七杀必列官杀混杂破格因素`);
+          assert.notEqual(geju.patternStatus, '成格清纯', `${label}: 禄劫用官见官杀混杂不可评为成格清纯`);
+        }
+      } else if (sub === '阳刃用官') {
+        assert.equal(geju.primaryPattern.direction, '逆用（凶神）', `${label}: 阳刃用官属阳刃凶神逆用`);
+        assert.equal(geju.xiangShen.tenGods.includes('伤官'), false, `${label}: 阳刃用官相神绝不可混入伤官`);
+        if (visibleTenGods.includes('伤官')) {
+          assert.ok(geju.poGeFactors.length >= 1, `${label}: 阳刃用官透伤官必列伤官见官破格因素`);
+          assert.notEqual(geju.patternStatus, '成格清纯', `${label}: 阳刃用官透伤官不可评为成格清纯`);
+        }
+      } else if (sub === '禄劫用财' || sub === '禄劫用财带食伤' || sub === '木火通明' || sub === '金水相涵') {
+        assert.equal(geju.primaryPattern.direction, '外取顺用（月令非用）', `${label}: ${sub} 属外取顺用`);
+      } else if (sub === '禄劫用煞') {
+        assert.equal(geju.primaryPattern.direction, '外取逆用（月令非用）', `${label}: 禄劫用煞属外取逆用`);
+        assert.equal(geju.xiangShen.elements.includes(wealthEl), false, `${label}: 禄劫用煞相神不得含财星(${wealthEl})`);
+      }
+    }
+
     // Law 2: Universal multi-resource non-follow guardrail & CongEr-Ge strict zero-resource rule
     if (resourceBranches.length >= 2) {
       assert.notEqual(ws.strengthLevel, '极弱（从格候选）', `${label}: 地支见 ${resourceBranches.length} 印支不可判极弱从格`);
@@ -1183,6 +1215,22 @@ gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts acro
     }
     if (geju.specialPatterns.some((sp) => sp.name === '从儿格')) {
       assert.equal(resourceBranches.length, 0, `${label}: 从儿格不得有印星本气地支`);
+    }
+
+    // Law 4 (v3.5.0): Deterministic gender & dayun_direction MUST mathematically match actual da_yun progression
+    const yStemIdx = STEMS_10.indexOf(p.year.stem);
+    const mStemIdx = STEMS_10.indexOf(p.month.stem);
+    const mBrIdx = BRANCHES_12.indexOf(p.month.branch);
+    const expectedForward = (chartData.gender === 'male' && yStemIdx % 2 === 0) || (chartData.gender === 'female' && yStemIdx % 2 === 1);
+    assert.equal(chartData.dayun_direction_forward, expectedForward, `${label}: dayun_direction_forward must match Yin-Yang gender parity`);
+    assert.equal(chartData.dayun_direction, expectedForward ? '順行' : '逆行', `${label}: dayun_direction label mismatch`);
+    assert.equal(chartData.gender_label, chartData.gender === 'male' ? '乾造（男命）' : '坤造（女命）', `${label}: gender_label mismatch`);
+    assert.ok(typeof chartData.dayun_direction_basis === 'string' && chartData.dayun_direction_basis.includes(chartData.dayun_direction), `${label}: dayun_direction_basis missing direction`);
+    const firstDy = chartData.da_yun?.[0];
+    if (firstDy) {
+      const expDyStem = STEMS_10[(mStemIdx + (expectedForward ? 1 : 9)) % 10];
+      const expDyBr = BRANCHES_12[(mBrIdx + (expectedForward ? 1 : 11)) % 12];
+      assert.equal(firstDy.pillar, expDyStem + expDyBr, `${label}: first DaYun pillar must mathematically match ${chartData.dayun_direction}`);
     }
   }
 
@@ -1247,7 +1295,27 @@ gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts acro
       checkedCount++;
     }
   }
-  assert.ok(checkedCount >= 160, `Expected >=160 charts swept, got ${checkedCount}`);
+
+  // Sweep 3 (v3.5.0): Exhaustive 10 Year Stems x 2 Genders (20 combinations) DaYun direction parity + JianLu/YangRen stress matrix
+  const luBranchByStem = { 甲: '寅', 乙: '卯', 丙: '巳', 丁: '午', 戊: '巳', 己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子' };
+  for (let yi = 0; yi < STEMS_10.length; yi++) {
+    const yearStem = STEMS_10[yi];
+    const yearGz = pickGzByStem(yearStem, yi);
+    const dayStem = STEMS_10[(yi + 5) % 10]; // ensure diverse JianLu + external official/wealth/output mixes
+    const dayGz = pickGzByStem(dayStem, yi + 1);
+    const direct = makeValidDirectPillars(yearGz, luBranchByStem[dayStem], dayGz, BRANCHES_12[(yi * 3 + 4) % 12]);
+    for (const gender of ['male', 'female']) {
+      const r = computePaipan({
+        input_mode: 'pillars',
+        gender,
+        direct_pillars: direct,
+      });
+      assert.equal(r.ok, true, `Failed parity/jianlu sweep for ${yearStem}-${gender}: ${r.message || ''}`);
+      verifyUniversalLaws(r.data, `parity-jianlu-${yearStem}-${gender}-${direct.day}-${direct.month}`);
+      checkedCount++;
+    }
+  }
+  assert.ok(checkedCount >= 180, `Expected >=180 charts swept, got ${checkedCount}`);
 
   // Law 3: JinShen (乙丑/己巳/癸酉) MUST strictly bind to Day & Hour pillars, NEVER Year pillar
   for (const jsGz of ['乙丑', '己巳', '癸酉']) {
@@ -1283,4 +1351,4 @@ gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts acro
   }
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + 160-chart universal laws + v2.6.0-3.4.0)`);
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + 180-chart universal laws + v2.6.0-3.5.0)`);
