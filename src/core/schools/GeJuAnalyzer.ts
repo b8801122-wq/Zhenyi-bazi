@@ -1273,7 +1273,7 @@ export class GeJuAnalyzer {
           jiExplanation = '阳刃无官杀制伏时忌再重见比劫夺财';
           poGeFactors.push('阳刃格无官杀制刃，刚烈未伏须待岁运见官杀立功');
         } else if (subPattern === '木火通明') {
-          finalPattern.direction = '外取顺用（月令非用）';
+          finalPattern.direction = '月令非用・外取吉神顺用';
           xiangTenGods = ['食神', '伤官', '正财', '偏财'];
           xiangElements = unique([elOf('食伤'), elOf('财星')]);
           jiTenGods = ['正官', '七杀', '偏印'];
@@ -1288,7 +1288,7 @@ export class GeJuAnalyzer {
             poGeFactors.push('木火通明透偏印克损食伤秀气');
           }
         } else if (subPattern === '金水相涵') {
-          finalPattern.direction = '外取顺用（月令非用）';
+          finalPattern.direction = '月令非用・外取吉神顺用';
           xiangTenGods = ['食神', '伤官', '正财', '偏财'];
           xiangElements = unique([elOf('食伤'), elOf('财星')]);
           jiTenGods = ['偏印', '正印'];
@@ -1300,7 +1300,7 @@ export class GeJuAnalyzer {
             poGeFactors.push('金水相涵透偏印夺食，减损清秀之气');
           }
         } else if (subPattern === '禄劫用官') {
-          finalPattern.direction = '外取顺用（月令非用）';
+          finalPattern.direction = '月令非用・外取吉神顺用';
           const needsYinGuard = !isStrongChart || hasAny('伤官');
           xiangTenGods = needsYinGuard ? ['正官', '正财', '偏财', '正印'] : ['正官', '正财', '偏财'];
           xiangElements = needsYinGuard
@@ -1334,7 +1334,7 @@ export class GeJuAnalyzer {
             poGeFactors.push('建禄／月劫用官而地支另见七杀本气，略见「官杀混杂」之象，减损清纯度');
           }
         } else if (subPattern === '禄劫用财带食伤') {
-          finalPattern.direction = '外取顺用（月令非用）';
+          finalPattern.direction = '月令非用・外取吉神顺用';
           xiangTenGods = ['正财', '偏财', '食神', '伤官'];
           xiangElements = unique([elOf('财星'), elOf('食伤')]);
           jiTenGods = ['比肩', '劫财', '偏印', '正官'];
@@ -1347,7 +1347,7 @@ export class GeJuAnalyzer {
             if (hasVisible('正财', '偏财')) jiuYingFactors.push('财星透干制枭护食，破中有救');
           }
         } else if (subPattern === '禄劫用财') {
-          finalPattern.direction = '外取顺用（月令非用）';
+          finalPattern.direction = '月令非用・外取吉神顺用';
           xiangTenGods = ['正财', '偏财', '食神', '伤官', '正官'];
           xiangElements = unique([elOf('财星'), elOf('食伤'), elOf('官杀')]);
           jiTenGods = ['比肩', '劫财'];
@@ -1362,7 +1362,7 @@ export class GeJuAnalyzer {
             if (hasAny('正官', '七杀')) jiuYingFactors.push('局中有官杀制伏比劫护财');
           }
         } else if (subPattern === '禄劫用煞') {
-          finalPattern.direction = '外取逆用（月令非用）';
+          finalPattern.direction = '月令非用・外取凶神逆用';
           if (hasAny('食神')) {
             xiangTenGods = ['食神', '七杀', '比肩'];
             xiangElements = unique([elOf('食伤'), elOf('官杀')]);
@@ -1391,7 +1391,7 @@ export class GeJuAnalyzer {
             poGeFactors.push('禄劫用煞而局中缺食伤制伏亦无印星化煞，七杀无制压力偏重');
           }
         } else if (subPattern === '禄劫用食伤泄秀') {
-          finalPattern.direction = hasVisible('食神') ? '外取顺用（月令非用）' : '外取逆用（月令非用）';
+          finalPattern.direction = hasVisible('食神') ? '月令非用・外取吉神顺用' : '月令非用・外取凶神逆用';
           xiangTenGods = ['食神', '伤官', '正财', '偏财'];
           xiangElements = unique([elOf('食伤'), elOf('财星')]);
           jiTenGods = ['偏印', '正官'];

@@ -201,9 +201,15 @@ export function runWuXingFlow(
     const blockedHint = blockedPairs.length
       ? `；另虽见${blockedPairs.map((p) => `${p.attackerEl}克${p.injuredEl}`).join('、')}，惟日主受克期间严禁先补【${harmfulBoost}】以免生旺${dmAttacker}加重克身`
       : '';
+    const dmOutput = GENERATES[dayElement]; // 食伤五行，五行铁则必克官杀（CONTROLS[GENERATES[x]] === CONTROLLED_BY[x]）
+    const counterNodes = elemCount.get(dmOutput) ?? [];
+    const counterAttackHint =
+      counterNodes.length > 0
+        ? `（并陈说明：原局天干同时见食伤【${dmOutput}：${counterNodes.map((n) => `${n.pillar}${n.char}(${n.tenGod})`).join('、')}】反制官杀【${dmAttacker}】，属传统十神「食伤制杀护身」与五行派「官杀直克日主」攻守并见之象，并非孤立无救；惟五行派仍以印星【${dmRescue}】通关化杀生身为最稳妥解方。）`
+        : '';
     prescriptionNote =
       `⚠️ 天干触发「日主受克」（${dmAttacker}克日主${dayElement}），首取印星【${dmRescue}】通关护身（${dmAttacker}生${dmRescue}、${dmRescue}生${dayElement}）` +
-      `${safeOthers.length ? `；次要受克另辅【${safeOthers.join('、')}】` : ''}${blockedHint}。`;
+      `${safeOthers.length ? `；次要受克另辅【${safeOthers.join('、')}】` : ''}${blockedHint}。${counterAttackHint}`;
   } else {
     const pairDetails: string[] = [];
     const meds: WuXingElement[] = [];

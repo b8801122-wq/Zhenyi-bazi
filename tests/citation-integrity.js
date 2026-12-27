@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.0', `${label}: engine_version must be 3.5.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.1', `${label}: engine_version must be 3.5.1`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '3.5.0');
+  assert.equal(gc.version, '3.5.1');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -1118,8 +1118,8 @@ gate('Gate 16: v3.3.0 4-chart NotebookLM calibration red-team regression (7 prec
   assert.ok(step0.traditionalRange && step0.traditionalRange.startsWith('2019-03'), `Expected 2019-03 traditionalRange, got ${step0.traditionalRange}`);
 });
 
-gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts across all 10 stems x 12 months + 20 dayun-direction parity cases — zero per-birthday hardcoding)', () => {
-  const { GENERATED_BY, CONTROLS, CONTROLLED_BY, STEM_ELEMENT, BRANCH_ELEMENT } = require('../dist/core/schools/shared');
+gate('Gate 17: v3.5.1 Universal property-based invariant sweep (180+ charts across all 10 stems x 12 months + 20 dayun-direction parity cases — zero per-birthday hardcoding)', () => {
+  const { GENERATES, GENERATED_BY, CONTROLS, CONTROLLED_BY, STEM_ELEMENT, BRANCH_ELEMENT } = require('../dist/core/schools/shared');
   const STEMS_10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
   const BRANCHES_12 = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
   const VALID_GZ_BY_STEM = {};
@@ -1174,10 +1174,10 @@ gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts acro
       assert.ok(geju.jiShen.elements.includes(wealthEl), `${label}: 杀印相生忌神必含财星(${wealthEl})`);
     }
 
-    // Law 1b (v3.5.0): JianLu / YueJie / YangRen universal direction, XiangShen/JiShen coherence, & external-use-god flaw audit
+    // Law 1b (v3.5.0–3.5.1): JianLu / YueJie / YangRen universal direction, XiangShen/JiShen coherence, & external-use-god flaw audit
     if (geju.primaryPattern.tenGodCategory === '比肩' || geju.primaryPattern.tenGodCategory === '劫财') {
       if (sub === '禄劫用官') {
-        assert.equal(geju.primaryPattern.direction, '外取顺用（月令非用）', `${label}: 禄劫用官须标为外取顺用，不得误标逆用凶神`);
+        assert.equal(geju.primaryPattern.direction, '月令非用・外取吉神顺用', `${label}: 禄劫用官须标为月令非用・外取吉神顺用，不得误标逆用凶神`);
         assert.equal(geju.xiangShen.tenGods.includes('伤官'), false, `${label}: 禄劫用官相神绝不可混入伤官`);
         assert.equal(geju.xiangShen.tenGods.includes('食神'), false, `${label}: 禄劫用官相神绝不可混入食神`);
         assert.ok(geju.jiShen.tenGods.includes('伤官'), `${label}: 禄劫用官忌神必含伤官`);
@@ -1197,9 +1197,9 @@ gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts acro
           assert.notEqual(geju.patternStatus, '成格清纯', `${label}: 阳刃用官透伤官不可评为成格清纯`);
         }
       } else if (sub === '禄劫用财' || sub === '禄劫用财带食伤' || sub === '木火通明' || sub === '金水相涵') {
-        assert.equal(geju.primaryPattern.direction, '外取顺用（月令非用）', `${label}: ${sub} 属外取顺用`);
+        assert.equal(geju.primaryPattern.direction, '月令非用・外取吉神顺用', `${label}: ${sub} 属月令非用・外取吉神顺用`);
       } else if (sub === '禄劫用煞') {
-        assert.equal(geju.primaryPattern.direction, '外取逆用（月令非用）', `${label}: 禄劫用煞属外取逆用`);
+        assert.equal(geju.primaryPattern.direction, '月令非用・外取凶神逆用', `${label}: 禄劫用煞属月令非用・外取凶神逆用`);
         assert.equal(geju.xiangShen.elements.includes(wealthEl), false, `${label}: 禄劫用煞相神不得含财星(${wealthEl})`);
       }
     }
@@ -1231,6 +1231,29 @@ gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts acro
       const expDyStem = STEMS_10[(mStemIdx + (expectedForward ? 1 : 9)) % 10];
       const expDyBr = BRANCHES_12[(mBrIdx + (expectedForward ? 1 : 11)) % 12];
       assert.equal(firstDy.pillar, expDyStem + expDyBr, `${label}: first DaYun pillar must mathematically match ${chartData.dayun_direction}`);
+    }
+
+    // Law 5 (v3.5.1): Two-layer climate contrast note when innate early-spring/winter month meets warm+dry full chart
+    const th = ms.tiaohou;
+    if (
+      (p.month.branch === '寅' || ['亥', '子', '丑'].includes(p.month.branch)) &&
+      (th.climateDiagnosis.temperature === '偏暖' || th.climateDiagnosis.temperature === '炎热') &&
+      (th.climateDiagnosis.humidity === '偏燥' || th.climateDiagnosis.humidity === '极燥')
+    ) {
+      assert.ok(
+        th.climateDiagnosis.summary.includes('兩層氣候對照'),
+        `${label}: 寅/冬月卻全盤偏暖偏燥時須附兩層氣候對照說明`
+      );
+    }
+
+    // Law 6 (v3.5.1): Taiwan WuXingPai concurrent Output-counters-Officer/Kill annotation when stem DM under attack
+    const stemFlow = ms.xinpai_wuxing.wuxingPai.natalStemFlow;
+    const dmOutputEl = GENERATES[dayEl];
+    if (stemFlow.dayMasterUnderAttack && stemFlow.survivingElements.includes(dmOutputEl)) {
+      assert.ok(
+        stemFlow.prescriptionNote.includes('攻守并见'),
+        `${label}: 天干日主受克且同時有食傷(${dmOutputEl})反制官殺時須並陳攻守說明`
+      );
     }
   }
 
@@ -1351,4 +1374,4 @@ gate('Gate 17: v3.5.0 Universal property-based invariant sweep (180+ charts acro
   }
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + 180-chart universal laws + v2.6.0-3.5.0)`);
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + 180-chart universal laws + v2.6.0-3.5.1)`);

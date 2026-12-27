@@ -319,7 +319,7 @@ export interface GeJuResult {
     subPattern?: string;
     tenGodCategory: string;
     source: string;
-    direction: '顺用（吉神）' | '逆用（凶神）' | '外取顺用（月令非用）' | '外取逆用（月令非用）' | '月令无用・待透取用' | '特殊顺势';
+    direction: '顺用（吉神）' | '逆用（凶神）' | '月令非用・外取吉神顺用' | '月令非用・外取凶神逆用' | '月令无用・待透取用' | '特殊顺势';
     ruleBasis: string;
   };
   patternTransformation?: {

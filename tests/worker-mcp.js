@@ -489,7 +489,7 @@ async function run() {
     assert.equal(msRes.json.result.isError, false);
     const msPayload = JSON.parse(msRes.json.result.content[0].text).data;
     const ms = msPayload.multi_school_analysis;
-    assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.0');
+    assert.equal(ms.engine_version, 'zhenyi-multischool-3.5.1');
     assert.equal(msPayload.chart_profile.gender, 'male');
     assert.equal(msPayload.chart_profile.gender_label, '乾造（男命）');
     assert.equal(msPayload.chart_profile.dayun_direction, '順行');

@@ -103,6 +103,7 @@ export class TiaoHouAnalyzer {
     const monthInnateUrgency = rule.urgency;
     let effectiveUrgency: 'critical' | 'high' | 'moderate' | 'low' = monthInnateUrgency;
     let urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，與原局實測氣候一致。`;
+    let climateLayerContrastNote = '';
 
     if (SUMMER_MONTHS.has(monthBranch) && waterColdIndex >= fireEarthIndex) {
       // 夏月原局水金降溫已達平衡（如未月見雙子水），不可機械硬套極燥／偏燥與 critical
@@ -110,11 +111,27 @@ export class TiaoHouAnalyzer {
       else if (humidity === '偏燥' && humDiff < 3.5) humidity = '中和';
       effectiveUrgency = stepDownUrgency(monthInnateUrgency);
       urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局水寒分（${waterColdIndex.toFixed(2)}）已達或略高於暖燥分（${fireEarthIndex.toFixed(2)}），降溫顯著、實測氣場趨於平和，調候急迫度下調為「${effectiveUrgency}」，重點轉為核對主藥（${rule.primaryStems.join('、')}）是否透干得力。`;
+      if (temperature === '偏寒' || temperature === '严寒') {
+        climateLayerContrastNote = `【兩層氣候對照】月令${monthBranch}先天屬夏月炎燥，惟本盤原局水金寒氣匯聚反呈「${temperature}・${humidity}」，實務調候須分兩層權衡，切忌再一味猛添寒水。`;
+      }
     } else if (WINTER_MONTHS.has(monthBranch) && fireEarthIndex >= waterColdIndex) {
       if (humidity === '寒湿') humidity = '偏湿';
       else if (humidity === '偏湿' && humDiff > -3.5) humidity = '中和';
       effectiveUrgency = stepDownUrgency(monthInnateUrgency);
       urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局暖燥分（${fireEarthIndex.toFixed(2)}）已達或高於寒濕分（${waterColdIndex.toFixed(2)}），實測急迫度下調為「${effectiveUrgency}」，重點轉為核對主藥（${rule.primaryStems.join('、')}）透藏狀態。`;
+      if ((temperature === '偏暖' || temperature === '炎热') && (humidity === '偏燥' || humidity === '极燥')) {
+        climateLayerContrastNote = `【兩層氣候對照】月令${monthBranch}本氣先天嚴寒（故《窮通寶鑑》總論先言用火暖局），惟本盤原局火土偏盛反呈「${temperature}・${humidity}」，實務調候應兼顧潤燥之水，切忌再過度添燥。`;
+      }
+    } else if (
+      (monthBranch === '寅' || WINTER_MONTHS.has(monthBranch)) &&
+      (temperature === '偏暖' || temperature === '炎热') &&
+      (humidity === '偏燥' || humidity === '极燥')
+    ) {
+      const waterMedicines = unique([...rule.primaryStems, ...rule.secondaryStems, ...rule.tertiaryStems]).filter(
+        (s) => STEM_ELEMENT[s] === '水'
+      );
+      climateLayerContrastNote = `【兩層氣候對照】月令${monthBranch}本氣先天尚有餘寒（故《窮通寶鑑》總論先言用火暖局），惟本盤原局火土匯聚反呈「${temperature}・${humidity}」（暖燥分 ${fireEarthIndex.toFixed(2)} vs 寒濕分 ${waterColdIndex.toFixed(2)}），實務調候應分兩層理解：潤燥之水（${waterMedicines.join('、') || '壬／癸'}）之救急價值反而高於再添猛火。`;
+      urgencyNote = `${urgencyNote}${climateLayerContrastNote}`;
     } else if (temperature === '平和' && (monthInnateUrgency === 'critical' || monthInnateUrgency === 'high')) {
       effectiveUrgency = stepDownUrgency(monthInnateUrgency);
       urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局整體寒暖尚屬平和（暖燥分 ${fireEarthIndex.toFixed(2)} vs 寒濕分 ${waterColdIndex.toFixed(2)}），實測急迫度調校為「${effectiveUrgency}」，核心關鍵在於主藥（${rule.primaryStems.join('、')}）是否透出得用。`;
@@ -269,7 +286,7 @@ export class TiaoHouAnalyzer {
           summary: '当前为无岁运定位模式，仅输出原局气候调候结论。',
         };
 
-    const climateSummary = `${dayStem}日主生于${monthBranch}月・${rule.season}，原局气场偏「${temperature}・${humidity}」，${rule.climateProfile}。`;
+    const climateSummary = `${dayStem}日主生于${monthBranch}月・${rule.season}，原局气场偏「${temperature}・${humidity}」，${rule.climateProfile}。${climateLayerContrastNote}`;
     const primaryStatusText = primaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无特定主药';
     const secondaryStatusText = secondaryAudits.map((a) => `${a.stem}(${a.status})`).join('、') || '无';
 

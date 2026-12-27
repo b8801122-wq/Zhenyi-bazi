@@ -21,7 +21,7 @@ import type {
   XinPaiWuXingResult,
 } from './types';
 
-const ENGINE_VERSION = 'zhenyi-multischool-3.5.0';
+const ENGINE_VERSION = 'zhenyi-multischool-3.5.1';
 
 export class MultiSchoolJudgmentEngine {
   private tiaohou = new TiaoHouAnalyzer();
@@ -381,7 +381,7 @@ export class MultiSchoolJudgmentEngine {
     );
 
     const groundingContract: GroundingContract = {
-      version: '3.5.0',
+      version: '3.5.1',
       mode: 'closed_world_strict',
       allowedCitationIds,
       verifiedClaimIds,
@@ -409,7 +409,7 @@ export class MultiSchoolJudgmentEngine {
     };
 
     const citationGuidance =
-      '【五層防幻覺與典籍引用協議（v3.5.0）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫（classicalCitations，含他造舉例防誤讀標記）、(2) 確定性性別與大運順逆欄位（gender_label／dayun_direction／dayun_direction_basis）及靜態平權×動態季氣五行比例（附 methodologyBoundary）、(3) 五派原子證據鏈（verifiedClaims，含全正格與建祿／月劫／陽刃子格局喜忌自洽＋外取用神破格審查通則、多印不從護欄）、(4) 門派衝突與認知邊界（epistemicBoundaries）、(5) 雙軌十二大運全週期走勢（dayunTimeline）與前事驗盤（historicalCalibration）。';
+      '【五層防幻覺與典籍引用協議（v3.5.1）】本報告已完備：(1) verified-classics.json 三級逐字核校典籍庫（classicalCitations，含他造舉例防誤讀標記）、(2) 確定性性別與大運順逆欄位（gender_label／dayun_direction／dayun_direction_basis）及靜態平權×動態季氣五行比例（附 methodologyBoundary）、(3) 五派原子證據鏈（verifiedClaims，含全正格與建祿／月劫／陽刃子格局喜忌自洽＋外取用神破格審查通則、多印不從護欄、兩層氣候對照與五行派攻守並見註記）、(4) 門派衝突與認知邊界（epistemicBoundaries）、(5) 雙軌十二大運全週期走勢（dayunTimeline）與前事驗盤（historicalCalibration）。';
 
     return {
       citationGuidance,
