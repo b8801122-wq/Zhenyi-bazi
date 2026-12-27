@@ -210,8 +210,15 @@ export class WangShuaiAnalyzer {
     const selfRatio = totalScore > 0 ? +(selfScore / totalScore).toFixed(4) : 0.5;
 
     // 5. 七级强弱定性（结合三得、月令加权量化比例与严格专旺／从格门槛）
+    // 通用不从护栏（《滴天髓》《子平基础概要》）：地支印星本气支 ≥ 2 柱（多印贴身成党），或日支坐印比且尚存同类通根时，不得轻率判为极弱弃命从格
     const strongRootPresent = roots.some((r) => r.effectiveWeight >= 8);
     const hasMainLuRoot = roots.some((r) => r.strengthType === '本气禄旺根');
+    const resourceMainBranchCount = activeKeys.filter((k) => pillars[k].branchElement === resourceElement).length;
+    const dayBranchSupportsDM =
+      pillars.day.branchElement === dayElement || pillars.day.branchElement === resourceElement;
+    const hasMultiResourceGuard = resourceMainBranchCount >= 2;
+    const hasSeatedSupportWithRootGuard = dayBranchSupportsDM && roots.length >= 1;
+
     let strengthLevel: WangShuaiResult['strengthLevel'];
     if (
       selfRatio >= 0.82 &&
@@ -233,7 +240,9 @@ export class WangShuaiAnalyzer {
       !deLingObtained &&
       effectiveRootScore < 4 &&
       !hasMainLuRoot &&
-      supportStems.length === 0
+      supportStems.length === 0 &&
+      !hasMultiResourceGuard &&
+      !hasSeatedSupportWithRootGuard
     ) {
       strengthLevel = '极弱（从格候选）';
     } else {

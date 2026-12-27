@@ -327,8 +327,15 @@ export class GeJuAnalyzer {
       });
     }
 
-    // 2c. 从格
-    if (wangshuai.strengthLevel === '极弱（从格候选）') {
+    // 2c. 从格（通用护栏：凡地支印星本气支 ≥ 2 柱或天干透印生身，绝不立从弱；从儿格尤忌印绶，凡见印星本气支或透印绝不立从儿格）
+    const resourceElement = GENERATED_BY[dayElement];
+    const resourceMainBranchCount = activeKeys.filter((k) => pillars[k].branchElement === resourceElement).length;
+    const hasVisibleResourceStem = hasVisible('正印', '偏印');
+    if (
+      wangshuai.strengthLevel === '极弱（从格候选）' &&
+      resourceMainBranchCount < 2 &&
+      !hasVisibleResourceStem
+    ) {
       const q = wangshuai.quantitative;
       let congName = '从势格';
       let favs: WuXingElement[] = [GENERATES[dayElement], CONTROLS[dayElement], CONTROLLED_BY[dayElement]];
@@ -338,15 +345,20 @@ export class GeJuAnalyzer {
       } else if (q.officerElementScore >= q.wealthElementScore * 1.25 && q.officerElementScore >= q.outputElementScore * 1.25) {
         congName = '从杀格（从官格）';
         favs = [CONTROLLED_BY[dayElement], CONTROLS[dayElement]];
-      } else if (q.outputElementScore >= q.wealthElementScore * 1.25 && q.outputElementScore >= q.officerElementScore * 1.25) {
+      } else if (
+        resourceMainBranchCount === 0 &&
+        q.outputElementScore >= q.wealthElementScore * 1.25 &&
+        q.outputElementScore >= q.officerElementScore * 1.25
+      ) {
+        // 《千里命稿·从儿格》：日主衰弱、无印生身、伤食当旺方立从儿格，最忌印绶克制伤食
         congName = '从儿格';
         favs = [GENERATES[dayElement], CONTROLS[dayElement]];
       }
       specialPatterns.push({
         name: congName,
         category: '从格',
-        status: wangshuai.threeGains.deDi.rootCount === 0 ? '成立' : '假成/条件成立',
-        basis: `日主失令无根（自党占比 ${(q.selfRatio * 100).toFixed(1)}%），弃命顺从全局旺势立「${congName}」`,
+        status: wangshuai.threeGains.deDi.rootCount === 0 && resourceMainBranchCount === 0 ? '成立' : '假成/条件成立',
+        basis: `日主失令无强根且无印星结党护身（自党占比 ${(q.selfRatio * 100).toFixed(1)}%），弃命顺从全局旺势立「${congName}」`,
         favorableElements: favs,
         unfavorableElements: [dayElement, GENERATED_BY[dayElement]],
       });
@@ -1038,6 +1050,15 @@ export class GeJuAnalyzer {
           if ((dayElement === '金' && ['亥', '子', '丑'].includes(monthBranch)) && hasAny('正官')) {
             subPattern = '金水伤官见官（调候特例）';
             subPatternLuckRule = '《子平真诠·论伤官取运》：金水伤官用官，运喜财印调候护官，不利食伤再重。';
+          } else if (
+            isStrongChart &&
+            hasVisible('正财', '偏财') &&
+            !hasVisible('正印', '偏印') &&
+            resourceMainBranchCount < 2
+          ) {
+            // 身强财透且印星非主势者，顺以「伤官生财」论
+            subPattern = '伤官生财';
+            subPatternLuckRule = '《子平真诠·论伤官取运》：伤官用财，财旺身轻利印比，身强财浅喜财运与伤官。';
           } else if (hasAny('正印', '偏印')) {
             subPattern = '伤官佩印';
             subPatternLuckRule = '《子平真诠·论伤官取运》：伤官佩印，运行官煞为宜、印运亦吉、伤食不碍，唯财地破印为凶。';
@@ -1050,6 +1071,11 @@ export class GeJuAnalyzer {
           } else {
             subPattern = '伤官吐秀';
             subPatternLuckRule = '《子平真诠·论伤官取运》：伤官伤尽清贵，喜财星化秀或印星制衡。';
+          }
+          if ((hasVisible('正印', '偏印') || resourceMainBranchCount >= 2) && hasVisible('正财', '偏财')) {
+            purityFlaws.push(
+              '伤官格财印兼带（《子平真诠》《鸿福齐天》：伤官用印忌财破印、用财忌重印夺食，兼带则清纯度下降，须视柱位远近与护卫取舍）'
+            );
           }
           break;
         default: {
@@ -1077,6 +1103,92 @@ export class GeJuAnalyzer {
       }
     }
     finalPattern.subPattern = subPattern;
+
+    // 3e. 子格局相神／忌神自洽校準通則（確保《子平真詮》成格路線與相神／忌神嚴格一致，杜絕傷官佩印卻喜財忌官、食神制殺卻喜財黨煞等矛盾）
+    if (!primarySpecial) {
+      if (ordinaryTenGod === '伤官') {
+        if (subPattern === '伤官佩印') {
+          xiangTenGods = ['正印', '偏印', '正官', '七杀'];
+          xiangElements = unique([elOf('印枭'), elOf('官杀')]);
+          jiTenGods = ['正财', '偏财'];
+          jiElements = unique([elOf('财星')]);
+          xiangExplanation =
+            '依《子平真诠·论伤官取运》：伤官佩印以印制伤护身，首喜印星（正偏印）、兼喜官杀生印（运行官煞为宜、印运亦吉），食伤亦不甚碍';
+          jiExplanation = '伤官佩印最忌财星破印（财地则凶），切忌财印兼带互碍';
+        } else if (subPattern === '金水伤官见官（调候特例）') {
+          xiangTenGods = isStrongChart ? ['正官', '七杀', '正财', '偏财'] : ['正官', '七杀', '正印', '偏印'];
+          xiangElements = isStrongChart
+            ? unique([elOf('官杀'), elOf('财星')])
+            : unique([elOf('官杀'), elOf('印枭')]);
+          jiTenGods = ['伤官', '食神'];
+          jiElements = unique([elOf('食伤')]);
+          xiangExplanation =
+            '依《子平真诠·论用神配气候得失》：金水伤官调候为急，反喜官杀（火）暖局成秀，身弱配印护身、身旺配财生官';
+          jiExplanation = '忌寒水食伤再重克熄调候官星，亦忌湿寒无火';
+        } else if (subPattern === '伤官生财') {
+          xiangTenGods = isStrongChart ? ['正财', '偏财', '食神', '伤官'] : ['正财', '偏财', '比肩', '劫财'];
+          xiangElements = isStrongChart
+            ? unique([elOf('财星'), elOf('食伤')])
+            : unique([elOf('财星'), elOf('比劫')]);
+          jiTenGods = ['正官', '偏印', '正印'];
+          jiElements = unique([elOf('官杀'), elOf('印枭')]);
+          xiangExplanation =
+            '依《子平真诠·论伤官取运》：伤官生财以财化秀，身强喜财星与食伤顺泄，身偏弱则兼喜比劫帮身任财';
+          jiExplanation = '伤官生财忌无化解之正官（伤官见官），亦忌重印夺食克伤断财源';
+        } else if (subPattern === '伤官驾杀') {
+          xiangTenGods = isStrongChart ? ['七杀', '食神', '伤官'] : ['正印', '偏印', '七杀'];
+          xiangElements = isStrongChart
+            ? unique([elOf('官杀'), elOf('食伤')])
+            : unique([elOf('印枭'), elOf('官杀')]);
+          jiTenGods = ['正财', '偏财', '正官'];
+          jiElements = unique([elOf('财星')]);
+          xiangExplanation =
+            '依《子平真诠·论伤官取运》：伤官带煞喜印化煞兼制伤，或以食伤制煞均衡';
+          jiExplanation = '忌财星党煞破印，亦忌正官混煞';
+        } else {
+          xiangTenGods = isStrongChart ? ['正财', '偏财', '比肩'] : ['正印', '偏印', '比肩'];
+          xiangElements = isStrongChart
+            ? unique([elOf('财星'), elOf('比劫')])
+            : unique([elOf('印枭'), elOf('比劫')]);
+          jiTenGods = ['正官'];
+          jiElements = unique([elOf('官杀')]);
+        }
+      } else if (ordinaryTenGod === '食神' && subPattern === '食神制杀') {
+        xiangTenGods = isStrongChart ? ['食神', '比肩'] : ['食神', '比肩', '正印'];
+        xiangElements = isStrongChart
+          ? unique([elOf('食伤'), elOf('比劫')])
+          : unique([elOf('食伤'), elOf('比劫'), elOf('印枭')]);
+        jiTenGods = ['正财', '偏财', '偏印'];
+        jiElements = unique([elOf('财星')]);
+        xiangExplanation =
+          '依《子平真诠·论食神取运》：食神制杀以食伏煞，喜食神与比劫助身，身弱或食过重煞轻时可轻用正印调衡';
+        jiExplanation = '食神制杀最忌财星党煞攻身，亦忌偏印夺食破制';
+      } else if (ordinaryTenGod === '七杀') {
+        if (subPattern === '食神制杀') {
+          xiangTenGods = isStrongChart ? ['食神', '比肩'] : ['食神', '比肩', '劫财'];
+          xiangElements = unique([elOf('食伤'), elOf('比劫')]);
+          jiTenGods = ['正财', '偏财', '偏印', '正官'];
+          jiElements = unique([elOf('财星'), elOf('印枭')]);
+          xiangExplanation = '依《子平真诠·论偏官取运》：煞用食制以食神制伏七杀为要，身轻兼喜比劫帮身';
+          jiExplanation = '食神制杀忌财星党煞、忌印绶夺食（制化并用打架）、忌正官混煞';
+        } else if (subPattern === '杀印相生') {
+          xiangTenGods = ['正印', '偏印', '比肩'];
+          xiangElements = unique([elOf('印枭'), elOf('比劫')]);
+          jiTenGods = ['正财', '偏财'];
+          jiElements = unique([elOf('财星')]);
+          xiangExplanation = '依《子平真诠·论偏官取运》：煞用印绶（杀印相生），最喜印绶化煞生身与身旺比劫福地';
+          jiExplanation = '杀印相生最忌财乡破印党煞';
+        }
+      } else if ((ordinaryTenGod === '正财' || ordinaryTenGod === '偏财') && subPattern === '财格佩印') {
+        xiangTenGods = ['正印', '比肩', '正官'];
+        xiangElements = unique([elOf('印枭'), elOf('比劫'), elOf('官杀')]);
+        jiTenGods = ['七杀', '正财', '偏财'];
+        jiElements = unique([elOf('财星')]);
+        xiangExplanation =
+          '依《子平真诠·论财取运》：财格佩印（身弱财重或财党七煞），首喜印绶比劫扶身、官星通关化财生印';
+        jiExplanation = '财格佩印忌再逢旺财破印党煞，亦忌七杀无制攻身';
+      }
+    }
 
     // 去重整理各因子列表
     const finalChengGe = unique(chengGeFactors);

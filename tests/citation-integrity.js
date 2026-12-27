@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-3.3.0', `${label}: engine_version must be 3.3.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.4.0', `${label}: engine_version must be 3.4.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '3.3.0');
+  assert.equal(gc.version, '3.4.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -1118,4 +1118,169 @@ gate('Gate 16: v3.3.0 4-chart NotebookLM calibration red-team regression (7 prec
   assert.ok(step0.traditionalRange && step0.traditionalRange.startsWith('2019-03'), `Expected 2019-03 traditionalRange, got ${step0.traditionalRange}`);
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.3.0)`);
+gate('Gate 17: v3.4.0 Universal property-based invariant sweep (160+ charts across all 10 stems x 12 months — zero per-birthday hardcoding)', () => {
+  const { GENERATED_BY, CONTROLS, CONTROLLED_BY, STEM_ELEMENT, BRANCH_ELEMENT } = require('../dist/core/schools/shared');
+  const STEMS_10 = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+  const BRANCHES_12 = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const VALID_GZ_BY_STEM = {};
+  const VALID_GZ_BY_BRANCH = {};
+  for (let i = 0; i < 60; i++) {
+    const s = STEMS_10[i % 10];
+    const b = BRANCHES_12[i % 12];
+    const gz = s + b;
+    (VALID_GZ_BY_STEM[s] = VALID_GZ_BY_STEM[s] || []).push(gz);
+    (VALID_GZ_BY_BRANCH[b] = VALID_GZ_BY_BRANCH[b] || []).push(gz);
+  }
+  const pickGzByBranch = (b, preferParityIdx = 0) => VALID_GZ_BY_BRANCH[b][preferParityIdx % VALID_GZ_BY_BRANCH[b].length];
+  const pickGzByStem = (s, preferIdx = 0) => VALID_GZ_BY_STEM[s][preferIdx % VALID_GZ_BY_STEM[s].length];
+
+  // Universal Law Verifier executed on EVERY generated chart regardless of birthday
+  function verifyUniversalLaws(chartData, label) {
+    const p = extractPillars(chartData);
+    const ms = chartData.multi_school_analysis;
+    const dayEl = STEM_ELEMENT[p.day.stem];
+    const resEl = GENERATED_BY[dayEl];
+    const wealthEl = CONTROLS[dayEl];
+    const offEl = CONTROLLED_BY[dayEl];
+    const geju = ms.geju;
+    const ws = ms.wangshuai;
+    const sub = geju.primaryPattern.subPattern || '';
+    const resourceBranches = ['year', 'month', 'day', 'hour'].filter((k) => BRANCH_ELEMENT[p[k].branch] === resEl);
+
+    // Law 1: Sub-pattern XiangShen / JiShen strict Ziping Zhenquan coherence
+    if (geju.primaryPattern.tenGodCategory === '伤官') {
+      if (sub === '伤官佩印') {
+        assert.ok(geju.xiangShen.elements.includes(resEl), `${label}: 伤官佩印相神必含印星(${resEl})`);
+        assert.ok(geju.xiangShen.elements.includes(offEl), `${label}: 伤官佩印相神必含官杀(${offEl})`);
+        assert.equal(geju.xiangShen.elements.includes(wealthEl), false, `${label}: 伤官佩印相神不得混入财星(${wealthEl})`);
+        assert.ok(geju.jiShen.elements.includes(wealthEl), `${label}: 伤官佩印忌神必含财星(${wealthEl})`);
+        assert.equal(geju.jiShen.elements.includes(offEl), false, `${label}: 伤官佩印忌神不得列官杀(${offEl})`);
+      } else if (sub === '金水伤官见官（调候特例）') {
+        assert.ok(geju.xiangShen.elements.includes('火'), `${label}: 金水伤官见官相神必含火`);
+        assert.equal(geju.jiShen.elements.includes('火'), false, `${label}: 金水伤官见官忌神不得含火`);
+      } else if (sub === '伤官生财') {
+        assert.ok(geju.xiangShen.elements.includes(wealthEl), `${label}: 伤官生财相神必含财星(${wealthEl})`);
+        assert.equal(geju.jiShen.elements.includes(wealthEl), false, `${label}: 伤官生财忌神不得含财星(${wealthEl})`);
+      }
+    }
+    if ((geju.primaryPattern.tenGodCategory === '食神' || geju.primaryPattern.tenGodCategory === '七杀') && sub === '食神制杀') {
+      assert.equal(geju.xiangShen.elements.includes(wealthEl), false, `${label}: 食神制杀相神不得含财星(${wealthEl})`);
+      assert.ok(geju.jiShen.elements.includes(wealthEl), `${label}: 食神制杀忌神必含财星(${wealthEl})`);
+    }
+    if (geju.primaryPattern.tenGodCategory === '七杀' && sub === '杀印相生') {
+      assert.ok(geju.xiangShen.elements.includes(resEl), `${label}: 杀印相生相神必含印星(${resEl})`);
+      assert.ok(geju.jiShen.elements.includes(wealthEl), `${label}: 杀印相生忌神必含财星(${wealthEl})`);
+    }
+
+    // Law 2: Universal multi-resource non-follow guardrail & CongEr-Ge strict zero-resource rule
+    if (resourceBranches.length >= 2) {
+      assert.notEqual(ws.strengthLevel, '极弱（从格候选）', `${label}: 地支见 ${resourceBranches.length} 印支不可判极弱从格`);
+      assert.equal(
+        geju.specialPatterns.some((sp) => sp.category === '从格'),
+        false,
+        `${label}: 地支多印不可立从格`
+      );
+    }
+    if (geju.specialPatterns.some((sp) => sp.name === '从儿格')) {
+      assert.equal(resourceBranches.length, 0, `${label}: 从儿格不得有印星本气地支`);
+    }
+  }
+
+  const ZHI_ZI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const ZHI_YIN = ['寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑'];
+  const makeValidDirectPillars = (yearGz, monthBr, dayGz, hourBr) => {
+    const yStemIdx = STEMS_10.indexOf(yearGz[0]);
+    const mOffset = ZHI_YIN.indexOf(monthBr);
+    const mStem = STEMS_10[((yStemIdx % 5) * 2 + 2 + mOffset) % 10];
+    const dStemIdx = STEMS_10.indexOf(dayGz[0]);
+    const hOffset = ZHI_ZI.indexOf(hourBr);
+    const hStem = STEMS_10[((dStemIdx % 5) * 2 + hOffset) % 10];
+    return { year: yearGz, month: mStem + monthBr, day: dayGz, hour: hStem + hourBr };
+  };
+
+  // Sweep 1: Exhaustive 10 Day Masters x 12 Month Branches (120 calendrically valid charts)
+  let checkedCount = 0;
+  for (let si = 0; si < STEMS_10.length; si++) {
+    const dayStem = STEMS_10[si];
+    for (let bi = 0; bi < BRANCHES_12.length; bi++) {
+      const monthBr = BRANCHES_12[bi];
+      const dayGz = pickGzByStem(dayStem, si + bi);
+      const yearGz = pickGzByBranch(BRANCHES_12[(bi + 3) % 12], si);
+      const hourBr = BRANCHES_12[(bi + 7) % 12];
+      const direct = makeValidDirectPillars(yearGz, monthBr, dayGz, hourBr);
+      const r = computePaipan({
+        input_mode: 'pillars',
+        gender: (si + bi) % 2 === 0 ? 'male' : 'female',
+        direct_pillars: direct,
+      });
+      assert.equal(r.ok, true, `Failed paipan for ${JSON.stringify(direct)}: ${r.message || ''}`);
+      verifyUniversalLaws(r.data, `sweep-${direct.year}-${direct.month}-${direct.day}-${direct.hour}`);
+      checkedCount++;
+    }
+  }
+
+  // Sweep 2: Systematic multi-resource + drain-month stress matrix across ALL 5 Day-Master elements (40 charts)
+  const drainMonthByEl = { 木: '午', 火: '未', 土: '申', 金: '亥', 水: '寅' };
+  const resourceBranchesByEl = {
+    木: ['子', '亥'],
+    火: ['寅', '卯'],
+    土: ['巳', '午'],
+    金: ['丑', '未', '辰'],
+    水: ['申', '酉'],
+  };
+  for (const dayStem of STEMS_10) {
+    const dayEl = STEM_ELEMENT[dayStem];
+    const drainBr = drainMonthByEl[dayEl];
+    const resBrs = resourceBranchesByEl[dayEl];
+    for (let k = 0; k < 4; k++) {
+      const yGz = pickGzByBranch(resBrs[k % resBrs.length], k);
+      const dGz = pickGzByStem(dayStem, k + 2);
+      const hBr = resBrs[(k + 1) % resBrs.length];
+      const direct = makeValidDirectPillars(yGz, drainBr, dGz, hBr);
+      const r = computePaipan({
+        input_mode: 'pillars',
+        gender: k % 2 === 0 ? 'male' : 'female',
+        direct_pillars: direct,
+      });
+      assert.equal(r.ok, true, `Failed multi-res paipan for ${JSON.stringify(direct)}: ${r.message || ''}`);
+      verifyUniversalLaws(r.data, `multi-res-${dayStem}-${k}`);
+      checkedCount++;
+    }
+  }
+  assert.ok(checkedCount >= 160, `Expected >=160 charts swept, got ${checkedCount}`);
+
+  // Law 3: JinShen (乙丑/己巳/癸酉) MUST strictly bind to Day & Hour pillars, NEVER Year pillar
+  for (const jsGz of ['乙丑', '己巳', '癸酉']) {
+    const directYearOnly = makeValidDirectPillars(jsGz, '亥', '甲寅', '寅');
+    const rYearOnly = computePaipan({
+      input_mode: 'pillars',
+      gender: 'male',
+      direct_pillars: directYearOnly,
+    });
+    assert.equal(rYearOnly.ok, true, `Failed JinShen year-only ${JSON.stringify(directYearOnly)}: ${rYearOnly.message || ''}`);
+    assert.equal((rYearOnly.data.shen_sha?.year || []).includes('金神'), false, `年柱 ${jsGz} 不可誤標金神`);
+
+    // 日柱金神必須命中
+    const directDayHit = makeValidDirectPillars('甲寅', '寅', jsGz, '寅');
+    const rDayHit = computePaipan({
+      input_mode: 'pillars',
+      gender: 'male',
+      direct_pillars: directDayHit,
+    });
+    assert.equal(rDayHit.ok, true, `Failed JinShen day-hit ${JSON.stringify(directDayHit)}: ${rDayHit.message || ''}`);
+    assert.ok((rDayHit.data.shen_sha?.day || []).includes('金神'), `日柱 ${jsGz} 必須正確標記金神`);
+
+    // 甲日五鼠遁：丑時=乙丑、巳時=己巳、酉時=癸酉，三組皆合法時柱金神
+    const directHourHit = makeValidDirectPillars('甲寅', '寅', '甲子', jsGz[1]);
+    assert.equal(directHourHit.hour, jsGz);
+    const rHourHit = computePaipan({
+      input_mode: 'pillars',
+      gender: 'male',
+      direct_pillars: directHourHit,
+    });
+    assert.equal(rHourHit.ok, true, `Failed JinShen hour-hit ${JSON.stringify(directHourHit)}: ${rHourHit.message || ''}`);
+    assert.ok((rHourHit.data.shen_sha?.hour || []).includes('金神'), `時柱 ${jsGz} 必須正確標記金神`);
+  }
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + 160-chart universal laws + v2.6.0-3.4.0)`);

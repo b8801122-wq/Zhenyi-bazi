@@ -531,12 +531,15 @@ export function buildEpistemicBoundaries(
       description: `旺衰派自黨占比為 ${(ratio * 100).toFixed(1)}%，落於 42%–58% 中和／臨界區間。`,
       impact: '不同派別的量化權重可能對偏強／中和／偏弱有微調，取用宜同時檢核原局官殺／食傷病點與實際大運走勢，切忌僵化貼標籤。',
     });
-  } else if ((ratio > 0.15 && ratio < 0.28) || (ratio > 0.72 && ratio < 0.85)) {
+  } else if (
+    (ratio < 0.28 && (ratio > 0.15 || wangshuai.strengthLevel !== '极弱（从格候选）')) ||
+    (ratio > 0.72 && (ratio < 0.85 || wangshuai.strengthLevel !== '极旺（专旺候选）'))
+  ) {
     uncertaintyFlags.push({
       code: 'SPECIAL_PATTERN_BOUNDARY',
       severity: 'medium',
-      description: `自黨占比為 ${(ratio * 100).toFixed(1)}%，鄰近普通扶抑格與從格／專旺格之交界區間。`,
-      impact: '真從／假從／身極弱扶抑之喜忌完全相反，須嚴格檢核地支藏根是否被沖拔，並以前運應驗反推。',
+      description: `自黨占比為 ${(ratio * 100).toFixed(1)}%，鄰近普通扶抑格與從格／專旺格之交界區間（目前依多印／坐根不從護欄定為「${toTraditional(wangshuai.strengthLevel)}」）。`,
+      impact: '真從／假從／身弱佩印之喜忌方向截然不同，須嚴格檢核地支印星與藏根實氣，並以前運實際體感反推校準。',
     });
   }
 

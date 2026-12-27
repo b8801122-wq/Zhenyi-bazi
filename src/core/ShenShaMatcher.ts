@@ -45,7 +45,7 @@ const TAG_TARGET_MAP:Record<string,string[]>={'7':['年柱'],'8':['月柱'],'9':
 const TAG_ZHI_GANZHI_MAP:Record<string,string>={'13':'年柱','15':'日柱','16':'月柱'};
 const MAIN_GAN_MAP:Record<string,string>={'1':'年柱','3':'日柱','5':'月柱'};
 const MAIN_ZHI_MAP:Record<string,string>={'7':'年柱','8':'月柱','9':'日柱','10':'时柱'};
-const MAIN_PILLAR_MAP:Record<string,string>={'13':'年柱','15':'日柱','16':'月柱','25':'日柱','26':'年柱'};
+const MAIN_PILLAR_MAP:Record<string,string>={'13':'年柱','15':'日柱','16':'月柱','25':'日柱','26':'时柱'};
 
 function isGan(v:string){return GAN_SET.has(v);}
 function isZhi(v:string){return ZHI_SET.has(v);}
