@@ -50,8 +50,9 @@ export function runWuXingFlow(
 ): WuXingFlowResult {
   const combinations: string[] = [];
   const activeIndices = new Set<number>(nodes.map((_, i) => i));
+  let dayMasterCombined = false;
 
-  // Step 1: 合先论合（天干五合 / 地支六合，且跳过日主本身被合去的情况仅标注合象）
+  // Step 1: 合先论合（天干五合 / 地支六合；若日主参与天干五合，他干合走退场，日主受合牵制不主动生他干，仍保留检核日主受克）
   for (let i = 0; i < nodes.length; i++) {
     if (!activeIndices.has(i)) continue;
     for (let j = i + 1; j < nodes.length; j++) {
@@ -60,7 +61,15 @@ export function runWuXingFlow(
       const b = nodes[j];
       const combo = mode === 'stem' ? stemsCombine(a.char, b.char) : branchesSixCombine(a.char, b.char);
       if (combo) {
-        combinations.push(`${a.pillar}${a.char}与${b.pillar}${b.char}构成${combo.label}（合绊退场）`);
+        const involvesDm = mode === 'stem' && (Boolean(a.isDayMaster) || Boolean(b.isDayMaster));
+        if (involvesDm) {
+          dayMasterCombined = true;
+          combinations.push(
+            `${a.pillar}${a.char}与${b.pillar}${b.char}构成${combo.label}（他干合走退场；日主受合牵制不主动生他干，仍保留检核日主受克）`
+          );
+        } else {
+          combinations.push(`${a.pillar}${a.char}与${b.pillar}${b.char}构成${combo.label}（合绊退场）`);
+        }
         if (!a.isDayMaster) activeIndices.delete(i);
         if (!b.isDayMaster) activeIndices.delete(j);
         break;
@@ -69,19 +78,23 @@ export function runWuXingFlow(
   }
 
   const remaining = nodes.filter((_, idx) => activeIndices.has(idx));
+  // 日主受五合牵制时，不以其五行参与主动相生链或主动克他干，避免一面标合绊退场、一面仍算日主生他干的自相矛盾
+  const activeFlowNodes = dayMasterCombined
+    ? remaining.filter((n) => !n.isDayMaster)
+    : remaining;
+
   const elemCount = new Map<WuXingElement, FlowNodeInput[]>();
-  for (const n of remaining) {
+  for (const n of activeFlowNodes) {
     const arr = elemCount.get(n.element) ?? [];
     arr.push(n);
     elemCount.set(n.element, arr);
   }
   const presentElements = [...elemCount.keys()];
 
-  // Step 2: 连续相生链识别
+  // Step 2: 连续相生链识别（仅以有效流通节点计算）
   const generationChains: string[] = [];
   const visitedChains = new Set<string>();
   for (const start of presentElements) {
-    // 尽量从源头（不被现存元素所生者）开始
     if (presentElements.includes(GENERATED_BY[start])) continue;
     const chain: WuXingElement[] = [start];
     let cur = start;
@@ -116,9 +129,19 @@ export function runWuXingFlow(
     }
   }
 
+  // 若日主因五合未在 activeFlowNodes 中，仍须检核剩余有效节点是否直接克日主（且无印星通关）
+  const victimElemMap = new Map<WuXingElement, FlowNodeInput[]>(elemCount);
+  if (dayMasterCombined && mode === 'stem') {
+    const dmNode = remaining.find((n) => n.isDayMaster);
+    if (dmNode) {
+      const existing = victimElemMap.get(dmNode.element) ?? [];
+      victimElemMap.set(dmNode.element, [...existing, dmNode]);
+    }
+  }
+
   for (const attackerEl of presentElements) {
     const victimEl = CONTROLS[attackerEl];
-    if (!elemCount.has(victimEl)) continue;
+    if (!victimElemMap.has(victimEl)) continue;
     const mediatorEl = GENERATES[attackerEl]; // attackerEl生mediatorEl，mediatorEl生victimEl
     if (elemCount.has(mediatorEl)) {
       clashesAndControls.push(
@@ -128,8 +151,7 @@ export function runWuXingFlow(
     }
 
     const attackers = elemCount.get(attackerEl)!;
-    const victims = elemCount.get(victimEl)!;
-    // 若受克方有同类护卫（数量明显多于攻方）则减伤，否则记受克
+    const victims = victimElemMap.get(victimEl)!;
     const attackerText = attackers.map((a) => `${a.pillar}${a.char}(${a.tenGod})`).join('、');
     clashesAndControls.push(
       `${attackerEl}直接克伤${victimEl}（攻方：${attackerText} → 受克：${victims.map((v) => `${v.pillar}${v.char}`).join('、')}）`
@@ -153,17 +175,47 @@ export function runWuXingFlow(
 
   const survivingElements = presentElements.filter((el) => !injuredElements.has(el));
 
-  // Step 4: 开药方（治疗用神：优先取通关五行，其次取受克方同类助护）
-  const prescriptionElements: WuXingElement[] = [];
-  for (const injuredEl of injuredElements) {
-    const attackerEl = CONTROLLED_BY[injuredEl];
-    const mediator = GENERATES[attackerEl]; // 通关药神
-    prescriptionElements.push(mediator);
+  // Step 4: 开药方（逐对拆列受克与通关药神；若触发天干「日主受克」，印星护身为绝对第一优先，严禁混入助旺攻身官杀之五行）
+  const modeLabel = mode === 'stem' ? '天干' : '地支';
+  let uniqueMedicine: WuXingElement[] = [];
+  let prescriptionNote: string;
+
+  if (injuredElements.size === 0) {
+    prescriptionNote = `${modeLabel}流转顺畅无直接受克点，维持现有流通势能即可`;
+  } else if (mode === 'stem' && dayMasterUnderAttack) {
+    const dmAttacker = CONTROLLED_BY[dayElement]; // 攻身官杀五行
+    const dmRescue = GENERATED_BY[dayElement]; // 护身印星五行（火生土、土生金）
+    const harmfulBoost = GENERATED_BY[dmAttacker]; // 生助官杀攻身之五行（如火克金时之木）
+    const otherMedPairs: Array<{ injuredEl: WuXingElement; attackerEl: WuXingElement; mediator: WuXingElement }> = [];
+    for (const injuredEl of injuredElements) {
+      if (injuredEl === dayElement) continue;
+      const attackerEl = CONTROLLED_BY[injuredEl];
+      otherMedPairs.push({ injuredEl, attackerEl, mediator: GENERATES[attackerEl] });
+    }
+    const safeOthers = otherMedPairs
+      .map((p) => p.mediator)
+      .filter((m) => m !== harmfulBoost && m !== dmAttacker);
+    uniqueMedicine = unique([dmRescue, ...safeOthers]);
+
+    const blockedPairs = otherMedPairs.filter((p) => p.mediator === harmfulBoost);
+    const blockedHint = blockedPairs.length
+      ? `；另虽见${blockedPairs.map((p) => `${p.attackerEl}克${p.injuredEl}`).join('、')}，惟日主受克期间严禁先补【${harmfulBoost}】以免生旺${dmAttacker}加重克身`
+      : '';
+    prescriptionNote =
+      `⚠️ 天干触发「日主受克」（${dmAttacker}克日主${dayElement}），首取印星【${dmRescue}】通关护身（${dmAttacker}生${dmRescue}、${dmRescue}生${dayElement}）` +
+      `${safeOthers.length ? `；次要受克另辅【${safeOthers.join('、')}】` : ''}${blockedHint}。`;
+  } else {
+    const pairDetails: string[] = [];
+    const meds: WuXingElement[] = [];
+    for (const injuredEl of injuredElements) {
+      const attackerEl = CONTROLLED_BY[injuredEl];
+      const mediator = GENERATES[attackerEl];
+      meds.push(mediator);
+      pairDetails.push(`${attackerEl}克${injuredEl}→取【${mediator}】通关`);
+    }
+    uniqueMedicine = unique(meds);
+    prescriptionNote = `${modeLabel}受克明细：${pairDetails.join('；')}；综合通关药神【${uniqueMedicine.join('、')}】化克为生${dayMasterUnderAttack ? '（⚠️ 涉及日主五行受克，优先以印星护卫）' : ''}`;
   }
-  const uniqueMedicine = unique(prescriptionElements);
-  const prescriptionNote = uniqueMedicine.length
-    ? `${mode === 'stem' ? '天干' : '地支'}受克五行：【${[...injuredElements].join('、')}】；开方取通关药神【${uniqueMedicine.join('、')}】化克为生${dayMasterUnderAttack ? '（⚠️ 触发日主受克，优先以印星通关护身！）' : ''}`
-    : `${mode === 'stem' ? '天干' : '地支'}流转顺畅无直接受克点，维持现有流通势能即可`;
 
   return {
     nodes: nodes.map(({ pillar, char, element, tenGod }) => ({ pillar, char, element, tenGod })),
@@ -193,22 +245,22 @@ export class XinPaiWuXingAnalyzer {
     const drainElements: WuXingElement[] = [GENERATES[dayElement], CONTROLS[dayElement], CONTROLLED_BY[dayElement]];
 
     // ==================== Sub-engine A: 李涵辰新派 ====================
+    // 新派铁则：空亡一律以「日柱旬空」查验（年柱空亡仅作资讯保留，不套用于日支反断）
     const dayKongWang = Array.from(pillars.day.kongWang || '');
     const yearKongWang = Array.from(pillars.year.kongWang || '');
     const dayVoidSet = new Set(dayKongWang);
-    const yearVoidSet = new Set(yearKongWang);
 
     const voidHits: string[] = [];
     for (const key of activeKeys) {
+      if (key === 'day') continue; // 日支永不落日柱旬空
       const zhi = pillars[key].branch;
       if (dayVoidSet.has(zhi)) voidHits.push(`${pillars[key].label}支${zhi}（落日空）`);
-      if (yearVoidSet.has(zhi) && key === 'day') voidHits.push(`日支${zhi}（落年空）`);
     }
 
     const monthBranchVoid = dayVoidSet.has(pillars.month.branch);
     const yearBranchVoid = dayVoidSet.has(pillars.year.branch);
     const hourBranchVoid = hasHour ? dayVoidSet.has(pillars.hour.branch) : false;
-    const dayBranchVoid = yearVoidSet.has(pillars.day.branch);
+    const dayBranchVoid = false; // 依李涵辰新派只查日柱旬空，日支不因年空论反断
 
     const tradStrong = ['极旺（专旺候选）', '身强', '偏强'].includes(wangshuai.strengthLevel);
     const tradWeak = ['极弱（从格候选）', '身弱', '偏弱'].includes(wangshuai.strengthLevel);
@@ -218,7 +270,8 @@ export class XinPaiWuXingAnalyzer {
     let strengthReversed = false;
 
     if (monthBranchVoid) {
-      // 新派核心规则：月令空亡不决定旺衰，改以年支为主、结合日支与月时天干重算
+      // 新派核心规则：月令空亡不决定旺衰，改以年支为主、结合日支与月时天干重算；
+      // 若月令落日空后，全盘实神已无印比根气有力帮扶，则依新派法则定为「新派从弱」（反之无泄耗则「新派从旺」）
       const ySupport = SUPPORT_TEN_GODS.has(pillars.year.branchMainTenGod);
       const dSupport = SUPPORT_TEN_GODS.has(pillars.day.branchMainTenGod);
       const msSupport = SUPPORT_TEN_GODS.has(pillars.month.tenGod);
@@ -227,30 +280,55 @@ export class XinPaiWuXingAnalyzer {
         : 0;
       const score =
         (ySupport ? 1 : -1) * (yearBranchVoid ? 1.1 : 2.2) +
-        (dSupport ? 1 : -1) * (dayBranchVoid ? 0.5 : 1.4) +
+        (dSupport ? 1 : -1) * 1.4 +
         (msSupport ? 0.6 : -0.6) +
         hsScore;
 
-      xinpaiStrength = score >= 0.8 ? '新派身旺' : score <= -0.8 ? '新派身弱' : '新派中和';
-      strengthReversed =
-        (tradStrong && xinpaiStrength === '新派身弱') ||
-        (tradWeak && xinpaiStrength === '新派身旺');
-      strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算为「${xinpaiStrength}」${strengthReversed ? `（与传统「${wangshuai.strengthLevel}」发生旺衰反转）` : ''}`;
+      const nonVoidBranches = activeKeys.filter((k) => k !== 'month' && !dayVoidSet.has(pillars[k].branch));
+      const realSupportBranches = nonVoidBranches.filter((k) => SUPPORT_TEN_GODS.has(pillars[k].branchMainTenGod));
+      const realDrainBranches = nonVoidBranches.filter((k) => !SUPPORT_TEN_GODS.has(pillars[k].branchMainTenGod));
+      const realSupportStems = nonDayKeys.filter((k) => SUPPORT_TEN_GODS.has(pillars[k].tenGod));
+      const realDrainStems = nonDayKeys.filter((k) => !SUPPORT_TEN_GODS.has(pillars[k].tenGod));
+
+      const noRealSupport =
+        realSupportBranches.length === 0 &&
+        (realSupportStems.length === 0 ||
+          (realSupportStems.length === 1 && realSupportStems.every((k) => dayVoidSet.has(pillars[k].branch))));
+      const noRealDrain =
+        realDrainBranches.length === 0 &&
+        (realDrainStems.length === 0 ||
+          (realDrainStems.length === 1 && realDrainStems.every((k) => dayVoidSet.has(pillars[k].branch))));
+
+      if (noRealSupport && realDrainBranches.length >= 2 && score <= -3.0) {
+        xinpaiStrength = '新派从弱';
+        strengthReversed = tradWeak || tradStrong;
+        strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算，且余下实神干支全无印比有力生扶，依新派从格铁则定为「新派从弱」（以${drainElements.join('、')}为用神、${supportElements.join('、')}为忌神${tradWeak ? `，与传统「${wangshuai.strengthLevel}」用忌反转` : ''}）`;
+      } else if (noRealDrain && realSupportBranches.length >= 2 && score >= 3.0) {
+        xinpaiStrength = '新派从旺';
+        strengthReversed = tradStrong || tradWeak;
+        strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算，且余下实神全为印比帮扶无有力克泄，依新派法则定为「新派从旺」`;
+      } else {
+        xinpaiStrength = score >= 0.8 ? '新派身旺' : score <= -0.8 ? '新派身弱' : '新派中和';
+        strengthReversed =
+          (tradStrong && xinpaiStrength === '新派身弱') ||
+          (tradWeak && xinpaiStrength === '新派身旺');
+        strengthBasis = `月支${pillars.month.branch}落日空（${dayKongWang.join('')}空）：新派以月令空亡不决定旺衰，改由年支${pillars.year.branch}(${pillars.year.branchMainTenGod})主导重算为「${xinpaiStrength}」${strengthReversed ? `（与传统「${wangshuai.strengthLevel}」发生旺衰反转）` : ''}`;
+      }
     } else if (wangshuai.strengthLevel === '极旺（专旺候选）') {
       xinpaiStrength = '新派从旺';
-      strengthBasis = `月令「${pillars.month.branch}」并未落日空且印比极旺，新派定为「新派从旺」`;
+      strengthBasis = `月令「${pillars.month.branch}」不落日空（实神有效）且印比极旺，新派定为「新派从旺」`;
     } else if (wangshuai.strengthLevel === '极弱（从格候选）') {
       xinpaiStrength = '新派从弱';
-      strengthBasis = `月令「${pillars.month.branch}」并未落日空且日主孤弱无依，新派定为「新派从弱」`;
+      strengthBasis = `月令「${pillars.month.branch}」不落日空（实神有效）且日主孤弱无依，新派定为「新派从弱」`;
     } else if (tradStrong) {
       xinpaiStrength = '新派身旺';
-      strengthBasis = `月令「${pillars.month.branch}」并未落日空，沿月令权重定为「新派身旺」`;
+      strengthBasis = `月令「${pillars.month.branch}」不落日空（实神有效），沿月令权重定为「新派身旺」`;
     } else if (tradWeak) {
       xinpaiStrength = '新派身弱';
-      strengthBasis = `月令「${pillars.month.branch}」并未落日空，沿月令权重定为「新派身弱」`;
+      strengthBasis = `月令「${pillars.month.branch}」不落日空（实神有效），沿月令权重定为「新派身弱」`;
     } else {
       xinpaiStrength = '新派中和';
-      strengthBasis = `月令「${pillars.month.branch}」并未落日空且强弱均衡，新派定为「新派中和」`;
+      strengthBasis = `月令「${pillars.month.branch}」不落日空（实神有效）且强弱均衡，新派定为「新派中和」`;
     }
 
     const followStrong = xinpaiStrength === '新派从旺';

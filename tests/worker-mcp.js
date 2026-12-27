@@ -489,7 +489,7 @@ async function run() {
     assert.equal(msRes.json.result.isError, false);
     const msPayload = JSON.parse(msRes.json.result.content[0].text).data;
     const ms = msPayload.multi_school_analysis;
-    assert.equal(ms.engine_version, 'zhenyi-multischool-3.2.0');
+    assert.equal(ms.engine_version, 'zhenyi-multischool-3.3.0');
     assert.ok(msPayload.chart_profile.wu_xing_proportion, 'chart_profile.wu_xing_proportion missing');
     assert.ok(
       msPayload.chart_profile.wu_xing_proportion.methodologyBoundary?.classicalBasis?.length >= 3,

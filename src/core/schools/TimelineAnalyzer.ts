@@ -115,6 +115,16 @@ export function buildDaYunTimeline(
   const gjJiEls = geju.jiShen.elements;
   const gjJiGods = geju.jiShen.tenGods;
 
+  const tradTiming = timing.traditionalPrecisionTiming;
+  const firstHandoverParts =
+    tradTiming?.available && typeof tradTiming.firstHandoverDate === 'string'
+      ? tradTiming.firstHandoverDate.split('-').map((x) => parseInt(x, 10))
+      : null;
+  const hasTradHandover = Boolean(
+    firstHandoverParts && firstHandoverParts.length === 3 && firstHandoverParts.every((n) => Number.isFinite(n))
+  );
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+
   const steps: DaYunTimelineStep[] = [];
 
   for (let i = 0; i < daYunList.length; i++) {
@@ -132,9 +142,32 @@ export function buildDaYunTimeline(
     const startYear = Number(dy.start_year || 0) || null;
     const rawEndYear = startYear ? startYear + 9 : null;
     const endYear = rawEndYear && deceasedYear ? Math.min(rawEndYear, deceasedYear) : rawEndYear;
+    const blindRange = startYear && endYear ? `${startYear}–${endYear}` : null;
+
+    let traditionalStartDate: string | null = null;
+    let traditionalEndDate: string | null = null;
+    let traditionalRange: string | null = null;
+    if (hasTradHandover && firstHandoverParts) {
+      const [hY, hM, hD] = firstHandoverParts;
+      const tStartY = hY + i * 10;
+      const rawTEndY = hY + (i + 1) * 10;
+      const tEndY = deceasedYear ? Math.min(rawTEndY, deceasedYear) : rawTEndY;
+      traditionalStartDate = `${tStartY}-${pad2(hM)}-${pad2(hD)}`;
+      traditionalEndDate =
+        deceasedYear && rawTEndY > deceasedYear
+          ? `${deceasedYear}-12-31`
+          : `${tEndY}-${pad2(hM)}-${pad2(hD)}`;
+      traditionalRange =
+        deceasedYear && rawTEndY > deceasedYear
+          ? `${tStartY}-${pad2(hM)} ~ ${deceasedYear}`
+          : `${tStartY}-${pad2(hM)} ~ ${tEndY}-${pad2(hM)}`;
+    }
+
     const startAge = Number(dy.start_age || 0) || null;
     const endAge = Number(dy.end_age || (startAge ? startAge + 9 : 0)) || null;
-    const isCurrent = Boolean(timing.available && timing.dayunPillar === pillar);
+    const isCurrentBlind = Boolean(timing.available && timing.dayunPillar === pillar);
+    const isCurrentTraditional = Boolean(tradTiming?.available && tradTiming.dayunPillar === pillar);
+    const isCurrent = isCurrentBlind || isCurrentTraditional;
 
     let netScore = 0;
 
@@ -269,7 +302,10 @@ export function buildDaYunTimeline(
     else if (roundedScore > -1.0) tier = '平中求進・喜忌參半';
     else tier = '承壓・宜守成調度';
 
-    const spanLabel = startYear && endYear ? `${startYear}–${endYear}` : `第${i + 1}運`;
+    const spanLabel =
+      traditionalRange && blindRange
+        ? `傳統精算 ${traditionalRange} ｜ 盲派 ${blindRange}`
+        : blindRange ?? `第${i + 1}運`;
     const summary =
       `${pillar}大運（${spanLabel}${startAge ? `・${startAge}–${endAge}虛歲` : ''}）評為「${tier}」：` +
       `調候${thAlign}${jbhAlign ? `（金不換：${jbhAlign}）` : ''}、格局${gjAlign}、旺衰${wsAlign}` +
@@ -281,11 +317,17 @@ export function buildDaYunTimeline(
       pillar,
       startYear,
       endYear,
+      blindRange,
+      traditionalStartDate,
+      traditionalEndDate,
+      traditionalRange,
       startAge,
       endAge,
       stemTenGod,
       branchTenGod,
       isCurrent,
+      isCurrentBlind,
+      isCurrentTraditional,
       tiaohou: { alignment: thAlign, jinBuHuanAlignment: jbhAlign, note: thNote },
       geju: { alignment: gjAlign, triggers, note: gjNote },
       wangshuai: { alignment: wsAlign, note: wsNote },
@@ -306,13 +348,17 @@ export function buildDaYunTimeline(
     .filter((s) => s.netScore >= 0.45)
     .sort((a, b) => b.netScore - a.netScore)
     .slice(0, 3)
-    .map((s) => `${s.pillar}${s.startYear ? `(${s.startYear}–${s.endYear})` : ''}`);
+    .map((s) => `${s.pillar}${s.traditionalRange ? `(傳統${s.traditionalRange}/盲派${s.blindRange ?? '-'})` : s.startYear ? `(${s.startYear}–${s.endYear})` : ''}`);
 
   const rankedCaution = [...steps]
     .filter((s) => s.netScore <= -0.8)
     .sort((a, b) => a.netScore - b.netScore)
     .slice(0, 3)
-    .map((s) => `${s.pillar}${s.startYear ? `(${s.startYear}–${s.endYear})` : ''}`);
+    .map((s) => `${s.pillar}${s.traditionalRange ? `(傳統${s.traditionalRange}/盲派${s.blindRange ?? '-'})` : s.startYear ? `(${s.startYear}–${s.endYear})` : ''}`);
+
+  const dualTrackNote = hasTradHandover
+    ? '每步大運均同步列出「傳統子平精算區間（traditionalRange）」與「真一盲派納音交運區間（blindRange）」雙軌對照，呈現大運表時請並列兩軌年份，切勿僅單列盲派年分致與開頭傳統精算起運打架。'
+    : '本盤未提供完整出生時刻以精算傳統起運日，僅列盲派大運區間。';
 
   const summary =
     `全週期共 ${steps.length} 步大運${deceasedYear ? `（已依 deceased_year 截斷至 ${deceasedYear} 年）` : ''}：` +
@@ -323,6 +369,7 @@ export function buildDaYunTimeline(
     available: true,
     totalSteps: steps.length,
     truncatedAtDeceasedYear: deceasedYear,
+    dualTrackNote,
     bestSteps: rankedBest,
     cautionSteps: rankedCaution,
     summary,

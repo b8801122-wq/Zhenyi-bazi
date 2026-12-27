@@ -80,7 +80,7 @@ export class TiaoHouAnalyzer {
               : '平和';
 
     const humDiff = dryScore - wetScore;
-    const humidity: TiaoHouResult['climateDiagnosis']['humidity'] =
+    let humidity: TiaoHouResult['climateDiagnosis']['humidity'] =
       ((SUMMER_MONTHS.has(monthBranch) || monthBranch === '戌') && humDiff >= 4.0) ||
       (!WINTER_MONTHS.has(monthBranch) && humDiff >= 7.0)
         ? '极燥'
@@ -92,6 +92,33 @@ export class TiaoHouAnalyzer {
             : humDiff <= -1.5
               ? '偏湿'
               : '中和';
+
+    // 結合原局水火寒暖實況，對月令先天急迫度做實測校準（避免「寒濕分 > 暖燥分」仍硬標偏燥/critical 的自相矛盾）
+    const URGENCY_ORDER: Array<'critical' | 'high' | 'moderate' | 'low'> = ['critical', 'high', 'moderate', 'low'];
+    const stepDownUrgency = (u: 'critical' | 'high' | 'moderate' | 'low'): 'critical' | 'high' | 'moderate' | 'low' => {
+      const idx = URGENCY_ORDER.indexOf(u);
+      return idx >= 0 && idx < URGENCY_ORDER.length - 1 ? URGENCY_ORDER[idx + 1] : u;
+    };
+
+    const monthInnateUrgency = rule.urgency;
+    let effectiveUrgency: 'critical' | 'high' | 'moderate' | 'low' = monthInnateUrgency;
+    let urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，與原局實測氣候一致。`;
+
+    if (SUMMER_MONTHS.has(monthBranch) && waterColdIndex >= fireEarthIndex) {
+      // 夏月原局水金降溫已達平衡（如未月見雙子水），不可機械硬套極燥／偏燥與 critical
+      if (humidity === '极燥') humidity = '偏燥';
+      else if (humidity === '偏燥' && humDiff < 3.5) humidity = '中和';
+      effectiveUrgency = stepDownUrgency(monthInnateUrgency);
+      urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局水寒分（${waterColdIndex.toFixed(2)}）已達或略高於暖燥分（${fireEarthIndex.toFixed(2)}），降溫顯著、實測氣場趨於平和，調候急迫度下調為「${effectiveUrgency}」，重點轉為核對主藥（${rule.primaryStems.join('、')}）是否透干得力。`;
+    } else if (WINTER_MONTHS.has(monthBranch) && fireEarthIndex >= waterColdIndex) {
+      if (humidity === '寒湿') humidity = '偏湿';
+      else if (humidity === '偏湿' && humDiff > -3.5) humidity = '中和';
+      effectiveUrgency = stepDownUrgency(monthInnateUrgency);
+      urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局暖燥分（${fireEarthIndex.toFixed(2)}）已達或高於寒濕分（${waterColdIndex.toFixed(2)}），實測急迫度下調為「${effectiveUrgency}」，重點轉為核對主藥（${rule.primaryStems.join('、')}）透藏狀態。`;
+    } else if (temperature === '平和' && (monthInnateUrgency === 'critical' || monthInnateUrgency === 'high')) {
+      effectiveUrgency = stepDownUrgency(monthInnateUrgency);
+      urgencyNote = `月令${monthBranch}先天調候急迫度為「${monthInnateUrgency}」，惟原局整體寒暖尚屬平和（暖燥分 ${fireEarthIndex.toFixed(2)} vs 寒濕分 ${waterColdIndex.toFixed(2)}），實測急迫度調校為「${effectiveUrgency}」，核心關鍵在於主藥（${rule.primaryStems.join('、')}）是否透出得用。`;
+    }
 
     // 2. 逐项检核调候药神与忌神在原局的状态
     const visibleOtherStems = activeKeys.filter((k) => k !== 'day').map((k) => ({
@@ -335,7 +362,12 @@ export class TiaoHouAnalyzer {
         summary: climateSummary,
         fireEarthIndex: +fireEarthIndex.toFixed(2),
         waterColdIndex: +waterColdIndex.toFixed(2),
-        urgency: rule.urgency,
+        dryScore: +dryScore.toFixed(2),
+        wetScore: +wetScore.toFixed(2),
+        urgency: effectiveUrgency,
+        monthInnateUrgency,
+        effectiveUrgency,
+        urgencyNote,
       },
       qiongtongRule: {
         key,

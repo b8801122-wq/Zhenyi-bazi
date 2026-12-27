@@ -537,6 +537,7 @@ export function buildHistoricalCalibration(
     age: number;
     liunianPillar: string;
     dayunPillar: string;
+    traditionalHandoverDate?: string | null;
     category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
     triggerBasis: string;
     verificationPrompt: string;
@@ -565,6 +566,14 @@ export function buildHistoricalCalibration(
     };
   }
 
+  const tradFirst = timing.traditionalPrecisionTiming?.available
+    ? timing.traditionalPrecisionTiming.firstHandoverDate
+    : null;
+  const tradParts =
+    typeof tradFirst === 'string' ? tradFirst.split('-').map((x) => parseInt(x, 10)) : null;
+  const hasTrad = Boolean(tradParts && tradParts.length === 3 && tradParts.every((n) => Number.isFinite(n)));
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+
   const minAge = currentAge >= 22 ? 15 : 8;
   const candidates: Array<{
     score: number;
@@ -572,15 +581,22 @@ export function buildHistoricalCalibration(
     age: number;
     liunianPillar: string;
     dayunPillar: string;
+    traditionalHandoverDate?: string | null;
     category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
     triggerBasis: string;
     verificationPrompt: string;
   }> = [];
 
-  for (const dy of daYun) {
+  for (let dyIdx = 0; dyIdx < daYun.length; dyIdx++) {
+    const dy = daYun[dyIdx];
     const dyPillar = String(dy.pillar ?? '');
     const dyChars = Array.from(dyPillar);
     const dyStartYear = Number(dy.start_year || 0);
+    const tradHandoverDate =
+      hasTrad && tradParts ? `${tradParts[0] + dyIdx * 10}-${pad2(tradParts[1])}-${pad2(tradParts[2])}` : null;
+    const tradHandoverYm =
+      hasTrad && tradParts ? `${tradParts[0] + dyIdx * 10}-${pad2(tradParts[1])}` : null;
+
     for (const ln of dy.liu_nian ?? []) {
       const y = Number(ln.year || 0);
       const parsedLnAge = typeof ln.age === 'number' ? ln.age : parseInt(String(ln.age ?? ''), 10);
@@ -599,7 +615,11 @@ export function buildHistoricalCalibration(
       const isHandover = dyStartYear > 0 && y === dyStartYear;
       if (isHandover) {
         score += 5;
-        reasons.push(`交入「${dyPillar}」大運首年（換運轉折點）`);
+        reasons.push(
+          tradHandoverYm
+            ? `盲派交入「${dyPillar}」大運首年（${y}年；傳統子平精算則於 ${tradHandoverYm} 交入，兩軌交運窗適合對照實際換檔體感）`
+            : `交入「${dyPillar}」大運首年（換運轉折點）`
+        );
         category = '大運交接轉折';
       }
 
@@ -660,9 +680,13 @@ export function buildHistoricalCalibration(
         age,
         liunianPillar: lnGz,
         dayunPillar: dyPillar,
+        ...(isHandover && tradHandoverDate ? { traditionalHandoverDate: tradHandoverDate } : {}),
         category,
         triggerBasis: reasons.join('；'),
-        verificationPrompt: `請回顧 ${y} 年（${age} 虛歲，${dyPillar}大運／${lnGz}流年）前後，是否在${focusHint}上出現較明顯的轉折？`,
+        verificationPrompt:
+          isHandover && tradHandoverYm
+            ? `請對照盲派 ${y} 年（${lnGz}年）與傳統子平精算 ${tradHandoverYm} 兩個交運節點前後，哪一個時間點在${focusHint}上換檔感最為鮮明？`
+            : `請回顧 ${y} 年（${age} 虛歲，${dyPillar}大運／${lnGz}流年）前後，是否在${focusHint}上出現較明顯的轉折？`,
       });
     }
   }

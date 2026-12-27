@@ -41,11 +41,11 @@ function getActualPillarMap(chart) {
 function assertChartAntiHallucination(chart, label) {
   const ms = chart.multi_school_analysis;
   assert.ok(ms, `${label}: multi_school_analysis missing`);
-  assert.equal(ms.engine_version, 'zhenyi-multischool-3.2.0', `${label}: engine_version must be 3.2.0`);
+  assert.equal(ms.engine_version, 'zhenyi-multischool-3.3.0', `${label}: engine_version must be 3.3.0`);
 
   const gc = ms.synthesis.groundingContract;
   assert.ok(gc, `${label}: groundingContract missing`);
-  assert.equal(gc.version, '3.2.0');
+  assert.equal(gc.version, '3.3.0');
   assert.equal(gc.mode, 'closed_world_strict');
   assert.ok(gc.mandatoryRules.length >= 5);
   assert.ok(gc.prohibitedBehaviors.length >= 4);
@@ -64,8 +64,11 @@ function assertChartAntiHallucination(chart, label) {
   assert.equal(/[夭死]|壽損/.test(jbhText), false, `${label}: scare word leaked in jinBuHuanDayun: ${jbhText}`);
 
   const sm = ms.geju.sanMingDayHour;
-  if (chart.hour_unknown) {
-    assert.equal(sm, undefined, `${label}: sanMingDayHour must be undefined in six-pillar mode`);
+  const smCorpus = require('../src/data/sanming-dayhour.json');
+  const pCheck = extractPillars(chart);
+  const expectedSmKey = !chart.hour_unknown ? `${pCheck.day.stem}日${pCheck.hour.ganzhi}` : '';
+  if (chart.hour_unknown || !smCorpus.entries[expectedSmKey]) {
+    assert.equal(sm, undefined, `${label}: sanMingDayHour must be undefined when hour_unknown or non-standard late-Zi key (${expectedSmKey})`);
   } else {
     assert.ok(sm, `${label}: sanMingDayHour missing`);
     assert.equal(sm.sourceType, 'verbatim_classic');
@@ -507,12 +510,12 @@ gate('Gate 9: v2.6.1 2011-06-14 Chiayi female — zero 午未空 ambiguity, per-
   assertChartAntiHallucination(r.data, 'v261-Chiayi-2011');
   const ms = r.data.multi_school_analysis;
 
-  // 1. 新派空亡：月令午並未落日空（日空辰巳），絕不可出現「月令午未空」歧義字串
+  // 1. 新派空亡：月令午不落日空（日空辰巳），絕不可出現「月令午未空」歧義字串
   assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, false);
   assert.deepEqual(ms.xinpai_wuxing.xinpai.dayKongWang, ['辰', '巳']);
   assert.equal(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令午未空'), false);
-  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「午」并未落日空'));
-  assert.ok(ms.xinpai_wuxing.verifiedClaims[0].chartEvidence[0].includes('月柱支午（並未落日空）'));
+  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「午」不落日空（实神有效）'));
+  assert.ok(ms.xinpai_wuxing.verifiedClaims[0].chartEvidence[0].includes('月柱支午（不落日空，實神有效）'));
 
   // 2. 正官格忌神：七殺必須明確標註屬火（同屬格局五行、忌混雜），不可合包成「忌【伤官、七杀（水）】」
   assert.equal(ms.geju.detailedSummary.includes('伤官、七杀（水）'), false);
@@ -567,9 +570,10 @@ gate('Gate 10: v2.6.2 1979-07-09 00:42 civil female (己未 辛未 丁丑 庚子
     `Weak Ding DM ShiShenGe should prioritize 火/木 (印比) in xiangShen: ${JSON.stringify(ms.geju.xiangShen)}`
   );
 
-  // 3. 新派空亡：月令未並未落日空（日空申酉），年空子丑落於日支丑
+  // 3. 新派空亡：月令未不落日空（日空申酉），新派只查日空不跨柱套用年空
   assert.equal(ms.xinpai_wuxing.xinpai.monthBranchVoid, false);
-  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「未」并未落日空'));
+  assert.ok(ms.xinpai_wuxing.xinpai.strengthBasis.includes('月令「未」不落日空（实神有效）'));
+  assert.equal(ms.xinpai_wuxing.xinpai.voidHits.some((v) => v.includes('落年空')), false);
 });
 
 gate('Gate 11: v2.6.3 2015-09-04 09:48 Chiayi female (乙未 甲申 癸未 丁巳) — calibrated clarity, GeJu void/layered damage, autumn humidity, & Liang gating', () => {
@@ -981,4 +985,137 @@ gate('Gate 15: v3.2.0 Option A Five Elements flat static (30-day exact) x dynami
   assert.equal(Number(ELS.reduce((acc, el) => acc + sixProp.dynamicPercentages[el], 0).toFixed(1)), 100.0);
 });
 
-console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.2.0)`);
+gate('Gate 16: v3.3.0 4-chart NotebookLM calibration red-team regression (7 precision fixes)', () => {
+  // Chart A: 2015-09-04 09:48 Chiayi female (乙未 甲申 癸未 丁巳)
+  // Fix 1 (XinPai follow-weak after month void), Fix 6 (dual-track DaYun), Fix 7 (zz_xingchong_poge caveat)
+  const r2015 = computePaipan({
+    birthday: '2015-09-04',
+    birth_time: '09:48',
+    gender: 'female',
+    birth_place: '嘉義市',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    use_true_solar_time: true,
+    now: '2026-12-26T00:00:00Z',
+  });
+  assert.equal(r2015.ok, true);
+  assertChartAntiHallucination(r2015.data, 'v330-2015-female');
+  const ms15 = r2015.data.multi_school_analysis;
+  assert.equal(ms15.xinpai_wuxing.xinpai.xinpaiStrength, '新派从弱', '2015 申空無實神印比必須判新派從弱');
+  assert.deepEqual(ms15.xinpai_wuxing.xinpai.favorableElements, ['木', '火', '土']);
+  assert.deepEqual(ms15.xinpai_wuxing.xinpai.unfavorableElements, ['水', '金']);
+  const dy15 = ms15.synthesis.timingConsensus.dayunTimeline;
+  assert.ok(dy15 && dy15.dualTrackNote && dy15.steps.length >= 8);
+  assert.ok(dy15.steps[1].traditionalRange && dy15.steps[1].blindRange, '2015 丙戌大運須並列傳統與盲派區間');
+  assert.ok(dy15.steps[1].traditionalRange.startsWith('2026-12'));
+  const zz15 = ms15.geju.classicalCitations.find((c) => c.citationId === 'zz_xingchong_poge');
+  if (zz15) {
+    assert.ok(zz15.explanation.includes('他造舉例'), 'zz_xingchong_poge 須醒目標註他造舉例');
+  }
+
+  // Chart B: 1979-07-09 00:42 Chiayi female with DST & TST -> 1979-07-08 23:38 (己未 辛未 丙子 庚子)
+  // Fix 2 (no cross-pillar year-void & zero 未未落空), Fix 3a (丙辛合 no Fire->Earth->Metal contradiction),
+  // Fix 4a (GeJu 子未相害 + branch 傷官見官, NOT 成格清纯), Fix 5 (TiaoHou cooling offset)
+  const r1979 = computePaipan({
+    birthday: '1979-07-09',
+    birth_time: '00:42',
+    gender: 'female',
+    birth_place: '嘉義市',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    use_true_solar_time: true,
+    now: '2026-12-26T00:00:00Z',
+  });
+  assert.equal(r1979.ok, true);
+  assertChartAntiHallucination(r1979.data, 'v330-1979-bingzi');
+  const p79 = extractPillars(r1979.data);
+  assert.equal(`${p79.year.ganzhi} ${p79.month.ganzhi} ${p79.day.ganzhi} ${p79.hour.ganzhi}`, '己未 辛未 丙子 庚子');
+  const ms79 = r1979.data.multi_school_analysis;
+
+  // GeJu must catch 子未相害 & branch 傷官見官 — NEVER 成格清纯!
+  assert.notEqual(ms79.geju.patternStatus, '成格清纯', '兩未穿兩子兼地支傷官見官絕不可判成格清純');
+  assert.ok(
+    ms79.geju.poGeFactors.some((f) => f.includes('子未相害') || f.includes('穿害')),
+    `Expected 子未相害 in poGeFactors: ${JSON.stringify(ms79.geju.poGeFactors)}`
+  );
+  assert.ok(
+    ms79.geju.poGeFactors.some((f) => f.includes('伤官见官')),
+    `Expected branch 伤官见官 in poGeFactors: ${JSON.stringify(ms79.geju.poGeFactors)}`
+  );
+
+  // WuXingPai: 丙辛合 removes 辛 and stops 丙 from generating 土 -> chains must be 土生金, NOT 火生土生金!
+  assert.equal(
+    ms79.xinpai_wuxing.wuxingPai.natalStemFlow.generationChains.some((c) => c.includes('火生土')),
+    false,
+    `Combined DM 丙 must not emit 火生土: ${JSON.stringify(ms79.xinpai_wuxing.wuxingPai.natalStemFlow)}`
+  );
+  assert.ok(ms79.xinpai_wuxing.wuxingPai.natalStemFlow.generationChains.includes('土生金'));
+
+  // XinPai: strict day-only KongWang (丙子空申酉 -> 日支子 is NOT void, no 落年空, no 未未落空!)
+  assert.equal(ms79.xinpai_wuxing.xinpai.voidHits.length, 0);
+  const dayAdj79 = ms79.xinpai_wuxing.xinpai.adjacentThreeChars.find((a) => a.position === '日支');
+  assert.equal(dayAdj79.isVoid, false, '日支子不可被年空判空亡');
+  assert.equal(ms79.xinpai_wuxing.xinpai.strengthBasis.includes('未未落空'), false);
+  assert.ok(ms79.xinpai_wuxing.xinpai.strengthBasis.includes('月令「未」不落日空（实神有效）'));
+
+  // TiaoHou: dual 子 water cools the 未 month (waterColdIndex >= fireEarthIndex) -> effectiveUrgency downgraded from critical
+  assert.ok(ms79.tiaohou.climateDiagnosis.waterColdIndex >= ms79.tiaohou.climateDiagnosis.fireEarthIndex);
+  assert.equal(ms79.tiaohou.climateDiagnosis.monthInnateUrgency, 'critical');
+  assert.notEqual(ms79.tiaohou.climateDiagnosis.effectiveUrgency, 'critical');
+  assert.equal(ms79.tiaohou.climateDiagnosis.humidity, '中和');
+
+  // Chart C: 1980-07-16 09:55 Chiayi male (庚申 癸未 庚寅 辛巳)
+  // Fix 3b (Traditional track 丁亥+2026丙午 dayMasterUnderAttack must prescribe 土 ONLY, NEVER 木!),
+  // Fix 4b (ZaQi basis notes 後世通融; ZhengYin XiangShen excludes 正官 when 癸傷官 is visible),
+  // Fix 5 (TiaoHou effectiveUrgency calibrated), Fix 7b (gender rule in groundingContract)
+  const r1980 = computePaipan({
+    birthday: '1980-07-16',
+    birth_time: '09:55',
+    gender: 'male',
+    birth_place: '嘉義市',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    use_true_solar_time: true,
+    now: '2026-12-26T00:00:00Z',
+  });
+  assert.equal(r1980.ok, true);
+  assertChartAntiHallucination(r1980.data, 'v330-1980-male');
+  const ms80 = r1980.data.multi_school_analysis;
+  assert.ok(ms80.geju.primaryPattern.ruleBasis.includes('后世通融之法'));
+  assert.equal(ms80.geju.xiangShen.tenGods.includes('正官'), false, '月干透癸傷官時不可無條件並列正官進相神');
+  assert.ok(ms80.geju.xiangShen.tenGods.includes('七杀'));
+  assert.equal(ms80.tiaohou.climateDiagnosis.monthInnateUrgency, 'high');
+  assert.equal(ms80.tiaohou.climateDiagnosis.effectiveUrgency, 'moderate');
+
+  // Traditional track (丁亥 + 2026丙午) WuXingPai must NEVER recommend 木 when DM 庚 is under Fire attack!
+  const tradTrack = ms80.synthesis.timingConsensus.dualTrackComparison;
+  assert.ok(tradTrack && tradTrack.active);
+  const wxSignal = tradTrack.traditionalSchoolSignals.find((s) => s.school.includes('五行派'));
+  assert.ok(wxSignal && wxSignal.signal.includes('首取印星【土】'), `Expected 土 rescue on 丁亥+丙午: ${wxSignal?.signal}`);
+  assert.ok(wxSignal.signal.includes('严禁先补【木】') || wxSignal.signal.includes('嚴禁先補【木】'));
+  assert.equal(wxSignal.signal.includes('木、土'), false, '日主受剋時不可混列「木、土」通關');
+  assert.ok(ms80.synthesis.groundingContract.mandatoryRules[0].includes('性別'));
+
+  // Chart D: 2011-06-14 10:21 Chiayi female (辛卯 甲午 庚子 辛巳)
+  // Fix 2b (zero 午未落空), Fix 6 (dual-track DaYun 2018-2027 blind vs 2019-03~2029-03 traditional)
+  const r2011 = computePaipan({
+    birthday: '2011-06-14',
+    birth_time: '10:21',
+    gender: 'female',
+    birth_place: '嘉義市',
+    longitude: 120.45,
+    timezone_id: 'Asia/Taipei',
+    use_true_solar_time: true,
+    now: '2026-12-26T00:00:00Z',
+  });
+  assert.equal(r2011.ok, true);
+  assertChartAntiHallucination(r2011.data, 'v330-2011-female');
+  const ms11 = r2011.data.multi_school_analysis;
+  assert.ok(ms11.xinpai_wuxing.xinpai.strengthBasis.includes('月令「午」不落日空（实神有效）'));
+  const step0 = ms11.synthesis.timingConsensus.dayunTimeline.steps[0];
+  assert.equal(step0.pillar, '乙未');
+  assert.equal(step0.blindRange, '2018–2027');
+  assert.ok(step0.traditionalRange && step0.traditionalRange.startsWith('2019-03'), `Expected 2019-03 traditionalRange, got ${step0.traditionalRange}`);
+});
+
+console.log(`\nCitation-integrity & anti-hallucination red-team gate: ${passed}/${passed} passed (120-chart sweep + 6 red-team traps + v2.6.0-3.3.0)`);

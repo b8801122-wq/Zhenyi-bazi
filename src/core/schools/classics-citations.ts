@@ -713,7 +713,7 @@ export function buildGeJuCitations(
     citations.push(
       resolveCuratedCitation(
         'zz_xingchong_poge',
-        '依黃大陸《子平正宗》嚴格審格口徑，兼驗合解與相神完好度以定成格有救應或破格。'
+        '【他造舉例・僅借理法，非指本盤有卯／戌字眼】依黃大陸《子平正宗》嚴格審格口徑，兼驗刑沖穿害之合解與相神完好度以定成格有救應或破格。'
       )
     );
   }

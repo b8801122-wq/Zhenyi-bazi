@@ -153,7 +153,12 @@ export interface TiaoHouResult {
     summary: string;
     fireEarthIndex: number;
     waterColdIndex: number;
+    dryScore?: number;
+    wetScore?: number;
     urgency: 'critical' | 'high' | 'moderate' | 'low';
+    monthInnateUrgency?: 'critical' | 'high' | 'moderate' | 'low';
+    effectiveUrgency?: 'critical' | 'high' | 'moderate' | 'low';
+    urgencyNote?: string;
   };
   qiongtongRule: {
     key: string;
@@ -531,6 +536,7 @@ export interface MultiSchoolSynthesis {
         age: number;
         liunianPillar: string;
         dayunPillar: string;
+        traditionalHandoverDate?: string | null;
         category: '大運交接轉折' | '歲運沖提綱／夫妻宮' | '原局伏吟／主線引動' | '歲運干支並沖';
         triggerBasis: string;
         verificationPrompt: string;
@@ -547,11 +553,17 @@ export interface DaYunTimelineStep {
   pillar: string;
   startYear: number | null;
   endYear: number | null;
+  blindRange?: string | null;
+  traditionalStartDate?: string | null;
+  traditionalEndDate?: string | null;
+  traditionalRange?: string | null;
   startAge: number | null;
   endAge: number | null;
   stemTenGod: string;
   branchTenGod: string;
   isCurrent: boolean;
+  isCurrentBlind?: boolean;
+  isCurrentTraditional?: boolean;
   tiaohou: {
     alignment: '順助調候' | '半助半忌' | '逆犯調候' | '中性';
     jinBuHuanAlignment: '喜行大運支' | '忌行大運支' | '中性大運支' | null;
@@ -582,6 +594,7 @@ export interface DaYunTimelineResult {
   available: boolean;
   totalSteps: number;
   truncatedAtDeceasedYear: number | null;
+  dualTrackNote?: string;
   bestSteps: string[];
   cautionSteps: string[];
   summary: string;

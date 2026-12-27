@@ -234,9 +234,11 @@ export class GeJuAnalyzer {
       ordinaryTenGod = fallbackGod;
       ordinaryDirection = mapped.direction;
       ordinarySource = isZaQiMonth ? '杂气月令本气藏而不透' : '月令本气藏而不透';
-      ordinaryBasis = `月支${monthBranch}${isZaQiMonth ? '属四墓库杂气，' : ''}${leakedBiJieEntries.length > 0 ? '虽透比劫但不作建禄／月劫格论，' : '所藏皆未透干，'}依《子平真诠》径以月支本气${mainHidden?.stem ?? ''}(${fallbackGod})立「${ordinaryName}」`;
+      ordinaryBasis = isZaQiMonth
+        ? `月支${monthBranch}属四墓库杂气，${leakedBiJieEntries.length > 0 ? '虽透比劫但不作建禄／月劫格论，' : '所藏干皆未透出天干；'}《子平真诠》严格以透干会支为正，此局依后世通融之法径以月支本气${mainHidden?.stem ?? ''}(${fallbackGod})立「${ordinaryName}」`
+        : `月支${monthBranch}${leakedBiJieEntries.length > 0 ? '虽透比劫但不作建禄／月劫格论，' : '所藏皆未透干，'}依《子平真诠》径以月支本气${mainHidden?.stem ?? ''}(${fallbackGod})立「${ordinaryName}」`;
       if (isZaQiMonth) {
-        purityFlaws.push(`月令${monthBranch}为四墓库杂气且藏干皆未透出天干，格神气杂未显清透`);
+        purityFlaws.push(`月令${monthBranch}为四墓库杂气且藏干皆未透出天干（后世通融径取本气立格），格神气杂未显清透`);
       }
     }
 
@@ -524,12 +526,21 @@ export class GeJuAnalyzer {
         case '正印': {
           const hasVisibleWealth = hasVisible('正财', '偏财');
           const hasVisibleOutput = hasVisible('食神', '伤官');
+          const hasVisibleShangGuan = hasVisible('伤官');
           if (isStrongChart && !hasVisibleWealth) {
-            xiangTenGods = hasVisibleOutput ? ['正官', '七杀', '食神', '伤官'] : ['正官', '七杀', '食神'];
-            xiangElements = unique([elOf('官杀'), elOf('食伤')]);
-            xiangExplanation = hasVisibleOutput
-              ? '正印格身强且天干无财星明克，依《子平真诠》首喜官杀生印、兼喜食伤泄秀吐华；比劫仅于原局或岁运见财攻印时作救应护印之用，非身强时之无条件喜神'
-              : '正印格身强且天干无财星破印，首喜官杀生印清纯、次喜食神泄秀；比劫仅作遇财攻印时之护印救应，身强不宜再重见比劫夺财';
+            if (hasVisibleShangGuan) {
+              // 原局天干已透伤官时，再见正官易触「伤官见官」冲突，故以七杀（杀印相生兼伤官制杀）与食伤泄秀分论，不将正官与伤官混列
+              xiangTenGods = ['七杀', '食神', '伤官'];
+              xiangElements = unique([elOf('官杀'), elOf('食伤')]);
+              xiangExplanation =
+                '正印格身强、天干无财星明克且原局已透伤官：首喜七杀生印（杀印相生且兼伤官制杀）、兼喜食伤泄秀吐华，逢正官须防「伤官见官」冲突故不与七杀混列；比劫仅于原局或岁运见财攻印时作救应护印之用，非身强时之无条件喜神';
+            } else {
+              xiangTenGods = hasVisibleOutput ? ['正官', '七杀', '食神', '伤官'] : ['正官', '七杀', '食神'];
+              xiangElements = unique([elOf('官杀'), elOf('食伤')]);
+              xiangExplanation = hasVisibleOutput
+                ? '正印格身强且天干无财星明克，依《子平真诠》首喜官杀生印、兼喜食伤泄秀吐华；比劫仅于原局或岁运见财攻印时作救应护印之用，非身强时之无条件喜神'
+                : '正印格身强且天干无财星破印，首喜官杀生印清纯、次喜食神泄秀；比劫仅作遇财攻印时之护印救应，身强不宜再重见比劫夺财';
+            }
           } else {
             xiangTenGods = ['正官', '七杀', '比肩'];
             xiangElements = unique([elOf('官杀'), elOf('比劫')]);
@@ -675,10 +686,35 @@ export class GeJuAnalyzer {
           jiExplanation = '忌伤官见官无化解，易生是非官非与事业波折';
           if (hasAny('正印', '偏印')) chengGeFactors.push('伤官配印，才华受规矩雕琢可成大名');
           if (hasAny('正财', '偏财')) chengGeFactors.push('伤官生财，擅长以技能创意变现');
+
+          const branchOfficials = activeKeys
+            .filter((k) => k !== 'month' && pillars[k].branchMainTenGod === '正官')
+            .map((k) => pillars[k]);
+          const branchOfficialHarms = branchOfficials
+            .map((p) => ({ p, harm: branchesSixHarm(monthBranch, p.branch) }))
+            .filter((x) => Boolean(x.harm));
+
           if (hasVisible('正官')) {
             poGeFactors.push('伤官见官，为格局大忌（金水伤官见官调候例外）');
             if (hasAny('正财', '偏财')) jiuYingFactors.push('局中有财星通关，化伤生官');
             else if (hasAny('正印')) jiuYingFactors.push('局中有正印制伤护官');
+          } else if (branchOfficials.length > 0) {
+            const offDesc = branchOfficials.map((p) => `${p.label}支${p.branch}(正官)`).join('、');
+            if (branchOfficialHarms.length > 0) {
+              const harmLabel = unique(branchOfficialHarms.map((x) => x.harm!)).join('、');
+              poGeFactors.push(
+                `地支见${offDesc}与月令${monthBranch}(伤官)构成「${harmLabel}（穿害）」兼地支「伤官见官」，内在牵扯明显，不可评为清纯无瑕`
+              );
+            } else {
+              poGeFactors.push(
+                `地支见${offDesc}暗藏「伤官见官」之势，减损伤官格清纯度`
+              );
+            }
+            if (hasVisible('正财', '偏财')) {
+              jiuYingFactors.push('天干透财星可局部化伤生官通关（破中有救，惟地支穿害牵扯犹存）');
+            } else if (hasAny('正印')) {
+              jiuYingFactors.push('局中有正印制伤护官，可局部缓解');
+            }
           } else if (!hasAny('正官', '七杀')) {
             chengGeFactors.push('局中不见官杀，构成「伤官伤尽」清贵之象');
           }
@@ -705,7 +741,7 @@ export class GeJuAnalyzer {
       }
     }
 
-    // 3b. 全盘地支刑冲交战严格审格（《子平真诠》《子平正宗》审清纯要义）
+    // 3b. 全盘地支刑冲穿害严格审格（《子平真诠》《子平正宗》审清纯要义）
     const branchSet = new Set(allBranches);
     const hasYinSiShen = branchSet.has('寅') && branchSet.has('巳') && branchSet.has('申');
     const hasChouXuWei = branchSet.has('丑') && branchSet.has('戌') && branchSet.has('未');
@@ -718,6 +754,18 @@ export class GeJuAnalyzer {
         const b = pillars[activeKeys[j]];
         if (branchesClash(a.branch, b.branch)) {
           clashPairs.push({ a, b, hitsMonth: a.key === 'month' || b.key === 'month' });
+        }
+      }
+    }
+
+    const harmPairs: Array<{ a: SchoolPillarInfo; b: SchoolPillarInfo; label: string; hitsMonth: boolean }> = [];
+    for (let i = 0; i < activeKeys.length; i++) {
+      for (let j = i + 1; j < activeKeys.length; j++) {
+        const a = pillars[activeKeys[i]];
+        const b = pillars[activeKeys[j]];
+        const harm = branchesSixHarm(a.branch, b.branch);
+        if (harm) {
+          harmPairs.push({ a, b, label: harm, hitsMonth: a.key === 'month' || b.key === 'month' });
         }
       }
     }
@@ -751,6 +799,15 @@ export class GeJuAnalyzer {
     if (hasSiShenXingHe && (monthBranch === '巳' || monthBranch === '申')) {
       hasBranchClashOrPunishment = true;
       poGeFactors.push(`地支见「巳申刑合」（牵动月令${monthBranch}提纲），合中带刑破，损格局清纯`);
+    }
+    const monthHarmAll = harmPairs.filter((h) => h.hitsMonth);
+    const alreadyHasMonthHarmMsg = poGeFactors.some((f) => f.includes('相害') || f.includes('穿害'));
+    if (monthHarmAll.length > 0) {
+      hasBranchClashOrPunishment = true;
+      if (!alreadyHasMonthHarmMsg) {
+        const desc = unique(monthHarmAll.map((h) => `${h.a.label}支${h.a.branch}与${h.b.label}支${h.b.branch}${h.label}`)).join('、');
+        poGeFactors.push(`月令提纲逢地支相害（${desc}），穿动格根、减损格局清纯度`);
+      }
     }
     if (monthInDayVoid) {
       if (!isStrongChart || hasVisible('正财', '偏财')) {

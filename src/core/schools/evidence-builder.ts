@@ -347,9 +347,9 @@ export function buildXinPaiWuXingVerifiedClaims(
   citations: ClassicalCitation[]
 ): VerifiedClaim[] {
   const xinpaiEvidence = [
-    `日柱${pillars.day.ganzhi}旬空：${xp.dayKongWang.join('、')}；月柱支${pillars.month.branch}${xp.monthBranchVoid ? `（落入日空，改由年柱支${pillars.year.branch}主導重算）` : '（並未落日空）'}`,
+    `日柱${pillars.day.ganzhi}旬空：${xp.dayKongWang.join('、')}；月柱支${pillars.month.branch}${xp.monthBranchVoid ? `（落入日空，改由年柱支${pillars.year.branch}主導重算）` : '（不落日空，實神有效）'}`,
     `緊貼三字實盤：${xp.adjacentThreeChars.map((a) => `${toTraditional(a.position)}${a.char}(${toTraditional(a.tenGod)}/${toTraditional(a.role)})`).join('、')}`,
-    ...(xp.voidHits.length ? [`原局空亡命中：${xp.voidHits.map(toTraditional).join('、')}`] : ['原局四柱他支未落日空']),
+    ...(xp.voidHits.length ? [`原局日空命中：${xp.voidHits.map(toTraditional).join('、')}`] : ['原局四柱他支皆不落日空']),
   ];
 
   const fanDuanList = xp.adjacentThreeChars.filter((a) => a.role === '反断候选');
